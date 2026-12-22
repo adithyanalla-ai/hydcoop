@@ -69,7 +69,7 @@ select t.refused('member cannot rewrite a submitted request', 'update grievances
 do $$ declare f record; args text; begin
   for f in select p.oid, p.proname, p.pronargs from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'admin\_%' or p.proname like 'account\_%' or p.proname in ('content_save','content_move','board_save','board_move','scheme_save','category_save','status_save','settings_save','set_user_roles',
-      'loan_advance','nomination_propose','nomination_decide','import_create','import_stage','import_decide','import_raw','import_failures','add_task','toggle_task','add_correspondence','grievance_act')) loop
+      'loan_advance','security_save','security_settings','import_totals','reconciliation_resolve','grievance_assign','grievance_assignees','nomination_propose','nomination_decide','import_create','import_stage','import_decide','import_raw','import_failures','add_task','toggle_task','add_correspondence','grievance_act')) loop
     select coalesce(string_agg('null::' || format_type(t, null), ', ' order by i), '') into args from pg_proc p, unnest(p.proargtypes::oid[]) with ordinality u(t, i) where p.oid = f.oid;
     begin
       execute format('select public.%I(%s)', f.proname, args);
@@ -115,7 +115,7 @@ insert into t.results(name, ok) select 'employee codes are trimmed, upper-cased 
 select t.refused('the same employee code cannot be issued twice', format('update member_service_details set employee_id = %L where member_id = %L', ' 00a-1', :mb));
 select t.refused('malformed employee codes are refused', format('update member_service_details set employee_id = %L where member_id = %L', 'a b;', :mb));
 insert into t.results(name, ok) select 'sign-in and password functions are closed to browser roles', not bool_or(has_function_privilege(r, p.oid, 'execute'))
-  from pg_proc p, unnest(array['anon','authenticated']) r where p.pronamespace = 'public'::regnamespace and p.proname in ('login_begin','login_succeeded','password_replaced','login_identifier');
+  from pg_proc p, unnest(array['anon','authenticated']) r where p.pronamespace = 'public'::regnamespace and p.proname in ('login_begin','login_succeeded','password_replaced','login_identifier','login_release');
 insert into t.results(name, ok) select 'throttle table is closed to browser roles', not has_table_privilege('authenticated', 'auth_throttle', 'select') and not has_table_privilege('anon', 'member_logins', 'select');
 
 set role authenticated; set request.jwt.claim.sub = :a;
@@ -138,6 +138,9 @@ update member_logins set status = 'active' where member_id = :ma;
 
 set role service_role;
 insert into t.results(name, ok) select 'right code resolves to the identity', (public.login_begin('member', ' 00A-1 ', 'ip1')->>'userId') = :a;
+select public.login_begin('member', 'NOBODY-1', 'office');
+select public.login_release('office');
+insert into t.results(name, ok) select 'a right password is not counted against the address', attempts = 0 from public.auth_throttle where key = 'source:office';
 insert into t.results(name, ok) select 'success clears the counter and records the sign-in', (public.login_succeeded('member', '00a-1', :a)->>'state') = 'ok';
 insert into t.results(name, ok) select 'unknown code looks the same as a known one', (public.login_begin('member', 'NOBODY', 'ip1')->>'locked') = 'false';
 select public.login_begin('member', 'EMP-2', 'ip2') from generate_series(1, 5);
@@ -178,6 +181,65 @@ select t.refused('anonymous cannot submit a request', 'select public.grievance_s
 reset role;
 select t.refused('ledger is append only even for the owner', 'update ledger_entries set amount_paise = 1');
 select t.refused('audit log is append only', 'delete from audit_logs');
+
+-- ---------- Operations (0012) ----------
+reset role;
+set role authenticated; set request.jwt.claim.sub = :a;
+select t.refused('member cannot read analytics', 'select public.admin_analytics()');
+select t.refused('member cannot read reconciliation', 'select public.admin_reconciliation()');
+select t.refused('member cannot assign a request', format('select public.grievance_assign(''x'', %L)', :a));
+select t.refused('member cannot change security settings', 'select public.security_save(false)');
+reset role;
+insert into notifications(member_id, title, href) values (:mb, 'For B', '/member/dashboard');
+set role authenticated; set request.jwt.claim.sub = :a;
+select public.mark_notification_read((select max(id) from notifications));
+select public.mark_notification_read(i) from generate_series(1, 200) i;
+reset role;
+insert into t.results(name, ok) select 'member cannot mark another member''s notification', bool_and(read_at is null) from notifications where member_id = :mb and title = 'For B';
+
+-- Report permissions follow the records disclosed. :s is staff (no "reports"), :m is manager.
+set role authenticated; set request.jwt.claim.sub = :s;
+select t.refused('staff without reporting cannot export', 'select public.admin_export(''members'')');
+set request.jwt.claim.sub = :m;
+insert into t.results(name, ok) select 'member list export leaves out contact details', public.admin_export('members')::text !~ '900000000';
+select t.refused('unknown report is refused', 'select public.admin_export(''everything'')');
+insert into t.results(name, ok) select 'account filter agrees with the analytics count', (public.admin_members(p_account => 'none')->>'total')::int = (public.admin_analytics()->>'noAccount')::int;
+insert into t.results(name, ok) select 'photograph filter agrees with the analytics count', (public.admin_members(p_photo => 'without')->>'total')::int = (public.admin_analytics()->>'withoutPhoto')::int;
+
+-- Service and repayment imports: staged by an accounts officer, executed by a manager.
+reset role;
+insert into auth.users(id) values ('00000000-0000-0000-0000-0000000000c4');
+insert into user_profiles(id, display_name) values ('00000000-0000-0000-0000-0000000000c4', 'Accounts');
+insert into user_roles(user_id, role) values ('00000000-0000-0000-0000-0000000000c4', 'accounts');
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c4';
+select public.import_create('service', 'service.csv', '["a"]', '[["x"]]') as svc \gset
+select public.import_stage(:'svc', '{}', '[{"line":2,"errors":[],"data":{"societyNo":"T-A","rank":"Inspector","unit":""}},{"line":3,"errors":[],"data":{"societyNo":"T-B","employeeId":"00a-1"}}]');
+insert into t.results(name, ok) select 'an import cannot give a member someone else''s employee code', (public.admin_imports()->0->>'failed')::int = 1;
+select t.refused('the uploader cannot execute their own import', format('select public.import_decide(%L, true)', :'svc'));
+set request.jwt.claim.sub = :m;
+select public.import_decide(:'svc', true);
+reset role;
+insert into t.results(name, ok) select 'service import updates only filled cells and keeps history',
+  (select rank = 'Inspector' from member_service_details where member_id = :ma) and exists (select 1 from record_corrections where member_id = :ma and field = 'rank' and new_value = 'Inspector');
+
+-- Multi-factor requirement: when on, a password-only session holds nothing.
+reset role;
+set role authenticated; set request.jwt.claim.sub = :x;
+select t.refused('MFA cannot be required from a password-only session', 'select public.security_save(true)');
+set request.jwt.claims = '{"aal":"aal2"}';
+select public.security_save(true);
+set request.jwt.claim.sub = :m;
+insert into t.results(name, ok) select 'second factor session keeps its permissions', (public.admin_members()->>'total')::int > 0;
+set request.jwt.claims = '{"aal":"aal1"}';
+select t.refused('password-only session cannot list members', 'select public.admin_members()');
+select t.refused('password-only session cannot read analytics', 'select public.admin_analytics()');
+insert into t.results(name, ok) select 'password-only session reads no member rows', (select count(*) from members) = 0 and (select count(*) from ledger_entries) = 0;
+insert into t.results(name, ok) select 'password-only session is told to use the second factor', (public.whoami()->>'mfaPending')::boolean and public.whoami()->'perms' = '[]';
+set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'members are not affected by the administrator requirement', (select count(*) from members) = 1;
+reset role;
+update app_settings set value = 'false' where key = 'require_admin_mfa';
+set request.jwt.claims = ''; set request.jwt.claim.sub = '';
 
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
