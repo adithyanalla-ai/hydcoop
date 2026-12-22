@@ -15,6 +15,7 @@ export const DEMO_ADMINS = [
 export async function seedDemo(db: PGlite) {
   const d = demoData();
   const q = (sql: string, v: unknown[]) => db.query(sql, v);
+  await q("update app_settings set value = 'true' where key = 'online_applications'", []);
   const ins = (table: string, row: Record<string, unknown>) => q(`insert into ${table}(${Object.keys(row).join(",")}) values (${Object.keys(row).map((_, i) => `$${i + 1}`)})`, Object.values(row));
   await db.exec("create schema demo; create table demo.passwords (user_id uuid primary key, hash text not null)");
   // Demonstration passwords are deliberately predictable: Password@<employee code or username>. Never done for real accounts.

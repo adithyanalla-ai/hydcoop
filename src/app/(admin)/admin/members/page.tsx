@@ -2,9 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
 import { Avatar, Badge, Field, PageHead, Select, Table } from "@/components/ui";
-import { ActionForm, Submit } from "@/components/client";
 import { Pager, pageNo } from "@/components/admin";
-import { addMember } from "@/app/actions/admin";
 import { fileUrl } from "@/components/records";
 
 interface Row { id: string; name: string; societyNo: string; employeeId: string; generalNo: string; rank: string; unit: string; status: string; service: string; photoId: string | null; nominees: number }
@@ -25,11 +23,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       rows={r.rows.map((m) => [<Link key="l" className="flex items-center gap-2 font-semibold text-society hover:underline" href={`/admin/members/${m.id}`}><Avatar name={m.name} src={fileUrl(m.photoId)} className="size-10 text-sm" />{m.name}</Link>,
         m.societyNo, m.employeeId || "—", m.generalNo || "—", m.rank || "—", m.unit || "—", <Badge key="s" value={m.status} label={`${m.status} · ${m.service}`} />, m.nominees])} />
     <Pager page={page} total={r.total} size={20} params={f} />
-    {me.perms.includes("members.write") && <details id="add" className="card"><summary className="min-h-11 cursor-pointer text-lg font-bold">Add member</summary>
-      <p className="mb-3 text-muted">The record stays Inactive until a second officer approves it.</p>
-      <ActionForm action={addMember}><div className="grid gap-4 md:grid-cols-3">
-        <Field label="Society number" name="societyNo" required /><Field label="Full name" name="name" required /><Field label="Mobile (10 digits)" name="mobile" pattern="\d{10}" required />
-        <Field label="Date of birth" name="dob" type="date" required /><Select label="Gender" name="gender" options={["Male", "Female", "Other"]} /><Field label="Employee Code" name="employeeId" />
-        <Field label="General number" name="generalNo" /><Field label="Rank" name="rank" /><Field label="Unit" name="unit" /><Field label="Police joining date" name="joined" type="date" /></div><Submit>Add member</Submit></ActionForm></details>}
+    {me.perms.includes("members.write") && <p className="card">New members join through <Link className="link" href="/admin/applications">Membership Applications</Link>: office verification first, then approval. Existing members are brought in through Data Imports.</p>}
   </div>;
 }

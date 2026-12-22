@@ -8,7 +8,7 @@ import { ActionForm, Submit } from "@/components/client";
 import { PhotoEditor } from "@/components/PhotoEditor";
 import { NomineeEditor } from "@/components/NomineeEditor";
 import { show, fileUrl } from "@/components/records";
-import { approveMember, setMemberPhoto, updateMember } from "@/app/actions/admin";
+import { setMemberPhoto, updateMember } from "@/app/actions/admin";
 import { formatINR } from "@/lib/money";
 import { fmtDate, fmtMonth, mask } from "@/lib/rules";
 
@@ -41,7 +41,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     {tab === "Overview" && <>
       <section className="card flex flex-col gap-4 sm:flex-row"><Avatar name={m.name} src={fileUrl(m.photoId)} className="h-40 w-32 text-3xl" />
         <div className="flex-1"><Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee Code", show(m.employeeId)], ["General number", show(m.generalNo)], ["Mobile", show(m.mobile)], ["Unit", show(m.unit)], ["Nominees", m.nominees.filter((n) => n.active).length], ["Active loans", data.loans.filter((l) => !l.closed).length], ["Requests", data.grievances.length], ["Records as of", d(data.asOf)]]} /></div></section>
-      {m.status === "Inactive" && can("members.approve") && <ActionForm action={approveMember} className="card flex flex-wrap items-center justify-between gap-3"><input type="hidden" name="member" value={m.id} /><p>This membership record is awaiting approval.</p><Submit>Approve member</Submit></ActionForm>}
+      {can("financial.read") && <p className="card"><Link className="link" href={`/admin/financial-records/history?member=${m.id}`}>Complete transaction history</Link></p>}
       {can("members.write") && <section className="card"><h2 className="mb-2 font-bold">{m.photoId ? "Replace photograph" : "Upload photograph"}</h2><PhotoEditor action={setMemberPhoto} fields={{ member: m.id }} needReason />
         {m.photoHistory.length > 0 && <p className="mt-2 text-sm text-muted">{m.photoHistory.length} earlier photograph(s) kept in history.</p>}</section>}
     </>}

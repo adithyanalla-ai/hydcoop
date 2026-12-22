@@ -1,3 +1,6 @@
+import { ActionForm, Submit } from "@/components/client";
+import { Field } from "@/components/ui";
+import { addEventPhoto, removeEventPhoto } from "@/app/actions/registry";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
@@ -12,6 +15,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const id = (await params).id;
   const c = (await rpc<{ content: Content[] }>("admin_content")).content.find((x) => x.id === id);
   if (!c) notFound();
+  const photos = c.type === "activity" ? await rpc<{ fileId: string; alt: string }[]>("event_photos", { p_content: c.id }) : [];
   return <div className="space-y-4"><PageHead title={c.title} intro="Saving returns the item to Draft."><Badge value={c.state} /></PageHead><ContentEditor c={c} />
-    {c.type === "activity" && <section className="card"><h2 className="mb-3 font-bold">Event photograph</h2><div className="mb-3 max-w-60 overflow-hidden rounded-xl"><PhotoSlot id={c.imageId ?? undefined} alt={c.title} className="aspect-[3/2]" /></div><PhotoEditor action={contentImage} fields={{ id: c.id }} landscape /></section>}</div>;
+    {c.type === "activity" && <section className="card"><h2 className="mb-3 font-bold">Event photograph</h2><div className="mb-3 max-w-60 overflow-hidden rounded-xl"><PhotoSlot id={c.imageId ?? undefined} alt={c.title} className="aspect-[3/2]" /></div><PhotoEditor action={contentImage} fields={{ id: c.id }} landscape /></section>}
+    {c.type === "activity" && <section className="card space-y-3"><h2 className="font-bold">Event gallery ({photos.length} of 30)</h2><p className="text-sm text-muted">Adding or removing a photograph returns the event to Draft.</p>
+      <ul className="grid gap-3 sm:grid-cols-3">{photos.map((p) => <li key={p.fileId} className="space-y-2"><PhotoSlot id={p.fileId} alt={p.alt} className="aspect-[3/2]" /><p className="text-sm">{p.alt}</p>
+        <ActionForm action={removeEventPhoto}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="file" value={p.fileId} /><Submit className="btn-2">Remove</Submit></ActionForm></li>)}</ul>
+      <ActionForm action={addEventPhoto} className="grid items-end gap-3 md:grid-cols-3"><input type="hidden" name="id" value={c.id} /><Field label="Photograph (under 4 MB)" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /><Field label="Description of the photograph" name="alt" required /><Submit>Add photograph</Submit></ActionForm></section>}</div>;
 }

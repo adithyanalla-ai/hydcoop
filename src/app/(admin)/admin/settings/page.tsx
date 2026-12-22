@@ -3,18 +3,23 @@ import { rpc } from "@/data/rpc";
 import { grievanceSetup } from "@/data/member";
 import { Field, PageHead, SectionHead } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
+import { setApplications } from "@/app/actions/registry";
+import { publicExtras } from "@/data/public";
 import { saveCategory, saveSecurity, saveSettings, saveStatus } from "@/app/actions/admin";
 
 export default async function Page() {
   await requireAdmin("settings.manage");
   const s = await grievanceSetup();
   const security = await rpc<{ requireAdminMfa: boolean }>("security_settings");
+  const { applicationsOpen } = await publicExtras();
   const category = (c?: (typeof s.categories)[number]) => (
     <ActionForm action={saveCategory} key={c?.name ?? "new"} className="card grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto_auto]">
       <Field label="Category" name="name" defaultValue={c?.name} readOnly={!!c} required /><Field label="Reply within (days)" name="sla" type="number" min={1} defaultValue={c?.slaDays ?? 15} /><Field label="Order" name="order" type="number" defaultValue={c?.order ?? 100} />
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} className="size-5 accent-society" />Active</label><Submit className="btn-2">Save</Submit></ActionForm>);
   return <div className="space-y-6"><PageHead title="Settings" />
     <ActionForm action={saveSettings} className="card flex flex-wrap items-end gap-3"><Field label="Maximum nominees per member" name="maxNominees" type="number" min={1} max={10} defaultValue={s.maxNominees} /><Submit>Save</Submit></ActionForm>
+    <ActionForm action={setApplications} className="card space-y-2"><h2 className="font-bold">Online membership applications</h2>
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="open" defaultChecked={applicationsOpen} className="size-5 accent-society" />Accept applications from the public website</label><Submit className="btn-2">Save application setting</Submit></ActionForm>
     <ActionForm action={saveSecurity} className="card space-y-2"><h2 className="font-bold">Administrator sign-in security</h2>
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="requireMfa" defaultChecked={security.requireAdminMfa} className="size-5 accent-society" />Require an authenticator code from every administrator</label>
       <p className="text-sm text-muted">Set up your own authenticator first (<a className="font-semibold text-society underline" href="/admin/mfa">Two-step sign-in</a>). This can be switched on only from a session that used it.</p><Submit className="btn-2">Save</Submit></ActionForm>

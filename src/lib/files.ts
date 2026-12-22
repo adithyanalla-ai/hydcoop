@@ -25,6 +25,22 @@ export async function saveUpload(file: unknown, bucket: Bucket, allow: "image" |
   }
   return id;
 }
+/** Scans of a membership application. They belong to no member until the application is approved. */
+export async function saveApplicationDoc(file: unknown, applicationId: string, ref: string, kind: string) {
+  if (!(file instanceof File) || file.size === 0) throw new UserError("Choose a file.");
+  if (file.size > 4 * 1024 * 1024) throw new UserError("The file is larger than 4 MB.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const v = validateUpload(bytes, "document");
+  if ("error" in v) throw new UserError(v.error);
+  const path = `applications/${applicationId}/${crypto.randomUUID()}.${EXT[v.mime]}`;
+  // Stored first: if registering fails the object has no file row, so nobody can read it.
+  if (isDemo) blobs.set(`member-documents/${path}`, bytes);
+  else {
+    const { error } = await (await supabase()).storage.from("member-documents").upload(path, bytes, { contentType: v.mime, upsert: false });
+    if (error) throw new UserError("The file could not be stored. Please try again.");
+  }
+  await rpc("application_attach", { p_ref: ref, p_kind: kind, p_path: path, p_name: file.name.replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 80) || "upload", p_mime: v.mime, p_size: bytes.length });
+}
 export async function saveUploads(files: unknown[], bucket: Bucket, owner: string) {
   const ids: string[] = [];
   for (const f of files.slice(0, 3)) { const id = await saveUpload(f, bucket, "document", owner); if (id) ids.push(id); }
