@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LayoutDashboard, Users, UsersRound, Wallet, Landmark, CalendarMinus, MessagesSquare, Contact, FileEdit, Upload, FileBarChart, KeyRound, History, Settings, Mail, UserCheck, Lock } from "lucide-react";
+import { LayoutDashboard, Users, UsersRound, Wallet, Landmark, CalendarMinus, MessagesSquare, Contact, FileEdit, Upload, FileBarChart, KeyRound, History, Settings, Mail, UserCheck, Lock, ShieldCheck } from "lucide-react";
 import { requireAdmin } from "@/lib/session";
 import { PortalShell, type NavItem } from "@/components/portal";
 
@@ -11,7 +11,7 @@ const ITEMS: [string, string, typeof Users, string[]][] = [
   ["/admin/grievances", "Grievances & Requests", MessagesSquare, ["grievances.manage"]], ["/admin/board", "Board Management", Contact, ["content.edit", "content.publish"]], ["/admin/content", "Website Management", FileEdit, ["content.edit", "content.publish"]],
   ["/admin/imports", "Data Imports", Upload, ["imports.stage", "imports.approve"]], ["/admin/reports", "Reports", FileBarChart, ["reports"]], ["/admin/correspondence", "Correspondence", Mail, ["correspondence"]],
   ["/admin/users", "User Management", KeyRound, ["users.manage"]], ["/admin/audit-logs", "Audit Logs", History, ["audit.read"]], ["/admin/settings", "Settings", Settings, ["settings.manage"]],
-  ["/admin/password", "My password", Lock, []],
+  ["/admin/password", "My password", Lock, []], ["/admin/mfa", "Two-step sign-in", ShieldCheck, []],
 ];
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin();

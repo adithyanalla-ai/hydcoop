@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
-import { PageHead, SectionHead, Empty } from "@/components/ui";
+import { Field, PageHead, SectionHead, Empty } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { addTask, toggleTask } from "@/app/actions/admin";
 import { formatINR } from "@/lib/money";
@@ -14,23 +14,35 @@ interface Overview {
   recent: { at: string; action: string; target: string | null; actor: string }[] | null; tasks: { id: string; title: string; due: string | null; done: boolean; assignee: string | null }[] | null;
 }
 export const metadata = { title: "Overview" };
-export default async function Page() {
+interface Analytics {
+  from: string; to: string; inactive: number; closed: number; withoutPhoto: number; withNominees: number; activated: number; awaitingFirstSignIn: number; suspended: number; noAccount: number;
+  received: number; resolvedInPeriod: number; failedRows: number; unreconciled: number; imports: { file: string; kind: string; status: string; at: string }[]; byStatus: [string, number][];
+}
+const day = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
+export default async function Page({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const me = await requireAdmin();
-  const o = await rpc<Overview>("admin_overview");
+  const sp = await searchParams;
+  const [o, a] = await Promise.all([rpc<Overview>("admin_overview"), rpc<Analytics>("admin_analytics", { p_from: day(sp.from), p_to: day(sp.to) })]);
   const can = (p: string) => me.perms.includes(p);
   const stats: [string, number, string?][] = [
     ["Total members", o.members, "/admin/members"], ["Active members", o.active, "/admin/members?status=Active"], ["Retired members", o.retired, "/admin/members?service=Retired"],
-    ["With photographs", o.withPhoto], ["Without photographs", o.members - o.withPhoto], ["With nominee records", o.withNominees], ["Pending grievances", o.pendingGrievances, "/admin/grievances?view=pending"],
-    ["New requests", o.newRequests, "/admin/grievances?view=new"], ["Under review", o.underReview, "/admin/grievances?view=review"], ["Resolved requests", o.resolved, "/admin/grievances?view=resolved"],
-    ["Active loans", o.activeLoans, "/admin/loans"], ["Pending content approvals", o.pendingContent, "/admin/content"],
+    ["Inactive members", a.inactive, "/admin/members?status=Inactive"], ["With photographs", o.members - a.withoutPhoto, "/admin/members?photo=with"], ["Without photographs", a.withoutPhoto, "/admin/members?photo=without"],
+    ["With nominee records", a.withNominees, "/admin/members?nominee=with"], ["Activated accounts", a.activated, "/admin/members?account=activated"], ["Awaiting first sign-in", a.awaitingFirstSignIn, "/admin/members?account=pending"],
+    ["Members without accounts", a.noAccount, "/admin/members?account=none"], ["Pending grievances", o.pendingGrievances, "/admin/grievances?view=pending"], ["New requests", o.newRequests, "/admin/grievances?view=new"],
+    ["Under review", o.underReview, "/admin/grievances?view=review"], ["Resolved requests", o.resolved, "/admin/grievances?view=resolved"], ["Active loans", o.activeLoans, "/admin/loans"],
+    ["Pending content approvals", o.pendingContent, "/admin/content"], ["Failed import rows", a.failedRows, "/admin/imports"], ["Unreconciled items", a.unreconciled, "/admin/imports"],
   ];
-  const linkable = (h?: string) => h && (h.startsWith("/admin/grievances") ? can("grievances.manage") : h.startsWith("/admin/members") ? can("members.read") : h === "/admin/loans" ? can("loans.process") || can("loans.approve") : can("content.edit") || can("content.publish"));
+  const linkable = (h?: string) => h && (h.startsWith("/admin/grievances") ? can("grievances.manage") : h.startsWith("/admin/members") ? can("members.read") : h === "/admin/loans" ? can("loans.process") || can("loans.approve") : h === "/admin/imports" ? can("imports.stage") || can("imports.approve") : can("content.edit") || can("content.publish"));
   const actions: [string, string, string][] = [["Add member", "/admin/members#add", "members.write"], ["Review requests", "/admin/grievances?view=new", "grievances.manage"], ["Upload Smart CBS file", "/admin/imports", "imports.stage"], ["Add a notice", "/admin/content/new", "content.edit"], ["Manage Board", "/admin/board", "content.edit"]];
   return <div className="space-y-7"><PageHead title="Overview" intro="Counts come from the records in this system." />
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{stats.map(([k, v, h]) => {
       const body = <><dt className="text-muted">{k}</dt><dd className="money text-3xl font-extrabold text-society" data-testid={`stat-${k}`}>{v}</dd></>;
       return linkable(h) ? <Link key={k} href={h!} className="card !p-4 hover:border-society">{body}</Link> : <div key={k} className="card !p-4">{body}</div>;
     })}</dl>
+    <section className="card"><h2 className="mb-2 font-bold">Activity between two dates</h2>
+      <form method="get" className="mb-3 flex flex-wrap items-end gap-2"><Field label="From" name="from" type="date" defaultValue={a.from} /><Field label="To" name="to" type="date" defaultValue={a.to} /><button className="btn-2">Show</button></form>
+      <p>{a.received} request(s) received and {a.resolvedInPeriod} resolved.{a.byStatus.length > 0 && ` Received requests now stand at: ${a.byStatus.map(([k, v]) => `${k} ${v}`).join(", ")}.`}</p>
+      {a.imports.length > 0 && <ul className="mt-2 text-sm text-muted">{a.imports.map((i, n) => <li key={n}>{i.file} · {i.status} · {fmtDate(i.at)}</li>)}</ul>}</section>
     {o.money && <section><SectionHead title="Financial position" /><p className="mb-2 text-sm text-muted">From imported records as of {fmtDate(o.money.asOf)}</p>
       <dl className="grid gap-3 sm:grid-cols-3">{([["Share capital", o.money.share], ["Regular thrift", o.money.thrift], ["Loans outstanding", o.money.loans]] as const).map(([k, v]) => <div key={k} className="card !bg-ivory"><dt className="text-muted">{k}</dt><dd className="money text-2xl font-extrabold">{v === null ? "Not available" : formatINR(v)}</dd></div>)}</dl></section>}
     <section><SectionHead title="Quick actions" /><div className="flex flex-wrap gap-2">{actions.filter(([, , p]) => can(p)).map(([l, h]) => <Link key={l} className="btn-2" href={h}>{l}</Link>)}</div></section>

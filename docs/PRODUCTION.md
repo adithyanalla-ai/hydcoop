@@ -1,5 +1,7 @@
 # Production setup, limits and remaining work
 
+Start with `SETUP.md`. See also `BACKUP-AND-RECOVERY.md`, `SECURITY.md` and `DEPENDENCIES.md`.
+
 ## Verification status
 The application code calls Supabase (Auth, database functions, private storage with 60-second signed links).
 **None of this has been run against a real Supabase project.** The migrations and security tests run on a local
@@ -7,7 +9,7 @@ PostgreSQL 16 with a small stand-in for Supabase's `auth` and `storage` schemas.
 
 ## Supabase setup
 1. Create a new project.
-2. In the SQL editor or CLI, run `supabase/migrations/0001` to `0011` in order, then `supabase/seed/reference.sql`.
+2. In the SQL editor or CLI, run `supabase/migrations/0001` to `0012` in order, then `supabase/seed/reference.sql`.
    Never run `supabase/tests/*` there.
 3. Run migrations as the `postgres` role: the permission-checked functions assume their owner bypasses row level security.
 4. Check in the dashboard that every bucket is private and that only the `public` schema is exposed by the API.
@@ -52,7 +54,8 @@ publication cannot be approved by the person who prepared it.
    `insert into role_permissions(role, permission) values ('staff','accounts.manage'), ('manager','accounts.manage') on conflict do nothing;`
 4. Members who had activated with a phone code have **no working sign-in** after this. For each, delete the row in
    `member_account_links`, the `member` row in `user_roles` and the old user in Supabase Auth, then create access again.
-5. Set `SUPABASE_SERVICE_ROLE_KEY` on the web host and deploy.
+5. Run `0012_operations.sql`, then `supabase/verify.sql`.
+6. Set `SUPABASE_SERVICE_ROLE_KEY` on the web host and deploy.
 
 ## Storage
 Migrations create the buckets and policies. Member and nominee photographs and documents are private; a link is issued
@@ -88,7 +91,7 @@ The current templates are assumptions until checked against those samples.
 
 ## Remaining before real use
 1. Run the whole flow on a test Supabase project: sign-in, provisioning, reset, session ending and storage policies.
-2. Multi-factor sign-in for administrators. It is not implemented.
+2. Administrator two-step sign-in is built but has never been run against real Supabase (see `SETUP.md`).
 3. Malware scanning of uploads; shared rate limiting (limits are currently per server instance); monitoring and backups.
 4. Official content: names, photographs, history, address, schemes, rates, welfare rules.
 5. Telugu: only the public site and part of the member area are translated, the Admin Dashboard is English only,

@@ -288,7 +288,7 @@ test("notice goes through draft, review, approval and publication", async ({ bro
 test("Smart CBS import: map, validate, preview, second officer executes, member sees it", async ({ browser }) => {
   const accounts = await as(browser, "accounts");
   await accounts.goto("/admin/imports");
-  expect(await (await accounts.context().request.get("/api/templates/share")).text()).toContain("Share Balance");
+  expect(await (await accounts.context().request.get("/api/templates/share?format=csv")).text()).toContain("Share Balance");
   await accounts.getByLabel("What does the file contain?").selectOption("share");
   await accounts.getByLabel(/CSV or XLSX/).setInputFiles(file("share.csv", "text/csv", Buffer.from("Society Number,Share Balance\nDEMO-0004,98765.00\nNOPE-9,10\nDEMO-0004,1\nDEMO-0005,abc\n")));
   await accounts.getByRole("button", { name: "Upload and map columns" }).click();
@@ -560,4 +560,85 @@ test("production mode without Supabase shows no demo data or accounts and refuse
   }
   await page.goto("http://localhost:3201/member/dashboard");
   await expect(page).toHaveURL(/member\/login/);
+});
+
+test("Excel templates and reports download, respecting permissions", async ({ browser }) => {
+  const accounts = await as(browser, "accounts");
+  const template = await accounts.request.get("/api/templates/repayments");
+  expect(template.headers()["content-type"]).toContain("spreadsheetml");
+  await accounts.goto("/admin/reports");
+  await expect(accounts.getByRole("heading", { name: "Account activation" })).toHaveCount(0);
+  for (const kind of ["members", "savings", "unit-rank", "grievance-performance"]) {
+    const csv = await accounts.request.get(`/api/export/${kind}`);
+    expect(csv.status(), kind).toBe(200);
+    expect(await csv.text()).not.toMatch(/\d{10}/);
+    const xlsx = await accounts.request.get(`/api/export/${kind}?format=xlsx`);
+    expect(xlsx.status()).toBe(200);
+    expect((await xlsx.body()).subarray(0, 2).toString()).toBe("PK");
+  }
+  expect((await accounts.request.get("/api/export/activation")).status()).toBe(403);
+  expect((await accounts.request.get("/api/export/everything")).status()).toBe(404);
+  const member = await as(browser, "DEMO-0001");
+  expect((await member.request.get("/api/export/members")).status()).toBe(401);
+  expect((await member.request.get("/api/templates/members")).status()).toBe(401);
+});
+
+test("dashboard counts open lists filtered the same way", async ({ browser }) => {
+  const admin = await as(browser, "manager");
+  for (const label of ["Without photographs", "Inactive members", "Members without accounts", "Activated accounts"]) {
+    await admin.goto("/admin/dashboard");
+    const count = Number(await admin.getByTestId(`stat-${label}`).innerText());
+    await admin.getByTestId(`stat-${label}`).click();
+    await admin.waitForURL(/\/admin\/members\?/);
+    await expect(admin.locator("main tbody tr a")).toHaveCount(Math.min(count, 20));
+  }
+});
+
+test("a request can be assigned, and new summaries download", async ({ browser }) => {
+  const member = await as(browser, "DEMO-0004");
+  const ref = await request(member, "General Grievance", "Please call me back");
+  const admin = await as(browser, "staff");
+  await admin.goto(`/admin/grievances/${ref}`);
+  await admin.getByLabel("Assign to").selectOption({ index: 0 });
+  await admin.getByRole("button", { name: "Assign", exact: true }).click();
+  await said(admin, "Assigned.");
+  for (const type of ["summary", "sureties"]) {
+    const pdf = await member.request.get(`/api/statements/${type}?format=pdf`);
+    expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+  }
+});
+
+test("a members-only notice reaches members and nobody else", async ({ browser, page }) => {
+  const writer = await as(browser, "content"), approver = await as(browser, "manager");
+  await writer.goto("/admin/content/new");
+  await writer.getByLabel("Title (English)").fill("Members only: counter timings");
+  await writer.getByLabel("Text or statistic value (English)").fill("For members.");
+  await writer.getByLabel("Visibility").selectOption({ label: "Signed-in members only" });
+  await writer.getByRole("button", { name: "Save draft" }).click();
+  await writer.waitForURL(/content\/[0-9a-f-]{36}/);
+  await writer.goto("/admin/content");
+  await writer.getByRole("row", { name: /counter timings/ }).getByRole("button", { name: "Send for review" }).click();
+  await expect(writer.getByRole("row", { name: /counter timings/ })).toContainText("Under review");
+  await approver.goto("/admin/content");
+  const row = approver.getByRole("row", { name: /counter timings/ });
+  await row.getByRole("button", { name: "Approve" }).click();
+  await row.getByRole("button", { name: "Publish" }).click();
+  await expect(row).toContainText("Published");
+  const member = await as(browser, "DEMO-0001");
+  await member.goto("/member/notifications");
+  await member.getByRole("button", { name: /Notice: Members only/ }).click();
+  await member.waitForURL(/\/notices\//);
+  await expect(member.getByRole("heading", { name: "Members only: counter timings" })).toBeVisible();
+  const address = member.url();
+  await page.goto(address);
+  await expect(page.getByRole("heading", { name: "Members only: counter timings" })).toHaveCount(0);
+});
+
+test("two-step sign-in page is for administrators and is honest in the demonstration", async ({ browser, page }) => {
+  await page.goto("/admin/mfa");
+  await expect(page).toHaveURL(/\/admin\/login/);
+  const admin = await as(browser, "admin");
+  await admin.goto("/admin/mfa");
+  await admin.getByRole("button", { name: "Continue" }).click();
+  await expect(alert(admin)).toContainText("needs a Supabase project");
 });

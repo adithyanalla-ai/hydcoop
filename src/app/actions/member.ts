@@ -63,3 +63,10 @@ export async function markRead() {
   await rpc("mark_notifications_read");
   redirect("/member/notifications");
 }
+export async function openNotification(f: FormData) {
+  await requireMember();
+  await rpc("mark_notification_read", { p_id: Number(s(f, "id", 20)) || 0 });
+  const href = s(f, "href", 200);
+  // Only paths within this site are followed.
+  redirect(/^\/(?!\/)[\w\-/]*$/.test(href) ? href : "/member/notifications");
+}

@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "test:rls": "bash scripts/test-rls.sh",
     "test:crawl": "node scripts/crawl.mjs",
-    "admin:create": "node scripts/create-admin.mjs"
+    "admin:create": "node scripts/create-admin.mjs",
+    "types": "node scripts/gen-types.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

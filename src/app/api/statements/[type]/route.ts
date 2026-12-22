@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { getSession } from "@/lib/session";
-import { bundle } from "@/data/member";
+import { bundle, mySureties } from "@/data/member";
 import { buildStatement } from "@/lib/statement";
 import { tablePdf, pdfResponse } from "@/lib/pdf";
 import { toCsv } from "@/lib/import";
@@ -13,7 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
   const member = data.member!;
   const q = Object.fromEntries(new URL(req.url).searchParams);
   const type = (await params).type;
-  const st = buildStatement(data, type, q);
+  const st = buildStatement(data, type, q, type === "sureties" ? await mySureties() : []);
   if (!st) return new Response("Not found", { status: 404 });
   const name = `${type.replace(/[^a-z]/g, "")}-statement`;
   const notice = isDemo ? "DEMONSTRATION DATA - not an official record." : `Records as of ${data.asOf ?? "not yet imported"}. Smart CBS remains the authoritative record.`;

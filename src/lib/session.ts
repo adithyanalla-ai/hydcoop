@@ -7,7 +7,7 @@ import { demoSession } from "./demo-session";
 import { supabase } from "./supabase";
 
 export interface Account { suspended: boolean; mustChange: boolean; epoch: number }
-export interface Me { uid: string; name: string; memberId: string | null; account: Account | null; roles: string[]; perms: string[] }
+export interface Me { uid: string; name: string; memberId: string | null; account: Account | null; roles: string[]; perms: string[]; mfaPending: boolean }
 
 /** Identity and permissions are read from the database on every request, never from the cookie. */
 export const getSession = cache(async (): Promise<Me | null> => {
@@ -27,10 +27,18 @@ export async function requireMember() {
   if (!me?.memberId) redirect("/member/login");
   return me as Me & { memberId: string };
 }
+/** For the second-factor page only: an administrator who may not yet hold any permission. */
+export async function requireSignedInAdmin() {
+  const me = await getSession();
+  if (!me || !isAdmin(me)) redirect("/admin/login");
+  return me;
+}
 /** Any one of the listed permissions is enough. */
 export async function requireAdmin(...perms: string[]) {
   const me = await getSession();
   if (!me || !isAdmin(me)) redirect("/admin/login");
+  // The database withholds every permission until the second factor is used.
+  if (me.mfaPending) redirect("/admin/mfa");
   if (perms.length && !perms.some((p) => me.perms.includes(p))) notFound();
   return me;
 }

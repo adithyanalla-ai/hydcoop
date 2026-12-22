@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { rateLimit } from "@/lib/ratelimit";
+import { secondFactorDue } from "@/lib/mfa";
 import { canAuthenticate, endSession, passwordIsRight, privileged, setPassword, startSession } from "@/lib/identity";
 import { passwordProblem } from "@/lib/password";
 import { getSession } from "@/lib/session";
@@ -33,9 +34,11 @@ async function signIn(kind: "member" | "admin", f: FormData): Promise<FormState>
   if (found.locked) return { error: t(TOO_MANY) };
   const right = await passwordIsRight(found.userId ?? null, found.email ?? null, password);
   if (!right) return { error: t(kind === "member" ? WRONG : WRONG_ADMIN) };
+  await privileged("login_release", { p_source: ip });
   const done = await privileged<Done>("login_succeeded", { p_kind: kind, p_identifier: identifier, p_user: found.userId });
   if (done.state !== "ok") return { error: t(done.state === "expired" ? EXPIRED : UNAVAILABLE) };
   await startSession(found.userId!, found.email!, password, done.epoch);
+  if (kind === "admin" && (await secondFactorDue())) redirect("/admin/mfa");
   redirect(kind === "admin" ? "/admin/dashboard" : done.mustChange ? "/member/set-password" : "/member/dashboard");
 }
 export async function memberLogin(_: FormState, f: FormData) { return signIn("member", f); }
@@ -52,9 +55,11 @@ export async function changePassword(_: FormState, f: FormData): Promise<FormSta
   // The identifier is read from the signed-in record, never from the form.
   const identifier = await privileged<string>("login_identifier", { p_user: me.uid });
   const code = member ? identifier : "";
-  const found = await privileged<Begin>("login_begin", { p_kind: member ? "member" : "admin", p_identifier: identifier, p_source: await source() });
+  const ip = await source();
+  const found = await privileged<Begin>("login_begin", { p_kind: member ? "member" : "admin", p_identifier: identifier, p_source: ip });
   if (found.locked) return { error: t(TOO_MANY) };
   if (found.userId !== me.uid || !(await passwordIsRight(me.uid, found.email ?? null, current))) return { error: t("The current password is not correct.") };
+  await privileged("login_release", { p_source: ip });
   await privileged("login_succeeded", { p_kind: member ? "member" : "admin", p_identifier: identifier, p_user: me.uid });
   const problem = passwordProblem(next, code);
   if (problem) return { error: t(problem) };

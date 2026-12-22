@@ -171,3 +171,12 @@ export async function decideImport(_: FormState, f: FormData): Promise<FormState
     return accept ? `Imported ${n} row(s). Balance differences were posted as traceable adjustments.` : "Discarded.";
   });
 }
+export async function assignGrievance(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("grievance_assign", { p_ref: s(f, "ref", 30), p_user: s(f, "user", 40) }); return "Assigned."; });
+}
+export async function resolveDifference(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("reconciliation_resolve", { p_id: Number(f.get("id")) || 0, p_note: s(f, "note", 300) }); return "Recorded."; });
+}
+export async function saveSecurity(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("security_save", { p_require_mfa: f.get("requireMfa") === "on" }); return "Saved."; });
+}

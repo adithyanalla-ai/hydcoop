@@ -1,6 +1,6 @@
 import "server-only";
-import type { Bundle, Member } from "@/data/types";
-import { ACCOUNT_LABEL, demandTotal, demandPending, loanView } from "@/data/queries";
+import type { Bundle, Member, Surety } from "@/data/types";
+import { ACCOUNT_LABEL, demandTotal, demandPending, loanView, balance } from "@/data/queries";
 import { formatINR, type Paise } from "./money";
 import { fmtDate, fmtMonth } from "./rules";
 
@@ -16,7 +16,12 @@ export function accountRows(member: Member, key: string, from = "", to = "", q =
   return { account: a, rows, current: bal, contributions: total("contribution"), withdrawals: total("withdrawal"), adjustments: total("adjustment") };
 }
 /** `data` holds only the signed-in member's records, so a foreign loan id cannot match. */
-export function buildStatement(data: Bundle, type: string, q: { from?: string; to?: string; q?: string; loan?: string }): Statement | null {
+export function buildStatement(data: Bundle, type: string, q: { from?: string; to?: string; q?: string; loan?: string }, sureties: Surety[] = []): Statement | null {
+  if (type === "summary") return { title: "Member account summary", head: ["Account", "Balance", "Last entry"],
+    rows: [...data.member!.accounts.map((a) => [ACCOUNT_LABEL[a.key], m2(balance(a)), a.updated ? fmtDate(a.updated) : "-"]),
+      ...data.loans.filter((l) => !l.closed).map((l) => [`Loan ${l.ref} outstanding`, m2(l.outstanding), "-"])] };
+  if (type === "sureties") return { title: "Surety summary", head: ["Loan", "Borrower", "Society no", "Since", "Status"],
+    rows: sureties.map((s) => [s.ref, s.borrower, s.borrowerNo, fmtDate(s.start), s.status]) };
   if (type in ACCOUNT_LABEL) {
     const r = accountRows(data.member!, type, q.from, q.to, q.q);
     if (!r) return null;
