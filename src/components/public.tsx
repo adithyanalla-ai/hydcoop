@@ -6,25 +6,6 @@ import { getT } from "@/lib/i18n";
 import { loc } from "@/data/public";
 import { Empty, Badge } from "./ui";
 
-export async function LeaderCards({ items }: { items: Content[] }) {
-  const { t, lang } = await getT();
-  if (!items.length) return <Empty text="Approved profiles will appear here." />;
-  return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {items.map((l) => (
-        <li key={l.id} className="overflow-hidden rounded-2xl border border-line bg-white transition hover:border-gold hover:shadow-md">
-          <PhotoSlot id={l.imageId} alt={loc(l, lang).title} />
-          <div className="border-t-4 border-gold p-4">
-            <p className="eyebrow">{l.meta?.designation}</p>
-            <h3 className="mt-1 text-lg font-bold">{loc(l, lang).title}</h3>
-            <p className="text-sm text-muted">{l.meta?.tenure}</p>
-            <Link className="link" href={`/leadership/${l.id}`}>{t("View profile")}</Link>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
 export function PhotoSlot({ id, alt, className = "aspect-[4/5]" }: { id?: string; alt: string; className?: string }) {
   return id
     // eslint-disable-next-line @next/next/no-img-element -- served by the authorised file route
@@ -60,7 +41,7 @@ export async function ActivityCards({ items }: { items: Content[] }) {
       {items.map((a) => (
         <li key={a.id} className="group overflow-hidden rounded-2xl border border-line bg-white">
           <Link href={`/activities/${a.id}`}>
-            <Cover id={a.imageId} alt={loc(a, lang).title} />
+            <Cover id={a.imageId ?? undefined} alt={loc(a, lang).title} />
             <div className="p-4"><p className="eyebrow">{a.category}</p><h3 className="mt-1 text-lg font-bold group-hover:text-society">{loc(a, lang).title}</h3>
               <p className="mt-2 flex items-center gap-2 text-sm text-muted"><CalendarDays size={16} aria-hidden />{fmtDate(a.date)}</p></div>
           </Link>
@@ -80,4 +61,8 @@ export function Prose({ children }: { children: React.ReactNode }) {
 }
 export function Placeholder({ children }: { children: React.ReactNode }) {
   return <p className="rounded-xl border border-dashed border-bronze/60 bg-ivory p-4 text-bronze-ink"><strong>Awaiting official content.</strong> {children}</p>;
+}
+/** An administrator-edited block, with an honest placeholder until it is published. */
+export function PageText({ block, lang, children }: { block?: Content; lang: string; children: React.ReactNode }) {
+  return block ? <p className="whitespace-pre-line">{loc(block, lang).body}</p> : <Placeholder>{children}</Placeholder>;
 }

@@ -1,0 +1,19 @@
+import { requireAdmin } from "@/lib/session";
+import { grievanceSetup } from "@/data/member";
+import { Field, PageHead, SectionHead } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/client";
+import { saveCategory, saveSettings, saveStatus } from "@/app/actions/admin";
+
+export default async function Page() {
+  await requireAdmin("settings.manage");
+  const s = await grievanceSetup();
+  const category = (c?: (typeof s.categories)[number]) => (
+    <ActionForm action={saveCategory} key={c?.name ?? "new"} className="card grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto_auto]">
+      <Field label="Category" name="name" defaultValue={c?.name} readOnly={!!c} required /><Field label="Reply within (days)" name="sla" type="number" min={1} defaultValue={c?.slaDays ?? 15} /><Field label="Order" name="order" type="number" defaultValue={c?.order ?? 100} />
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} className="size-5 accent-society" />Active</label><Submit className="btn-2">Save</Submit></ActionForm>);
+  return <div className="space-y-6"><PageHead title="Settings" />
+    <ActionForm action={saveSettings} className="card flex flex-wrap items-end gap-3"><Field label="Maximum nominees per member" name="maxNominees" type="number" min={1} max={10} defaultValue={s.maxNominees} /><Submit>Save</Submit></ActionForm>
+    <section className="space-y-2"><SectionHead title="Request statuses" /><p className="text-muted">Rename the labels members see. The workflow steps themselves are fixed.</p>
+      <div className="grid gap-2 md:grid-cols-2">{s.statuses.map((x) => <ActionForm key={x.code} action={saveStatus} className="card flex flex-wrap items-end gap-2"><input type="hidden" name="code" value={x.code} /><div className="flex-1"><label className="label" htmlFor={`st-${x.code}`}>{x.code}</label><input id={`st-${x.code}`} name="label" className="input" defaultValue={x.label} /></div><Submit className="btn-2">Save</Submit></ActionForm>)}</div></section>
+    <section className="space-y-2"><SectionHead title="Request categories" />{s.categories.map((c) => category(c))}<h3 className="pt-2 font-bold">Add a category</h3>{category()}</section></div>;
+}

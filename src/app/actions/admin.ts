@@ -1,0 +1,173 @@
+"use server";
+import { redirect } from "next/navigation";
+import ExcelJS from "exceljs";
+import Papa from "papaparse";
+import { rpc, UserError } from "@/data/rpc";
+import { saveUpload } from "@/lib/files";
+import { parsePaise } from "@/lib/money";
+import { IMPORT_KINDS, mapRows, type ImportKind } from "@/lib/import";
+import { run, s } from "./run";
+import type { FormState } from "@/components/client";
+
+// Every operation below is authorised inside the database function it calls.
+
+export async function actOnGrievance(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("grievance_act", { p_ref: s(f, "ref", 30), p_action: s(f, "action", 10), p_remark: s(f, "remark", 500), p_internal: s(f, "internal", 1000), p_cbs: s(f, "cbs", 80) }); });
+}
+export async function addMember(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const p = Object.fromEntries(["societyNo", "name", "mobile", "dob", "gender", "employeeId", "generalNo", "rank", "unit", "joined"].map((k) => [k, s(f, k, 80)]));
+    p.societyNo = p.societyNo.toUpperCase();
+    const id = await rpc<string>("admin_add_member", { p });
+    redirect(`/admin/members/${id}`);
+  });
+}
+export async function approveMember(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("admin_approve_member", { p_member: s(f, "member", 40) }); return "Membership record approved."; });
+}
+const EDITABLE = ["name", "relative_name", "gender", "dob", "mobile", "email", "address", "admission_date", "status", "rank", "unit", "posting", "employee_id", "general_no", "joined_service", "retirement_date", "service_status"];
+export async function updateMember(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const changes: Record<string, unknown> = {};
+    for (const k of EDITABLE) if (f.has(k)) changes[k] = s(f, k, 300);
+    if (s(f, "account", 30) || s(f, "ifsc", 11)) changes.bank = { name: s(f, "bank", 80), ifsc: s(f, "ifsc", 11), last4: s(f, "account", 30).slice(-4) };
+    const n = await rpc<number>("admin_update_member", { p_member: s(f, "member", 40), p_changes: changes, p_reason: s(f, "reason", 300) });
+    return n ? `${n} field(s) updated and recorded in the audit history.` : "Nothing had changed.";
+  });
+}
+export async function setMemberPhoto(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const member = s(f, "member", 40);
+    const photo = await saveUpload(f.get("photo"), "member-photos", "image", member);
+    if (!photo) throw new UserError("Choose a photograph.");
+    await rpc("admin_update_member", { p_member: member, p_changes: { photo }, p_reason: s(f, "reason", 300) });
+    return "Photograph replaced. The previous one is kept in history.";
+  });
+}
+export async function proposeNomination(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const member = s(f, "member", 40);
+    const rows = [];
+    for (let i = 0; i < Number(f.get("count")); i++) {
+      if (!s(f, `n${i}.name`, 80)) continue;
+      const photo = await saveUpload(f.get(`n${i}.photo`), "nominee-photos", "image", member);
+      const doc = await saveUpload(f.get(`n${i}.document`), "nominee-documents", "document", member);
+      rows.push({ ...Object.fromEntries(["name", "relation", "dob", "share", "guardian", "phone", "address"].map((k) => [k, s(f, `n${i}.${k}`, 300)])),
+        photoId: photo ?? s(f, `n${i}.photoId`, 40), documentId: doc ?? s(f, `n${i}.documentId`, 40) });
+    }
+    if (!rows.length) throw new UserError("Enter at least one nominee.");
+    await rpc("nomination_propose", { p_member: member, p_nominees: rows, p_reason: s(f, "reason", 300) });
+    return "Proposed. A different officer must approve it before it takes effect.";
+  });
+}
+export async function decideNomination(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("nomination_decide", { p_version: s(f, "version", 40), p_approve: f.get("decision") === "approve" }); });
+}
+export async function advanceLoan(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("loan_advance", { p_id: s(f, "id", 40), p_to: s(f, "to", 40) }); return "Updated. No ledger entry is posted: accounting stays in Smart CBS."; });
+}
+
+export async function saveContent(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const attachment = await saveUpload(f.get("attachment"), "public-content", "document", null);
+    const meta = Object.fromEntries([...f.entries()].filter(([k]) => k.startsWith("meta.")).map(([k, v]) => [k.slice(5), String(v).slice(0, 500)]));
+    const id = await rpc<string>("content_save", { p: {
+      ...Object.fromEntries(["id", "type", "title", "titleTe", "body", "bodyTe", "category", "date", "expires", "audience", "order"].map((k) => [k, s(f, k, 5000)])),
+      pinned: f.get("pinned") === "on", priority: f.get("priority") === "on", meta, attachmentId: attachment ?? "" } });
+    if (!s(f, "id")) redirect(`/admin/content/${id}`);
+    return "Saved as Draft. Send it for review when ready.";
+  });
+}
+export async function moveContent(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("content_move", { p_id: s(f, "id", 40), p_to: s(f, "to", 20) }); return `Now ${s(f, "to", 20)}.`; });
+}
+export async function contentImage(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const list = await rpc<{ content: Record<string, unknown>[] }>("admin_content");
+    const c = list.content.find((x) => x.id === s(f, "id", 40));
+    if (!c) throw new UserError("Content not found.");
+    const imageId = await saveUpload(f.get("photo"), "public-content", "image", null);
+    if (!imageId) throw new UserError("Choose a photograph.");
+    await rpc("content_save", { p: { ...c, date: c.date ?? "", expires: c.expires ?? "", order: String(c.order ?? 0), titleTe: c.titleTe ?? "", bodyTe: c.bodyTe ?? "", imageId, attachmentId: c.attachmentId ?? "" } });
+    return "Photograph saved. The item is back in Draft for approval.";
+  });
+}
+export async function saveBoard(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const photo = await saveUpload(f.get("photo"), "public-content", "image", null);
+    await rpc("board_save", { p: {
+      ...Object.fromEntries(["id", "name", "nameTe", "designation", "policeDesignation", "tenureStart", "tenureEnd", "biography", "responsibilities", "order"].map((k) => [k, s(f, k, 3000)])),
+      featured: f.get("featured") === "on", active: f.get("active") === "on", photoId: photo ?? "" } });
+    return "Saved as Draft. It appears publicly after a different officer approves and publishes it.";
+  });
+}
+export async function moveBoard(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("board_move", { p_id: s(f, "id", 40), p_to: s(f, "to", 20) }); return `Now ${s(f, "to", 20)}.`; });
+}
+export async function saveScheme(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const amount = parsePaise(s(f, "maxAmount", 20));
+    if (!amount) throw new UserError("Enter the maximum amount.");
+    await rpc("scheme_save", { p: { slug: s(f, "slug", 60), name: s(f, "name", 100), rateBps: Math.round(Number(f.get("rate")) * 100), maxMonths: Number(f.get("maxMonths")), maxAmount: amount,
+      eligibility: s(f, "eligibility"), documents: s(f, "documents").split("\n").map((x) => x.trim()).filter(Boolean), suretyCount: Number(f.get("suretyCount")), active: f.get("active") === "on" } });
+  });
+}
+
+export async function addTask(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("add_task", { p_title: s(f, "title", 150), p_due: s(f, "due", 10) || null }); return "Task added."; });
+}
+export async function toggleTask(f: FormData) { await rpc("toggle_task", { p_id: s(f, "id", 40) }); redirect("/admin/dashboard"); }
+export async function addCorrespondence(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => `Registered ${await rpc<string>("add_correspondence", { p_direction: s(f, "direction", 10), p_party: s(f, "party", 100), p_subject: s(f, "subject", 200) })}.`);
+}
+export async function saveCategory(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("category_save", { p_name: s(f, "name", 100), p_active: f.get("active") === "on", p_sla: Number(f.get("sla")) || 15, p_order: Number(f.get("order")) || 100 }); });
+}
+export async function saveStatus(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("status_save", { p_code: s(f, "code", 40), p_label: s(f, "label", 40) }); });
+}
+export async function saveSettings(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("settings_save", { p_max_nominees: Number(f.get("maxNominees")) || 0 }); });
+}
+export async function saveRoles(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("set_user_roles", { p_user: s(f, "user", 40), p_roles: f.getAll("role").map(String) }); return "Roles updated."; });
+}
+
+export async function uploadImport(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const file = f.get("file");
+    if (!(file instanceof File) || !file.size) throw new UserError("Choose a CSV or XLSX file.");
+    if (file.size > 2 * 1024 * 1024) throw new UserError("The file is larger than 2 MB.");
+    let table: string[][] = [];
+    try {
+      if (/\.csv$/i.test(file.name)) table = Papa.parse<string[]>((await file.text()).replace(/^\uFEFF/, ""), { skipEmptyLines: true }).data;
+      else if (/\.xlsx$/i.test(file.name)) {
+        const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+        wb.worksheets[0]?.eachRow((row) => { table.push(Array.from({ length: row.cellCount }, (_, i) => row.getCell(i + 1).text)); });
+      } else throw new UserError("Only .csv and .xlsx files are accepted.");
+    } catch (e) { throw e instanceof UserError ? e : new UserError("The file could not be read."); }
+    if (table.length < 2) throw new UserError("The file needs a header row and at least one data row.");
+    const id = await rpc<string>("import_create", { p_kind: s(f, "kind", 20), p_file: file.name.slice(0, 80), p_headers: table[0], p_rows: table.slice(1) });
+    redirect(`/admin/imports/${id}`);
+  });
+}
+export async function validateImport(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const id = s(f, "id", 40);
+    const raw = await rpc<{ kind: ImportKind; rows: string[][] } | null>("import_raw", { p_batch: id });
+    if (!raw || !(raw.kind in IMPORT_KINDS)) throw new UserError("Import not found.");
+    const mapping: Record<string, number> = {};
+    for (const c of IMPORT_KINDS[raw.kind].columns) { const v = f.get(`map.${c.key}`); if (v !== null && v !== "") mapping[c.key] = Number(v); }
+    const { missing, records } = mapRows(raw.kind, mapping, raw.rows);
+    if (missing.length) throw new UserError(`Choose a column for: ${missing.join(", ")}.`);
+    await rpc("import_stage", { p_batch: id, p_mapping: mapping, p_records: records });
+    return "Validated. Review the preview. Nothing has been changed.";
+  });
+}
+export async function decideImport(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const accept = f.get("intent") === "accept";
+    const n = await rpc<number>("import_decide", { p_batch: s(f, "id", 40), p_accept: accept, p_as_of: s(f, "asOf", 10) || new Date().toISOString().slice(0, 10) });
+    return accept ? `Imported ${n} row(s). Balance differences were posted as traceable adjustments.` : "Discarded.";
+  });
+}

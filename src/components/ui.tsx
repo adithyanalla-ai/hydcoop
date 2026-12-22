@@ -1,3 +1,4 @@
+import { useId } from "react";
 import Link from "next/link";
 import { ArrowRight, Inbox } from "lucide-react";
 import { initials } from "@/lib/rules";
@@ -88,18 +89,21 @@ export function Progress({ value, label }: { value: number; label: string }) {
   );
 }
 export function Field({ label, name, hint, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string }) {
+  const id = `${name}-${useId()}`;
   return (
-    <div><label className="label" htmlFor={name}>{label}</label><input id={name} name={name} className="input" {...rest} />{hint && <p className="mt-1 text-sm text-muted">{hint}</p>}</div>
+    <div><label className="label" htmlFor={id}>{label}</label><input name={name} className="input" {...rest} id={id} />{hint && <p className="mt-1 text-sm text-muted">{hint}</p>}</div>
   );
 }
 export function Select({ label, name, options, defaultValue }: { label: string; name: string; options: (string | [string, string])[]; defaultValue?: string }) {
+  const id = `${name}-${useId()}`;
   return (
-    <div><label className="label" htmlFor={name}>{label}</label>
-      <select id={name} name={name} className="input" defaultValue={defaultValue}>
+    <div><label className="label" htmlFor={id}>{label}</label>
+      <select name={name} className="input" defaultValue={defaultValue} id={id}>
         {options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option>; })}
       </select></div>
   );
 }
 export function Area({ label, name, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; name: string }) {
-  return <div><label className="label" htmlFor={name}>{label}</label><textarea id={name} name={name} className="input min-h-28" {...rest} /></div>;
+  const id = `${name}-${useId()}`;
+  return <div><label className="label" htmlFor={id}>{label}</label><textarea name={name} className="input min-h-28" {...rest} id={id} /></div>;
 }

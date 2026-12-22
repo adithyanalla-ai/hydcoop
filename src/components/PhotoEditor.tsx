@@ -1,13 +1,13 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { submitPhoto } from "@/app/actions/member";
-import { contentImage } from "@/app/actions/staff";
+import type { FormState } from "./client";
 
 const RATIOS = { "Portrait 4:5": [480, 600], "Passport 7:9": [490, 630], "Square 1:1": [600, 600], "Landscape 3:2": [900, 600] } as const;
 
-/** Crops on the member's device; only the cropped JPEG is uploaded. */
-export function PhotoEditor({ contentId, landscape }: { contentId?: string; landscape?: boolean }) {
-  const [state, run, pending] = useActionState(contentId ? contentImage : submitPhoto, {});
+/** Crops on the officer's device; only the cropped JPEG is uploaded. */
+export function PhotoEditor({ action, fields, landscape, needReason }: { action: (s: FormState, f: FormData) => Promise<FormState>; fields: Record<string, string>; landscape?: boolean; needReason?: boolean }) {
+  const [state, run, pending] = useActionState(action, {});
+  const [reason, setReason] = useState("");
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [ratio, setRatio] = useState<keyof typeof RATIOS>(landscape ? "Landscape 3:2" : "Portrait 4:5");
   const [zoom, setZoom] = useState(1), [x, setX] = useState(50), [y, setY] = useState(50), [error, setError] = useState("");
@@ -33,7 +33,7 @@ export function PhotoEditor({ contentId, landscape }: { contentId?: string; land
   }
   const submit = () => canvas.current?.toBlob((b) => {
     if (!b) return;
-    const f = new FormData(); if (contentId) f.set("id", contentId); f.set("photo", new File([b], "photo.jpg", { type: "image/jpeg" }));
+    const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.set(k, v)); if (needReason) f.set("reason", reason); f.set("photo", new File([b], "photo.jpg", { type: "image/jpeg" }));
     startTransition(() => run(f));
   }, "image/jpeg", 0.9);
   const range = (label: string, v: number, set: (n: number) => void, min: number, max: number, step: number) => (
@@ -52,7 +52,8 @@ export function PhotoEditor({ contentId, landscape }: { contentId?: string; land
         <div>
           <label className="label" htmlFor="ratio">Shape</label><select id="ratio" className="input" value={ratio} onChange={(e) => setRatio(e.target.value as keyof typeof RATIOS)}>{Object.keys(RATIOS).map((r) => <option key={r}>{r}</option>)}</select>
           {range("Zoom", zoom, setZoom, 1, 3, 0.05)}{range("Move left or right", x, setX, 0, 100, 1)}{range("Move up or down", y, setY, 0, 100, 1)}
-          <button type="button" className="btn" disabled={pending} onClick={submit}>{pending ? "Submitting…" : contentId ? "Save photograph" : "Submit for verification"}</button>
+          {needReason && <label className="mb-2 block text-sm font-semibold">Reason for the change<input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
+          <button type="button" className="btn" disabled={pending} onClick={submit}>{pending ? "Saving…" : "Save photograph"}</button>
         </div>
       </div>}
     </div>

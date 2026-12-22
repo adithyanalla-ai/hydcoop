@@ -1,36 +1,37 @@
 # City Police Co-operative Credit Society Ltd., Hyderabad
 **One Society. One Account. Every Service.**
 
-Public website, member portal, staff operations, management and CMS in one Next.js application.
+Three experiences in one Next.js application: the public website, the Member Dashboard and the Admin Dashboard.
 
-> **Status:** a working **demonstration build** on synthetic, in-memory data. It is not ready for real members or money.
-> Read [docs/PRODUCTION.md](docs/PRODUCTION.md) before any deployment.
+> **Status:** runs as a demonstration on synthetic data. The Supabase (production) path is implemented but has **not been
+> run against a real Supabase project**. Read [docs/PRODUCTION.md](docs/PRODUCTION.md) before using real data.
 
 ## Run locally
-Needs Node.js 20 or newer.
+Node.js 20 or newer.
 
 ```bash
 npm install
-cp .env.example .env.local      # then set SESSION_SECRET: openssl rand -hex 32
+cp .env.example .env.local      # set SESSION_SECRET: openssl rand -hex 32
 npm run dev                     # http://localhost:3000
 ```
 
+Demo mode needs no database: it runs the same migrations in an embedded PostgreSQL held in memory.
+
 ## Demo sign-in
-No passwords and no SMS: the one-time code is shown on screen (demo mode only). Data resets when the server restarts.
+No passwords or SMS. The one-time code is shown on screen (demo mode only). Data resets when the server restarts.
 
-| Who | Page | Enter | Can do |
+| Who | Page | Enter | For |
 |---|---|---|---|
-| Member | /login | `DEMO-0001` (also 0002, 0004, 0005, 0006) | Own accounts, loans, requests |
-| First-time member | /activate | `DEMO-0003`, date of birth 3 Sep 1995, last four `0003` | Activate, then sign in |
-| Staff | /staff-login | `staff` | Verify requests, process loans |
-| Accounts | /staff-login | `accounts` | Stage imports, demand, reports |
-| Manager | /staff-login | `manager` | Approve, authorise imports, publish content |
-| Committee | /staff-login | `committee` | Aggregate dashboard and reports |
-| Content admin | /staff-login | `content` | Draft public content |
-| System admin | /staff-login | `admin` | Roles, directory permissions, audit |
+| Member | /member/login | `DEMO-0001` (also 0002, 0004, 0005, 0006) | Own records, loans, requests |
+| First-time member | /activate | `DEMO-0003`, date of birth 3 Sep 1995, last four `0003` | Activation |
+| Operations | /admin/login | `staff` | Review requests, maintain members and nominees |
+| Accounts | /admin/login | `accounts` | Imports, loans, reports |
+| Approving authority | /admin/login | `manager` | Second-officer approvals, publication |
+| Content | /admin/login | `content` | Website and Board drafts |
+| Committee | /admin/login | `committee` | Reports only |
+| System administrator | /admin/login | `admin` | Users, settings, audit |
 
-Maker-checker walk-through: as a member, request an address correction; verify it as `staff`; approve it as `manager`.
-A sample import file is at `public/sample-import.csv`.
+Walk-through: as `DEMO-0001`, raise an *Address Correction*; start the review as `staff`; approve it as `manager`.
 
 ## Commands
 | Command | Purpose |
@@ -39,9 +40,11 @@ A sample import file is at `public/sample-import.csv`.
 | `npm run lint` / `npm run typecheck` | Static checks |
 | `npm test` | Unit tests |
 | `npm run test:e2e` | Browser tests; run `npm run build` and `npx playwright install chromium` first |
-| `npm run test:rls` | Database isolation tests; needs local PostgreSQL 16 binaries |
+| `npm run test:rls` | Database security tests; needs local PostgreSQL 16 binaries |
+| `npm run test:crawl` | Follows every link as each role; needs a demo server on port 3100 with `AUTH_IP_LIMIT=1000` |
+| `npm run admin:create` | Creates an administrator in a Supabase project |
 
 ## Documents
-- [docs/PLAN.md](docs/PLAN.md): implementation plan, information architecture, routes, database model
-- [docs/PRODUCTION.md](docs/PRODUCTION.md): Vercel, configuration checklist, security assumptions, outstanding work
-- [docs/TESTING.md](docs/TESTING.md): what was run and the results
+- [docs/PLAN.md](docs/PLAN.md): routes, data model, what changed in this revision
+- [docs/PRODUCTION.md](docs/PRODUCTION.md): Supabase setup, Smart CBS requirements, remaining work
+- [docs/TESTING.md](docs/TESTING.md): what was run, results, what was not tested

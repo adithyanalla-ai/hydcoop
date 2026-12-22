@@ -2,17 +2,16 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { computeEmi } from "@/lib/emi";
 import { formatINR, parsePaise } from "@/lib/money";
-import { validateNominationShares, nextLoanStages, nextContentStates, checkerAllowed, age } from "@/lib/rules";
-import { can, ROLES } from "@/lib/permissions";
+import { validateNominationShares, nextLoanStages, nextContentStates, age } from "@/lib/rules";
 import { sign, verify } from "@/lib/token";
 import { rateLimit, resetRateLimits } from "@/lib/ratelimit";
 import { validateUpload, MAX_UPLOAD } from "@/lib/upload";
-import { stageImport, toCsv } from "@/lib/import";
-import { canReadFile } from "@/lib/access";
+import { mapRows, suggestMapping, toCsv } from "@/lib/import";
 import { createChallenge, checkChallenge, demoCode } from "@/lib/otp";
-import { demoStore } from "@/data/demo";
+import { demoData } from "@/data/demo";
 import { demandTotal, demandPending, balance } from "@/data/queries";
 import { te } from "@/lib/te";
+import type { Demand } from "@/data/types";
 
 describe("EMI", () => {
   it("matches the standard reducing-balance figure", () => expect(computeEmi(100_000_00, 1200, 12).emi).toBe(8885_00));
@@ -34,7 +33,6 @@ describe("rules", () => {
   const n = (share: number) => ({ share, active: true });
   it("requires shares to total 100", () => { expect(validateNominationShares([n(60), n(40)], 4)).toBeNull(); expect(validateNominationShares([n(60)], 4)).toMatch("100%"); expect(validateNominationShares([n(100), n(0)], 4)).toBeTruthy(); expect(validateNominationShares([n(50), n(50)], 1)).toMatch("No more than"); });
   it("blocks skipped stages", () => { expect(nextLoanStages("Submitted")).not.toContain("Approved"); expect(nextContentStates("Draft")).not.toContain("Published"); });
-  it("separates maker and checker", () => { expect(checkerAllowed("a", "a")).toBe(false); expect(checkerAllowed("b", "a", undefined)).toBe(true); });
   it("computes age on the birthday boundary", () => { expect(age("2000-12-23", new Date("2026-12-22"))).toBe(25); expect(age("2000-12-22", new Date("2026-12-22"))).toBe(26); });
 });
 describe("security primitives", () => {
@@ -67,33 +65,25 @@ describe("security primitives", () => {
     expect(validateUpload(new TextEncoder().encode("%PDF-1.7 ........."), "document")).toEqual({ mime: "application/pdf" });
     expect(validateUpload(new Uint8Array(MAX_UPLOAD + 1), "document")).toHaveProperty("error");
   });
-  it("isolates private files between members", () => {
-    const f = { public: false, ownerMemberId: "m1", uploadedBy: "m1" };
-    expect(canReadFile(f, { uid: "m1", role: "member" })).toBe(true);
-    expect(canReadFile(f, { uid: "m2", role: "member" })).toBe(false);
-    expect(canReadFile(f, null)).toBe(false);
-    for (const role of ["committee", "content", "sysadmin"] as const) expect(canReadFile(f, { uid: "u", role })).toBe(false);
-  });
-  it("gives no role both sides of content or import approval except where checked per person", () => {
-    for (const r of ROLES) { expect(can(r, "content.edit") && can(r, "content.publish")).toBe(false); expect(can(r, "import.stage") && can(r, "import.approve")).toBe(false); }
-  });
   it("neutralises spreadsheet formulas in CSV", () => expect(toCsv([["=1+1", "a,b"]])).toBe(`'=1+1,"a,b"`));
 });
-describe("import", () => {
-  const known = [{ societyNo: "A1", name: "One", shareBalance: 100_00, thriftBalance: 0, loanPrincipal: 0 }];
-  it("flags duplicates, unknown members and mismatches without changing balances", () => {
-    const { rows } = stageImport([["Society No", "Member Name", "Share Balance"], ["A1", "One", "99"], ["A1", "One", "100"], ["Z9", "No", "x"]], known);
-    expect(rows[0].mismatches).toContain("shareBalance"); expect(rows[1].duplicate).toBe(true);
-    expect(rows[2].errors).toEqual(expect.arrayContaining(["No matching member account", "Invalid amount for shareBalance"]));
-    expect(known[0].shareBalance).toBe(100_00);
+describe("import mapping", () => {
+  it("suggests columns from headers and reports missing required ones", () => {
+    const m = suggestMapping("share", ["membership no", "Share_Balance"]);
+    expect(m).toEqual({ societyNo: 0, balance: 1 });
+    expect(mapRows("share", {}, [["A1"]]).missing).toEqual(["Society Number", "Share Balance"]);
   });
-  it("reports missing columns", () => expect(stageImport([["x"], ["1"]], known).missing).toEqual(["societyNo", "name"]));
+  it("rejects badly formed values without converting them", () => {
+    const { records } = mapRows("share", { societyNo: 0, balance: 1 }, [["a1", "1,234.50"], ["a2", "12.345"]]);
+    expect(records[0].errors).toEqual([]);
+    expect(records[1].errors.length).toBeGreaterThan(0);
+  });
 });
 describe("demonstration data", () => {
-  const d = demoStore();
-  it("has valid nominations and non-negative balances", () => { for (const m of d.members) { expect(validateNominationShares(m.nominees, 4)).toBeNull(); for (const a of m.accounts) expect(balance(a)).toBeGreaterThanOrEqual(0); } });
-  it("reconciles monthly demands", () => { for (const x of d.demands) expect(x.recovered + demandPending(x) + x.adjustments).toBe(demandTotal(x)); });
-  it("is labelled fictional and names no officials", () => { expect(d.members.every((m) => m.name.includes("Demo"))).toBe(true); expect(d.content.filter((c) => c.type === "leader").every((c) => c.title.includes("supplied"))).toBe(true); expect(d.content.some((c) => c.type === "statistic")).toBe(false); });
+  const d = demoData();
+  it("has valid nominations and non-negative balances", () => { for (const m of d.members) { expect(validateNominationShares(m.nominees.map((n) => ({ share: n.share, active: true })), 4)).toBeNull(); for (const a of m.accounts) expect(balance(a)).toBeGreaterThanOrEqual(0); } });
+  it("reconciles monthly demands", () => { for (const raw of d.demands) { const x = { adjustments: 0, ...raw } as unknown as Demand; expect(x.recovered + demandPending(x) + x.adjustments).toBe(demandTotal(x)); } });
+  it("is labelled fictional", () => expect(d.members.every((m) => m.name.includes("Demo"))).toBe(true));
 });
 describe("Telugu coverage", () => {
   it("translates every literal passed to t()", () => {
