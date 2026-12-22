@@ -9,13 +9,14 @@ export const publicBundle = cache(async () => (hasBackend
   ? rpc<{ content: Content[]; board: BoardMember[]; schemes: LoanScheme[] }>("public_bundle")
   : { content: [] as Content[], board: [] as BoardMember[], schemes: [] as LoanScheme[] }));
 
-export async function published(type?: Content["type"]) {
+/** `members` adds members-only items. Row level security returns those to signed-in members only. */
+export async function published(type?: Content["type"], members = false) {
   const today = new Date().toISOString().slice(0, 10);
   return (await publicBundle()).content
-    .filter((c) => (!type || c.type === type) && c.audience === "public" && (!c.expires || c.expires >= today))
+    .filter((c) => (!type || c.type === type) && (c.audience === "public" || members) && (!c.expires || c.expires >= today))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (a.order ?? 0) - (b.order ?? 0) || b.date.localeCompare(a.date));
 }
-export const publishedById = async (id: string, type: Content["type"]) => (await published(type)).find((c) => c.id === id);
+export const publishedById = async (id: string, type: Content["type"], members = false) => (await published(type, members)).find((c) => c.id === id);
 /** Editable page blocks (history, contact and so on) are published content of type "page", keyed by category. */
 export const pageBlock = async (slot: string) => (await published("page")).find((c) => c.category === slot);
 export const board = async () => (await publicBundle()).board;

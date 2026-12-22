@@ -1,5 +1,6 @@
 /** Demo only when asked for, or when no real backend is configured: a Supabase project never gets demo sign-ins by omission. */
-export const APP_MODE: "demo" | "production" = process.env.APP_MODE === "production" || (process.env.APP_MODE !== "demo" && !!process.env.NEXT_PUBLIC_SUPABASE_URL) ? "production" : "demo";
+const mode = process.env.APP_ENVIRONMENT || process.env.APP_MODE;
+export const APP_MODE: "demo" | "production" = mode === "production" || (mode !== "demo" && !!process.env.NEXT_PUBLIC_SUPABASE_URL) ? "production" : "demo";
 export const isDemo = APP_MODE === "demo";
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -14,4 +15,4 @@ export function sessionSecret(): string {
   g.__demoSecret ??= crypto.randomUUID() + crypto.randomUUID();
   return g.__demoSecret;
 }
-export const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+export const siteUrl = () => process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";

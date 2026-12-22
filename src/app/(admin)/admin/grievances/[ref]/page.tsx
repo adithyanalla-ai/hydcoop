@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
 import { bundle, grievanceSetup } from "@/data/member";
-import { Avatar, Badge, Facts, PageHead, Table } from "@/components/ui";
+import { Avatar, Badge, Facts, PageHead, Select, Table } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { GrievanceView } from "@/components/grievance-view";
 import { fileUrl, show } from "@/components/records";
-import { actOnGrievance } from "@/app/actions/admin";
+import { actOnGrievance, assignGrievance } from "@/app/actions/admin";
 import { fmtDate } from "@/lib/rules";
 import type { Grievance } from "@/data/types";
 
@@ -17,6 +17,7 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
   if (!g) notFound();
   const data = me.perms.includes("members.read") ? await bundle(g.memberId) : null;
   const m = data?.member;
+  const officers = await rpc<{ id: string; name: string }[]>("grievance_assignees");
   const financial = g.kind === "financial";
   const approver = me.perms.includes("grievances.approve") && g.reviewedBy !== me.uid;
   const open = !(await grievanceSetup()).statuses.find((s) => s.code === g.status)?.closed;
@@ -33,6 +34,8 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
       <div className="flex-1"><h2 className="mb-2 font-bold"><Link className="link" href={`/admin/members/${m.id}`}>{m.name}</Link></h2>
         <Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee Code", show(m.employeeId)], ["General number", show(m.generalNo)], ["Rank", show(m.rank)], ["Mobile", show(m.mobile)], ["Address", show(m.address)]]} /></div></section>}
     <GrievanceView g={g} />
+    {open && <ActionForm action={assignGrievance} className="card flex flex-wrap items-end gap-3"><input type="hidden" name="ref" value={g.ref} />
+      <Select label="Assign to" name="user" options={officers.map((o): [string, string] => [o.id, o.name])} /><Submit className="btn-2">Assign</Submit></ActionForm>}
     {open && <ActionForm action={actOnGrievance} className="card space-y-3"><input type="hidden" name="ref" value={g.ref} /><h2 className="font-bold">Take action</h2>
       {g.assignee && <p className="text-sm text-muted">Assigned to {g.assignee}</p>}
       <div><label className="label" htmlFor="remark">Remarks the member will see</label><textarea id="remark" name="remark" className="input min-h-20" maxLength={500} /></div>

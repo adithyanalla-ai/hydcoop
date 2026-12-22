@@ -10,12 +10,16 @@ const col = (key: string, label: string, kind: Kind, sample: string, required = 
 export const IMPORT_KINDS = {
   members: { label: "Member master data", columns: [society, col("name", "Member Name", "text", "Sample Member", true, ["name"]), col("dob", "Date of Birth", "date", "1990-01-31"), col("mobile", "Mobile Number", "mobile", "9000000099"),
     { ...col("employeeId", "Employee Code", "text", "EMP-1", false), aliases: ["Employee ID"] }, col("generalNo", "General Number", "text", "GN-1", false), col("rank", "Rank", "text", "Police Constable", false), col("unit", "Unit", "text", "Central Zone", false), col("admissionDate", "Admission Date", "date", "2015-04-01", false)] },
+  service: { label: "Member service information", columns: [society, col("employeeId", "Employee Code", "text", "EMP-1", false), col("generalNo", "General Number", "text", "GN-1", false), col("rank", "Rank", "text", "Head Constable", false),
+    col("unit", "Unit", "text", "Central Zone", false), col("posting", "Posting", "text", "Sample Station", false), col("joinedService", "Police Joining Date", "date", "2012-06-01", false), col("retirementDate", "Retirement Date", "date", "2047-05-31", false), col("serviceStatus", "Service Status", "text", "Serving", false)] },
   nominees: { label: "Nominee details", columns: [society, col("name", "Nominee Name", "text", "Sample Nominee"), col("relation", "Relationship", "text", "Spouse"), col("dob", "Date of Birth", "date", "1992-05-10"), col("share", "Share Percent", "int", "100"), col("guardian", "Guardian", "text", "", false)] },
   share: { label: "Share balances", columns: [society, money("balance", "Share Balance", true, "20000.00")] },
   thrift: { label: "Thrift balances", columns: [society, money("balance", "Thrift Balance", true, "60000.00")] },
+  voluntary: { label: "Voluntary thrift balances", columns: [society, money("balance", "Voluntary Thrift Balance", true, "5000.00")] },
   mbf: { label: "MBF balances", columns: [society, money("balance", "MBF Balance", true, "8000.00")] },
   loans: { label: "Loan accounts", columns: [society, col("loanRef", "Loan Reference", "text", "LN-0001"), col("scheme", "Loan Scheme", "text", "Sample Long-Term Loan"), col("sanctionedOn", "Sanction Date", "date", "2025-01-15"),
     money("amount", "Sanctioned Amount", true, "100000"), money("outstanding", "Loan Outstanding", true, "80000"), col("rateBps", "Rate Basis Points", "int", "1000"), col("months", "Tenure Months", "int", "60"), col("paid", "Instalments Paid", "int", "12"), money("emi", "EMI", false, "2125")] },
+  repayments: { label: "Loan repayments", columns: [society, col("loanRef", "Loan Reference", "text", "LN-0001"), col("date", "Repayment Date", "date", "2026-11-28"), money("principal", "Principal Paid", true, "1500"), money("interest", "Interest Paid", true, "625"), col("reference", "Repayment Reference", "text", "RPY-0001")] },
   demands: { label: "Monthly demands", columns: [society, col("month", "Month", "month", "2026-12"), money("share", "Share"), money("thrift", "Thrift"), money("voluntary", "Voluntary"), money("mbf", "MBF"), money("principal", "Loan Principal"), money("interest", "Loan Interest"), money("other", "Other")] },
   recoveries: { label: "Recovery records", columns: [society, col("month", "Month", "month", "2026-11"), col("date", "Recovery Date", "date", "2026-11-28"), money("amount", "Amount Recovered", true, "5000"), col("reference", "Recovery Reference", "text", "RCV-0001")] },
   sureties: { label: "Surety information", columns: [society, col("loanRef", "Loan Reference", "text", "LN-0001"), col("startDate", "Start Date", "date", "2025-01-15")] },
@@ -23,6 +27,21 @@ export const IMPORT_KINDS = {
 export type ImportKind = keyof typeof IMPORT_KINDS;
 
 const norm = (h: string) => h.trim().toLowerCase().replace(/[_.]+/g, " ").replace(/\s+/g, " ");
+/** What each category does with a row. Shown to the officer and written into the Excel template. */
+export const IMPORT_RULES: Record<ImportKind, string> = {
+  members: "Inserts new members. A society number that already exists is rejected, never overwritten.",
+  service: "Updates existing members. Only filled cells change; the previous value is kept in the audit history.",
+  nominees: "Inserts a first nomination. All rows for a member must total 100%. A member who already has one is rejected.",
+  share: "Sets the balance to the source figure by posting an adjustment entry for any difference.",
+  thrift: "Sets the balance to the source figure by posting an adjustment entry for any difference.",
+  voluntary: "Sets the balance to the source figure by posting an adjustment entry for any difference.",
+  mbf: "Sets the balance to the source figure by posting an adjustment entry for any difference.",
+  loans: "Inserts a new loan reference, or updates outstanding principal and instalments paid for an existing one.",
+  repayments: "Inserts repayment history. A reference already imported is rejected. Outstanding balances are not changed.",
+  demands: "Inserts a month's demand. A demand that already exists for the month is rejected.",
+  recoveries: "Inserts a recovery against an existing demand. A reference already imported is rejected.",
+  sureties: "Links a surety to a loan. An existing link is left as it is.",
+};
 /** Suggests a column for each field; the officer confirms or changes it. */
 export function suggestMapping(kind: ImportKind, headers: string[]): Record<string, number> {
   const out: Record<string, number> = {};
@@ -56,6 +75,8 @@ export function mapRows(kind: ImportKind, mapping: Record<string, number>, rows:
   });
   return { missing, records };
 }
+/** Stops a spreadsheet treating stored text as a formula. */
+export const csvSafeCell = (v: string | number) => (typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : v);
 export const csvSafe = (v: string | number) => {
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;

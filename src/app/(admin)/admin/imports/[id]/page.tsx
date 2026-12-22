@@ -5,7 +5,8 @@ import { rpc } from "@/data/rpc";
 import { Badge, Facts, Field, PageHead, Table } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { decideImport, validateImport } from "@/app/actions/admin";
-import { IMPORT_KINDS, suggestMapping } from "@/lib/import";
+import { formatINR } from "@/lib/money";
+import { IMPORT_KINDS, IMPORT_RULES, suggestMapping } from "@/lib/import";
 import type { Batch } from "@/data/types";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -16,8 +17,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const def = IMPORT_KINDS[b.kind];
   const open = b.status === "Mapping" || b.status === "Staged";
   const suggested = suggestMapping(b.kind, b.headers);
+  const totals = Object.entries(await rpc<Record<string, number>>("import_totals", { p_batch: b.id }));
   return <div className="space-y-4"><PageHead title={b.file} intro={def.label}><Badge value={b.status} /></PageHead>
-    <div className="card"><Facts items={[["Rows in file", b.total], ["Valid", b.status === "Mapping" ? "Not validated" : b.valid], ["Failed", b.status === "Mapping" ? "Not validated" : b.failed], ["Differences for reconciliation", b.differences]]} /></div>
+    <div className="card"><Facts items={[["Rows in file", b.total], ["Valid", b.status === "Mapping" ? "Not validated" : b.valid], ["Failed", b.status === "Mapping" ? "Not validated" : b.failed], ["Differences for reconciliation", b.differences]]} /><p className="mt-3 text-sm text-muted">{IMPORT_RULES[b.kind]}</p></div>
+    {totals.length > 0 && <section className="card"><h2 className="mb-2 font-bold">Totals of valid rows</h2><p className="mb-2 text-sm text-muted">Check these against the source report before execution.</p><Facts cols="sm:grid-cols-3" items={totals.map(([k, v]): [string, string] => [def.columns.find((c) => c.key === k)?.label ?? k, formatINR(v)])} /></section>}
     {open && b.mine && <ActionForm action={validateImport} className="card space-y-3"><input type="hidden" name="id" value={b.id} /><h2 className="font-bold">Column mapping</h2>
       <div className="grid gap-3 md:grid-cols-3">{def.columns.map((c) => <div key={c.key}><label className="label" htmlFor={`map.${c.key}`}>{c.label}{c.required ? " *" : ""}</label>
         <select id={`map.${c.key}`} name={`map.${c.key}`} className="input" defaultValue={b.mapping?.[c.key] ?? suggested[c.key] ?? ""}><option value="">Not in file</option>{b.headers.map((h, i) => <option key={i} value={i}>{h}</option>)}</select></div>)}</div>

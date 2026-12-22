@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireSignedInAdmin } from "@/lib/session";
+import { MfaForm } from "@/components/MfaForm";
+
+export const metadata: Metadata = { title: "Two-step sign-in", robots: { index: false } };
+export default async function Page() {
+  const me = await requireSignedInAdmin();
+  return <div className="wrap grid justify-center py-6 sm:py-10"><div className="card w-full max-w-md !p-6 sm:w-[28rem]">
+    <h1 className="text-2xl font-bold">Two-step sign-in</h1>
+    <p className="mb-5 mt-1 text-muted">{me.mfaPending ? "An authenticator code is required before the Admin Dashboard opens." : "Protect your administrator account with an authenticator app."}</p>
+    <MfaForm />
+    {!me.mfaPending && <p className="mt-4"><Link className="link" href="/admin/dashboard">← Back to the dashboard</Link></p>}
+  </div></div>;
+}

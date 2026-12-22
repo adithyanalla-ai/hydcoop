@@ -27,7 +27,7 @@ export default async function Dashboard() {
   const nominees = m.nominees.filter((n) => n.active);
   const balances: [string, string, number | null, string?][] = [["Share capital", "share", acct(m, "share")], ["Regular thrift", "thrift", acct(m, "thrift")], ["Voluntary thrift", "voluntary", acct(m, "voluntary")], ["MBF balance", "mbf", acct(m, "mbf"), "Welfare contribution, not a withdrawable saving"]];
   const owed: [string, number][] = [["Outstanding principal", sum(loans.map((l) => l.outstanding))], ["Interest due", sum(loans.map((l) => l.interestDue))], ["Monthly EMI", sum(loans.map((l) => l.emi))], ["MBF dues", m.mbfDue]];
-  const notices = [...(await published("notice"))].slice(0, 3);
+  const notices = [...(await published("notice", true))].slice(0, 3);
   const quick: [string, string, ArtName][] = [["Apply for Loan", "/member/loans/apply", "loans"], ["Download Statement", "/member/statements", "statements"], ["My Nominees", "/member/nominees", "nominees"],
     ["Savings & Shares", "/member/accounts", "savings"], ["Monthly Deductions", "/member/deductions", "deductions"], ["Surety Details", "/member/sureties", "surety"], ["Grievances & Requests", "/member/grievances", "grievances"],
     ["Digital Member ID", "/member/id-card", "digital"], ["Welfare and Scholarships", "/member/welfare", "welfare"], ["Retirement and settlement", "/member/retirement", "retirement"], ["Forms and Downloads", "/downloads", "documents"], ["Member Helpdesk", "/contact", "helpdesk"]];
