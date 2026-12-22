@@ -13,7 +13,7 @@ export default async function Page() {
   const earlier = m.nominees.filter((n) => !n.active);
   return (
     <div className="space-y-6">
-      <PageHead title={t("My Nominees")} intro={`Visible only to you and authorised administrators. Shares total 100%, with up to ${maxNominees} nominees. Changes are made by the Society after verification.`}>
+      <PageHead art="nominees" title={t("My Nominees")} intro={`Visible only to you and authorised administrators. Shares total 100%, with up to ${maxNominees} nominees. Changes are made by the Society after verification.`}>
         <CorrectionLink category="Add or Replace Nominee" label={t("Add or replace a nominee")} /></PageHead>
       {!active.length && <Empty text="No nominee is recorded." />}
       <ul className="grid gap-4 lg:grid-cols-2">{active.map((n) => (

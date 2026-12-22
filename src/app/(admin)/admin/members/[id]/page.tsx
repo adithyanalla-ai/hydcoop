@@ -40,7 +40,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
     {tab === "Overview" && <>
       <section className="card flex flex-col gap-4 sm:flex-row"><Avatar name={m.name} src={fileUrl(m.photoId)} className="h-40 w-32 text-3xl" />
-        <div className="flex-1"><Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee ID", show(m.employeeId)], ["General number", show(m.generalNo)], ["Mobile", show(m.mobile)], ["Unit", show(m.unit)], ["Nominees", m.nominees.filter((n) => n.active).length], ["Active loans", data.loans.filter((l) => !l.closed).length], ["Requests", data.grievances.length], ["Records as of", d(data.asOf)]]} /></div></section>
+        <div className="flex-1"><Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee Code", show(m.employeeId)], ["General number", show(m.generalNo)], ["Mobile", show(m.mobile)], ["Unit", show(m.unit)], ["Nominees", m.nominees.filter((n) => n.active).length], ["Active loans", data.loans.filter((l) => !l.closed).length], ["Requests", data.grievances.length], ["Records as of", d(data.asOf)]]} /></div></section>
       {m.status === "Inactive" && can("members.approve") && <ActionForm action={approveMember} className="card flex flex-wrap items-center justify-between gap-3"><input type="hidden" name="member" value={m.id} /><p>This membership record is awaiting approval.</p><Submit>Approve member</Submit></ActionForm>}
       {can("members.write") && <section className="card"><h2 className="mb-2 font-bold">{m.photoId ? "Replace photograph" : "Upload photograph"}</h2><PhotoEditor action={setMemberPhoto} fields={{ member: m.id }} needReason />
         {m.photoHistory.length > 0 && <p className="mt-2 text-sm text-muted">{m.photoHistory.length} earlier photograph(s) kept in history.</p>}</section>}
@@ -55,8 +55,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     </>}
 
     {tab === "Service" && <>
-      <section className="card"><Facts cols="sm:grid-cols-3" items={[["Employee ID", show(m.employeeId)], ["General number", show(m.generalNo)], ["Rank", show(m.rank)], ["Unit", show(m.unit)], ["Posting", show(m.posting)], ["Police joining date", d(m.joinedService)], ["Retirement date", d(m.retirement)], ["Service status", m.service]]} /></section>
-      {edit([["employee_id", "Employee ID", m.employeeId], ["general_no", "General number", m.generalNo], ["rank", "Rank", m.rank], ["unit", "Unit", m.unit], ["posting", "Posting", m.posting], ["joined_service", "Police joining date", m.joinedService ?? "", "date"], ["retirement_date", "Retirement date", m.retirement ?? "", "date"], ["service_status", "Service status (Serving or Retired)", m.service]])}
+      <section className="card"><Facts cols="sm:grid-cols-3" items={[["Employee Code", show(m.employeeId)], ["General number", show(m.generalNo)], ["Rank", show(m.rank)], ["Unit", show(m.unit)], ["Posting", show(m.posting)], ["Police joining date", d(m.joinedService)], ["Retirement date", d(m.retirement)], ["Service status", m.service]]} /></section>
+      {edit([["employee_id", "Employee Code", m.employeeId], ["general_no", "General number", m.generalNo], ["rank", "Rank", m.rank], ["unit", "Unit", m.unit], ["posting", "Posting", m.posting], ["joined_service", "Police joining date", m.joinedService ?? "", "date"], ["retirement_date", "Retirement date", m.retirement ?? "", "date"], ["service_status", "Service status (Serving or Retired)", m.service]])}
     </>}
 
     {tab === "Nominees" && <>

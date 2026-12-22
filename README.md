@@ -18,20 +18,27 @@ npm run dev                     # http://localhost:3000
 Demo mode needs no database: it runs the same migrations in an embedded PostgreSQL held in memory.
 
 ## Demo sign-in
-No passwords or SMS. The one-time code is shown on screen (demo mode only). Data resets when the server restarts.
+Demo mode only, on fictional data. The password is `Password@` followed by the employee code or username, for example
+`Password@EMP-D5200`. Real accounts never get predictable passwords. Data resets when the server restarts.
 
-| Who | Page | Enter | For |
+| Who | Page | Sign in as | For |
 |---|---|---|---|
-| Member | /member/login | `DEMO-0001` (also 0002, 0004, 0005, 0006) | Own records, loans, requests |
-| First-time member | /activate | `DEMO-0003`, date of birth 3 Sep 1995, last four `0003` | Activation |
-| Operations | /admin/login | `staff` | Review requests, maintain members and nominees |
+| Member (DEMO-0001) | /member/login | `EMP-D5200` | Serving, two active loans |
+| Member (DEMO-0002) | /member/login | `EMP-D5201` | Serving |
+| Member (DEMO-0003) | /member/login | `EMP-D5202` | First sign-in: must replace the password |
+| Member (DEMO-0004) | /member/login | `EMP-D5203` | Retired |
+| Member (DEMO-0005) | /member/login | `004512` | Employee code with leading zeroes |
+| Member (DEMO-0006) | /member/login | `EMP-D5205` | Suspended account |
+| Operations | /admin/login | `staff` | Requests, members, nominees, member accounts |
 | Accounts | /admin/login | `accounts` | Imports, loans, reports |
-| Approving authority | /admin/login | `manager` | Second-officer approvals, publication |
+| Approving authority | /admin/login | `manager` | Second-officer approvals, publication, member accounts |
 | Content | /admin/login | `content` | Website and Board drafts |
 | Committee | /admin/login | `committee` | Reports only |
 | System administrator | /admin/login | `admin` | Users, settings, audit |
 
-Walk-through: as `DEMO-0001`, raise an *Address Correction*; start the review as `staff`; approve it as `manager`.
+`DEMO-000N` is the society number, which is not a sign-in name.
+
+Walk-through: as `EMP-D5200`, raise an *Address Correction*; start the review as `staff`; approve it as `manager`.
 
 ## Commands
 | Command | Purpose |
@@ -48,3 +55,7 @@ Walk-through: as `DEMO-0001`, raise an *Address Correction*; start the review as
 - [docs/PLAN.md](docs/PLAN.md): routes, data model, what changed in this revision
 - [docs/PRODUCTION.md](docs/PRODUCTION.md): Supabase setup, Smart CBS requirements, remaining work
 - [docs/TESTING.md](docs/TESTING.md): what was run, results, what was not tested
+
+## Illustrations
+The supplied artwork is in `public/images/hydcoop/`, listed by name in `src/lib/assets.ts`. To rebuild it from new
+originals: `python3 scripts/build-images.py <folder of PNGs>` (needs Pillow).

@@ -1,12 +1,12 @@
 -- Isolation and permission tests. Run by scripts/test-rls.sh on a throwaway PostgreSQL cluster, never on a real project.
 \set ON_ERROR_STOP on
 \o /dev/null
-create schema t; grant usage on schema t to anon, authenticated;
-create table t.results(n serial, name text, ok boolean); grant insert on t.results to anon, authenticated; grant usage on sequence t.results_n_seq to anon, authenticated;
+create schema t; grant usage on schema t to anon, authenticated, service_role;
+create table t.results(n serial, name text, ok boolean); grant insert on t.results to anon, authenticated, service_role; grant usage on sequence t.results_n_seq to anon, authenticated, service_role;
 -- Passes only when the statement is refused.
 create function t.refused(name text, q text) returns void language plpgsql as $$
 begin execute q; insert into t.results(name, ok) values (name, false); exception when others then insert into t.results(name, ok) values (name, true); end $$;
-grant execute on all functions in schema t to anon, authenticated;
+grant execute on all functions in schema t to anon, authenticated, service_role;
 
 \set a '''00000000-0000-0000-0000-00000000000a'''
 \set b '''00000000-0000-0000-0000-00000000000b'''
@@ -21,6 +21,8 @@ insert into user_roles(user_id, role) values (:a,'member'),(:b,'member'),(:s,'st
 insert into members(id, society_no, full_name, date_of_birth, mobile, address, status) values
   (:ma,'T-A','Test A','1980-01-01','9000000001','Old A','Active'), (:mb,'T-B','Test B','1981-01-01','9000000002','Old B','Active');
 insert into member_account_links(member_id, user_id) values (:ma,:a),(:mb,:b);
+insert into member_logins(member_id, user_id, must_change) values (:ma,:a,false),(:mb,:b,false);
+insert into member_service_details(member_id, employee_id) values (:ma,'  00a-1 '),(:mb,'EMP-2');
 insert into financial_accounts(id, member_id, account_type) values ('20000000-0000-0000-0000-00000000000a',:ma,'share'),('20000000-0000-0000-0000-00000000000b',:mb,'share');
 insert into ledger_entries(account_id, member_id, entry_date, kind, amount_paise, narration) values
   ('20000000-0000-0000-0000-00000000000a',:ma,now(),'contribution',100,'x'),('20000000-0000-0000-0000-00000000000b',:mb,now(),'contribution',200,'y');
@@ -66,7 +68,7 @@ select t.refused('member cannot rewrite a submitted request', 'update grievances
 -- Every administrator function, and every write that needs a permission, refuses a member outright.
 do $$ declare f record; args text; begin
   for f in select p.oid, p.proname, p.pronargs from pg_proc p where p.pronamespace = 'public'::regnamespace
-    and (p.proname like 'admin\_%' or p.proname in ('content_save','content_move','board_save','board_move','scheme_save','category_save','status_save','settings_save','set_user_roles',
+    and (p.proname like 'admin\_%' or p.proname like 'account\_%' or p.proname in ('content_save','content_move','board_save','board_move','scheme_save','category_save','status_save','settings_save','set_user_roles',
       'loan_advance','nomination_propose','nomination_decide','import_create','import_stage','import_decide','import_raw','import_failures','add_task','toggle_task','add_correspondence','grievance_act')) loop
     select coalesce(string_agg('null::' || format_type(t, null), ', ' order by i), '') into args from pg_proc p, unnest(p.proargtypes::oid[]) with ordinality u(t, i) where p.oid = f.oid;
     begin
@@ -106,6 +108,68 @@ select t.refused('one officer cannot both review and approve', format('select pu
 set request.jwt.claim.sub = :x;
 insert into t.results(name, ok) select 'user administrator reads no member records', count(*) = 0 from members;
 select t.refused('administrator cannot change own roles', format('select public.set_user_roles(%L, ''["manager"]'')', :x));
+
+-- ---------- Employee code sign-in and account states ----------
+set request.jwt.claim.sub = '';
+insert into t.results(name, ok) select 'employee codes are trimmed, upper-cased and keep leading zeroes', employee_id = '00A-1' from member_service_details where member_id = :ma;
+select t.refused('the same employee code cannot be issued twice', format('update member_service_details set employee_id = %L where member_id = %L', ' 00a-1', :mb));
+select t.refused('malformed employee codes are refused', format('update member_service_details set employee_id = %L where member_id = %L', 'a b;', :mb));
+insert into t.results(name, ok) select 'sign-in and password functions are closed to browser roles', not bool_or(has_function_privilege(r, p.oid, 'execute'))
+  from pg_proc p, unnest(array['anon','authenticated']) r where p.pronamespace = 'public'::regnamespace and p.proname in ('login_begin','login_succeeded','password_replaced','login_identifier');
+insert into t.results(name, ok) select 'throttle table is closed to browser roles', not has_table_privilege('authenticated', 'auth_throttle', 'select') and not has_table_privilege('anon', 'member_logins', 'select');
+
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'member sees only own account row', count(*) = 1 from member_logins;
+select t.refused('member cannot lift their own restrictions', 'update member_logins set must_change = false');
+select t.refused('member cannot call password_replaced', format('select public.password_replaced(%L)', :a));
+reset role;
+
+-- A temporary password gives no data access at all, on any path.
+update member_logins set must_change = true, temp_expires_at = now() + interval '1 hour' where member_id = :ma;
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'first-login member reads no records', (select count(*) from members) = 0 and (select count(*) from ledger_entries) = 0 and (select count(*) from grievances) = 0;
+select t.refused('first-login member cannot submit a request', 'select public.grievance_submit(''General Grievance'', ''Subject'', ''A long enough description'')');
+reset role;
+update member_logins set must_change = false, status = 'suspended' where member_id = :ma;
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'suspended member reads no records', (select count(*) from members) = 0 and (select count(*) from ledger_entries) = 0;
+reset role;
+update member_logins set status = 'active' where member_id = :ma;
+
+set role service_role;
+insert into t.results(name, ok) select 'right code resolves to the identity', (public.login_begin('member', ' 00A-1 ', 'ip1')->>'userId') = :a;
+insert into t.results(name, ok) select 'success clears the counter and records the sign-in', (public.login_succeeded('member', '00a-1', :a)->>'state') = 'ok';
+insert into t.results(name, ok) select 'unknown code looks the same as a known one', (public.login_begin('member', 'NOBODY', 'ip1')->>'locked') = 'false';
+select public.login_begin('member', 'EMP-2', 'ip2') from generate_series(1, 5);
+insert into t.results(name, ok) select 'sixth attempt on a code is locked', (public.login_begin('member', 'EMP-2', 'ip3')->>'locked')::boolean;
+reset role;
+update member_logins set must_change = true, temp_expires_at = now() - interval '1 minute' where member_id = :mb;
+set role service_role;
+insert into t.results(name, ok) select 'expired temporary password is refused', (public.login_succeeded('member', 'EMP-2', :b)->>'state') = 'expired';
+reset role;
+
+-- Officers manage access but never see or set a password in the database.
+\set n '10000000-0000-0000-0000-00000000000c'
+\set u '00000000-0000-0000-0000-00000000000c'
+insert into members(id, society_no, full_name, date_of_birth, mobile, address, status) values (:'n','T-C','Test C','1982-01-01','9000000003','Old C','Active');
+insert into member_service_details(member_id, employee_id) values (:'n','EMP-3');
+insert into auth.users(id) values (:'u');
+set role authenticated; set request.jwt.claim.sub = :s;
+select t.refused('an officer''s identity cannot be linked to a member', format('select public.account_register(%L, %L)', :'n', :m));
+select public.account_register(:'n', :'u');
+insert into t.results(name, ok) select 'new account awaits first sign-in', (public.admin_accounts('EMP-3')->'rows'->0->>'state') = 'first-sign-in';
+reset role;
+insert into members(id, society_no, full_name, date_of_birth, mobile, address, status) select gen_random_uuid(), 'A-' || lpad(i::text, 2, '0'), 'Filler EMP-3 ' || i, '1980-01-01', '9111111' || lpad(i::text, 3, '0'), 'x', 'Active' from generate_series(1, 30) i;
+set role authenticated; set request.jwt.claim.sub = :s;
+insert into t.results(name, ok) select 'an exact employee code is listed first', (public.admin_accounts('EMP-3')->'rows'->0->>'employeeId') = 'EMP-3';
+select t.refused('duplicate provisioning is refused', format('select public.account_register(%L, %L)', :'n', :'u'));
+select t.refused('reset needs a recorded verification', format('select public.account_reset(%L, ''ok'')', :'n'));
+select public.account_reset(:'n', 'Identity card checked in person');
+select public.account_set_status(:'n', false, 'Left the department');
+insert into t.results(name, ok) select 'suspension is shown', (public.admin_accounts('EMP-3')->'rows'->0->>'state') = 'suspended';
+reset role;
+insert into t.results(name, ok) select 'account actions are audited', count(*) >= 3 from audit_logs where target = 'EMP-3' and action like 'Account %';
+set request.jwt.claim.sub = '';
 
 set role anon; set request.jwt.claim.sub = '';
 select t.refused('anonymous cannot read members', 'do $d$ begin if (select count(*) from members) = 0 then raise ''none''; end if; end $d$');

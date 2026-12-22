@@ -35,7 +35,7 @@ export function demoData() {
     const retired = service === "Retired";
     const retirement = new Date(Date.UTC(Number(dob.slice(0, 4)) + 61, Number(dob.slice(5, 7)), 0)).toISOString().slice(0, 10);
     return {
-      id: `m${i + 1}`, glId: `DEMO-GL-${1000 + i}`, societyNo: `DEMO-${String(i + 1).padStart(4, "0")}`, employeeId: `EMP-D${5200 + i}`, generalNo: `GN-D${700 + i}`,
+      id: `m${i + 1}`, glId: `DEMO-GL-${1000 + i}`, societyNo: `DEMO-${String(i + 1).padStart(4, "0")}`, employeeId: i === 4 ? "004512" : `EMP-D${5200 + i}`, generalNo: `GN-D${700 + i}`,
       name, relativeName: rel, gender: i === 1 || i === 4 ? "Female" : "Male", dob, mobile: `900000000${i + 1}`, email: `member${i + 1}@example.test`,
       address: "H.No. 0-0-000, Demo Colony, Hyderabad (fictional)", rank, unit, posting: retired ? "—" : unit,
       joinedSociety: new Date(Date.parse(js) + 200 * 864e5).toISOString().slice(0, 10), joinedService: js, retirement, service, status,
@@ -93,7 +93,7 @@ export function demoData() {
     c("ac3", "activity", "Sample event: Annual General Meeting", "నమూనా కార్యక్రమం: వార్షిక సర్వసభ్య సమావేశం", "Placeholder for an approved account of the meeting.", "Annual general meetings", "2026-06-28"),
     ...["Annual report", "Audit summary", "Society bylaws", "Financial disclosure", "Meeting resolution", "Society policy"].map((t, i) =>
       c(`dc${i}`, "document", `${t} (placeholder)`, "", "The approved document will be attached here by an authorised administrator.", t, "2026-04-01")),
-    c("fq1", "faq", "How do I activate my member account?", "నా సభ్యుని ఖాతాను ఎలా యాక్టివేట్ చేయాలి?", "Choose Activate account, enter your society number, date of birth and the last four digits of your registered mobile number, then verify the one-time code.", "Account", "2026-11-01"),
+    c("fq1", "faq", "How do I activate my member account?", "నా సభ్యుని ఖాతాను ఎలా యాక్టివేట్ చేయాలి?", "Ask the Society office to create access for your employee code. After your identity is checked you receive a temporary password, which you replace at first sign-in.", "Account", "2026-11-01"),
     c("fq2", "faq", "My details are wrong. How do I correct them?", "నా వివరాలు తప్పుగా ఉన్నాయి. ఎలా సరిచేయాలి?", "Sign in and use Request Correction, which opens Grievances & Requests. One officer reviews the request and a different officer approves it.", "Records", "2026-11-01"),
     c("fq3", "faq", "Is the EMI calculator an official sanction?", "EMI కాలిక్యులేటర్ అధికారిక మంజూరా?", "No. It gives an indicative figure only. Sanction, rate and terms are decided under the Society's approved rules.", "Loans", "2026-11-01"),
     c("wf1", "welfare", "Member Benefit Fund assistance", "సభ్యుల సంక్షేమ నిధి సహాయం", "Scheme details, eligibility and benefit amounts await approval by the Society.", "Member benefit fund", "2026-11-01"),

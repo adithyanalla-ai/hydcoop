@@ -9,7 +9,7 @@ export default async function Page() {
   const sureties = await mySureties();
   const { t } = await getT();
   const recovered = data.demands.reduce((a, d) => a + d.lines.surety, 0);
-  return <><PageHead title={t("Surety Details")} intro="Loans for which you stand surety. The borrower's balances and other records are not shown."><CorrectionLink category="Surety Enquiry" label="Raise a surety enquiry" /></PageHead>
+  return <><PageHead art="surety" title={t("Surety Details")} intro="Loans for which you stand surety. The borrower's balances and other records are not shown."><CorrectionLink category="Surety Enquiry" label="Raise a surety enquiry" /></PageHead>
     <Table head={["Loan reference", "Borrower", "Obligation", "Start date", "Status"]} empty="You do not stand surety for any loan." rows={sureties.map((s) => [s.ref, `${s.borrower} (${s.borrowerNo})`, `Surety for ${s.scheme}`, fmtDate(s.start), <Badge key={s.ref} value={s.status} />])} />
     <p className="card mt-4">Surety recovery from your salary in the last six months: <strong className="money">{formatINR(recovered)}</strong></p></>;
 }

@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <form method="get" role="search" className="card grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-6">
       <Field label="Name or number" name="q" type="search" defaultValue={f.q} /><Select label="Rank" name="rank" options={any(r.ranks)} defaultValue={f.rank} /><Select label="Unit" name="unit" options={any(r.units)} defaultValue={f.unit} />
       <Select label="Status" name="status" options={any(["Active", "Inactive", "Closed"])} defaultValue={f.status} /><Select label="Service" name="service" options={any(["Serving", "Retired"])} defaultValue={f.service} /><button className="btn">Search</button></form>
-    <Table head={["Member", "Society no", "Employee ID", "General no", "Rank", "Unit", "Status", "Nominees"]} empty="No member matches."
+    <Table head={["Member", "Society no", "Employee Code", "General no", "Rank", "Unit", "Status", "Nominees"]} empty="No member matches."
       rows={r.rows.map((m) => [<Link key="l" className="flex items-center gap-2 font-semibold text-society hover:underline" href={`/admin/members/${m.id}`}><Avatar name={m.name} src={fileUrl(m.photoId)} className="size-10 text-sm" />{m.name}</Link>,
         m.societyNo, m.employeeId || "—", m.generalNo || "—", m.rank || "—", m.unit || "—", <Badge key="s" value={m.status} label={`${m.status} · ${m.service}`} />, m.nominees])} />
     <Pager page={page} total={r.total} size={20} params={f} />
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <p className="mb-3 text-muted">The record stays Inactive until a second officer approves it.</p>
       <ActionForm action={addMember}><div className="grid gap-4 md:grid-cols-3">
         <Field label="Society number" name="societyNo" required /><Field label="Full name" name="name" required /><Field label="Mobile (10 digits)" name="mobile" pattern="\d{10}" required />
-        <Field label="Date of birth" name="dob" type="date" required /><Select label="Gender" name="gender" options={["Male", "Female", "Other"]} /><Field label="Employee ID" name="employeeId" />
+        <Field label="Date of birth" name="dob" type="date" required /><Select label="Gender" name="gender" options={["Male", "Female", "Other"]} /><Field label="Employee Code" name="employeeId" />
         <Field label="General number" name="generalNo" /><Field label="Rank" name="rank" /><Field label="Unit" name="unit" /><Field label="Police joining date" name="joined" type="date" /></div><Submit>Add member</Submit></ActionForm></details>}
   </div>;
 }

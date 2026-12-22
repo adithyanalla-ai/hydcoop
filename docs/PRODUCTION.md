@@ -7,22 +7,52 @@ PostgreSQL 16 with a small stand-in for Supabase's `auth` and `storage` schemas.
 
 ## Supabase setup
 1. Create a new project.
-2. In the SQL editor or CLI, run `supabase/migrations/0001` to `0010` in order, then `supabase/seed/reference.sql`.
+2. In the SQL editor or CLI, run `supabase/migrations/0001` to `0011` in order, then `supabase/seed/reference.sql`.
    Never run `supabase/tests/*` there.
 3. Run migrations as the `postgres` role: the permission-checked functions assume their owner bypasses row level security.
 4. Check in the dashboard that every bucket is private and that only the `public` schema is exposed by the API.
 
 ## Authentication
-- **Members:** phone OTP. Enable the Phone provider with an approved SMS service (India: DLT registration and templates).
-  Members sign in with the registered mobile number; first-time activation also checks society number and date of birth.
-- **Administrators:** e-mail and password. Disable public e-mail sign-up.
-- **First administrator** (run on your own machine, never on the web host):
+Everyone signs in with a password held by Supabase Auth. No SMS provider is needed.
+
+**Supabase settings**
+- Enable the Email provider. **Disable public sign-ups.** Phone sign-in can be switched off.
+- Turn on "Secure password change" and leaked-password protection where your plan offers them.
+- Set the web host's `SUPABASE_SERVICE_ROLE_KEY` (server only). Without it, sign-in and account creation are refused.
+
+**How member sign-in works.** The member types an employee code. The server (service role) finds the matching identity,
+whose e-mail is a random `…@members.invalid` address that is never shown to other people, and checks the password with
+Supabase Auth. The database counts attempts: 5 per code and 100 per source address in 15 minutes.
+
+**Giving a member access** (Admin Dashboard → Member Accounts; roles `staff` and `manager`)
+1. Make sure the member record is approved and has its employee code (member page, Service tab, or the member import).
+2. Verify identity, select up to the 25 members on a page, and create access.
+3. Hand over each temporary password privately. It is random, shown once, expires in 72 hours, and opens nothing until
+   the member has replaced it. The database enforces this on every data path.
+
+**Recovery** is office-assisted: record how identity was checked, then reset. There is no self-service recovery,
+because nothing has been verified that could safely receive it.
+
+**Idle sessions** end after 20 minutes.
+
+**First administrator** (run on your own machine, never on the web host):
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run admin:create -- person@example.org "Full Name" sysadmin
 ```
 The password is typed at a hidden prompt. Create at least two approving officers: a correction, nomination, import or
 publication cannot be approved by the person who prepared it.
+
+## Migrating an existing deployment
+1. Back up the database.
+2. Check for employee codes that differ only by case or spaces; 0011 upper-cases and trims them and will stop on a clash:
+   `select upper(btrim(employee_id)), count(*) from member_service_details where employee_id is not null group by 1 having count(*) > 1;`
+   Codes must be 2 to 20 letters, digits, `/` or `-`.
+3. Run `0011_employee_login.sql`, then
+   `insert into role_permissions(role, permission) values ('staff','accounts.manage'), ('manager','accounts.manage') on conflict do nothing;`
+4. Members who had activated with a phone code have **no working sign-in** after this. For each, delete the row in
+   `member_account_links`, the `member` row in `user_roles` and the old user in Supabase Auth, then create access again.
+5. Set `SUPABASE_SERVICE_ROLE_KEY` on the web host and deploy.
 
 ## Storage
 Migrations create the buckets and policies. Member and nominee photographs and documents are private; a link is issued
@@ -37,13 +67,15 @@ checked by file signature (JPEG, PNG, WebP, PDF).
 | NEXT_PUBLIC_SITE_URL | https address, used in ID-card QR links |
 | NEXT_PUBLIC_SUPABASE_URL | Project URL |
 | NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Publishable key |
-| AUTH_IP_LIMIT, OTP_LIMIT | Optional rate limits |
+| SUPABASE_SERVICE_ROLE_KEY | **Secret, server only.** Sign-in by employee code and account management |
+| AUTH_IP_LIMIT | Optional per-server rate limit |
 
-The service-role key does not belong on the web host. In production mode without Supabase settings the site shows no
+The service-role key bypasses row level security: keep it out of the repository, client code and logs, and restrict who
+can read the host settings. In production mode without Supabase settings the site shows no
 records and refuses sign-in; demo data is never loaded.
 
 ## Hosted demo (current Vercel site or a preview of this branch)
-Demo data lives in the memory of each server instance. On serverless hosting a code, request or upload can disappear
+Demo data lives in the memory of each server instance. On serverless hosting a password change, request or upload can disappear
 on the next click. Use `npm run build && npm start` on one machine for a dependable demonstration. Anyone who can open
 a demo can sign in as any demo user, so enter no real information. Set `SESSION_SECRET` there too.
 
@@ -55,8 +87,8 @@ recoveries and sureties; the meaning of each column; sign-on to who executes imp
 The current templates are assumptions until checked against those samples.
 
 ## Remaining before real use
-1. Run the whole flow on a test Supabase project, including storage policies and SMS.
-2. Multi-factor sign-in for administrators, and a password reset procedure.
+1. Run the whole flow on a test Supabase project: sign-in, provisioning, reset, session ending and storage policies.
+2. Multi-factor sign-in for administrators. It is not implemented.
 3. Malware scanning of uploads; shared rate limiting (limits are currently per server instance); monitoring and backups.
 4. Official content: names, photographs, history, address, schemes, rates, welfare rules.
 5. Telugu: only the public site and part of the member area are translated, the Admin Dashboard is English only,
@@ -68,3 +100,10 @@ No regulatory compliance, certification or financial readiness is claimed.
 
 ## Note on the logo
 The supplied emblem reads "SOCIETY LTTD.". It is used unaltered; supply a corrected master if that is a mistake.
+
+## Known limits of sign-in
+- Anyone who knows an employee code can lock it for 15 minutes with five wrong attempts.
+- An officer with `accounts.manage` can reset a member's password and so sign in as them. Each reset is audited with the
+  officer and the stated verification; review that history.
+- An already-issued Supabase access token lasts until it expires (set a short lifetime). It reads nothing while the
+  account is suspended or awaiting a new password.

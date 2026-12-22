@@ -2,6 +2,7 @@ import "server-only";
 import type { PGlite } from "@electric-sql/pglite";
 import { createHash } from "node:crypto";
 import { demoData, AS_OF } from "./demo";
+import { hashPassword } from "@/lib/identity";
 import { computeEmi } from "@/lib/emi";
 
 /** Stable ids so demo links survive a restart. */
@@ -15,12 +16,15 @@ export async function seedDemo(db: PGlite) {
   const d = demoData();
   const q = (sql: string, v: unknown[]) => db.query(sql, v);
   const ins = (table: string, row: Record<string, unknown>) => q(`insert into ${table}(${Object.keys(row).join(",")}) values (${Object.keys(row).map((_, i) => `$${i + 1}`)})`, Object.values(row));
-  const user = async (id: string, name: string, phone: string | null, login: string | null) => {
-    await ins("auth.users", { id, phone });
+  await db.exec("create schema demo; create table demo.passwords (user_id uuid primary key, hash text not null)");
+  // Demonstration passwords are deliberately predictable: Password@<employee code or username>. Never done for real accounts.
+  const user = async (id: string, name: string, phone: string | null, login: string | null, code: string) => {
+    await ins("auth.users", { id, phone, email: `${id}@demo.invalid` });
+    await ins("demo.passwords", { user_id: id, hash: hashPassword(`Password@${code}`) });
     await ins("user_profiles", { id, display_name: name, login });
   };
   for (const [login, name, role] of DEMO_ADMINS) {
-    await user(demoId(login), name, null, login);
+    await user(demoId(login), name, null, login, login);
     await ins("user_roles", { user_id: demoId(login), role });
   }
   for (const s of d.schemes) await ins("loan_schemes", { slug: s.slug, name: s.name, annual_rate_bps: s.rateBps, max_months: s.maxMonths, max_amount_paise: s.maxAmount, eligibility: s.eligibility, required_documents: s.documents, surety_count: s.suretyCount, active: true });
@@ -41,12 +45,14 @@ export async function seedDemo(db: PGlite) {
     await q("update nomination_versions set approved_by = $1, active = true where id = $2", [demoId("manager"), version]);
     for (const doc of m.documents) await ins("member_documents", { member_id: id, category: doc.category, title: doc.name, storage_path: `demo/${m.id}/${doc.name}`, verified_by: doc.verified ? demoId("staff") : null });
   }
-  // DEMO-0003 is deliberately left unactivated so activation can be tried.
-  for (const m of d.members.filter((x) => x.id !== "m3")) {
+  // m3 still has to replace its temporary password; m6 is suspended. Both let those rules be tried.
+  for (const m of d.members) {
     const uid = demoId(`user-${m.id}`);
-    await user(uid, m.name, `91${m.mobile}`, null);
+    await user(uid, m.name, `91${m.mobile}`, null, m.employeeId);
     await ins("user_roles", { user_id: uid, role: "member" });
     await ins("member_account_links", { member_id: demoId(m.id), user_id: uid });
+    await ins("member_logins", { member_id: demoId(m.id), user_id: uid, must_change: m.id === "m3", status: m.id === "m6" ? "suspended" : "active",
+      temp_expires_at: m.id === "m3" ? "2099-01-01" : null, provisioned_by: demoId("staff") });
   }
   for (const l of d.loans) {
     const schedule = computeEmi(l.amount, l.rateBps, l.months).schedule.slice(0, l.paid);

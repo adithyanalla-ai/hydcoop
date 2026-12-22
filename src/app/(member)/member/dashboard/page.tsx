@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { BadgeCheck, Landmark, Download, Users, MessagesSquare, CreditCard, HeartHandshake, Hourglass } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
+import { ShortcutCard } from "@/components/Art";
+import type { ArtName } from "@/lib/assets";
 import { getT } from "@/lib/i18n";
 import { myRecords, grievanceSetup } from "@/data/member";
 import { acct, demandTotal, demandPending } from "@/data/queries";
@@ -26,8 +28,9 @@ export default async function Dashboard() {
   const balances: [string, string, number | null, string?][] = [["Share capital", "share", acct(m, "share")], ["Regular thrift", "thrift", acct(m, "thrift")], ["Voluntary thrift", "voluntary", acct(m, "voluntary")], ["MBF balance", "mbf", acct(m, "mbf"), "Welfare contribution, not a withdrawable saving"]];
   const owed: [string, number][] = [["Outstanding principal", sum(loans.map((l) => l.outstanding))], ["Interest due", sum(loans.map((l) => l.interestDue))], ["Monthly EMI", sum(loans.map((l) => l.emi))], ["MBF dues", m.mbfDue]];
   const notices = [...(await published("notice"))].slice(0, 3);
-  const quick = [["Apply for Loan", "/member/loans/apply", Landmark], ["Download Statement", "/member/statements", Download], ["My Nominees", "/member/nominees", Users], ["Grievances & Requests", "/member/grievances", MessagesSquare],
-    ["Digital Member ID", "/member/id-card", CreditCard], ["Welfare and Scholarships", "/member/welfare", HeartHandshake], ["Retirement and settlement", "/member/retirement", Hourglass]] as const;
+  const quick: [string, string, ArtName][] = [["Apply for Loan", "/member/loans/apply", "loans"], ["Download Statement", "/member/statements", "statements"], ["My Nominees", "/member/nominees", "nominees"],
+    ["Savings & Shares", "/member/accounts", "savings"], ["Monthly Deductions", "/member/deductions", "deductions"], ["Surety Details", "/member/sureties", "surety"], ["Grievances & Requests", "/member/grievances", "grievances"],
+    ["Digital Member ID", "/member/id-card", "digital"], ["Welfare and Scholarships", "/member/welfare", "welfare"], ["Retirement and settlement", "/member/retirement", "retirement"], ["Forms and Downloads", "/downloads", "documents"], ["Member Helpdesk", "/contact", "helpdesk"]];
   const retired = m.service === "Retired";
 
   return (
@@ -44,11 +47,15 @@ export default async function Dashboard() {
             <div className="flex flex-wrap items-center gap-x-3"><h2 className="text-2xl font-bold">{m.name}</h2>{m.bank?.verified && <span className="inline-flex items-center gap-1 text-sm text-gold"><BadgeCheck size={16} aria-hidden />{t("Verified")}</span>}</div>
             <p className="text-ivory/80">{m.rank || UNAVAILABLE} · {retired ? t("Retired") : m.posting || UNAVAILABLE}</p>
             <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[["Society number", m.societyNo], ["Employee ID", m.employeeId], ["General number", m.generalNo], ["Membership status", `${t(m.status)} · ${t(m.service)}`]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-gold">{t(k)}</dt><dd className="money break-words font-bold">{v || UNAVAILABLE}</dd></div>)}
+              {[["Society number", m.societyNo], ["Employee Code", m.employeeId], ["General number", m.generalNo], ["Membership status", `${t(m.status)} · ${t(m.service)}`]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-gold">{t(k)}</dt><dd className="money break-words font-bold">{v || UNAVAILABLE}</dd></div>)}
             </dl>
           </div>
           <Link href="/member/profile" className="btn-2 self-start !border-gold/50 !bg-transparent !text-ivory hover:!bg-white/10">{t("View profile")}</Link>
         </div>
+      </section>
+
+      <section><SectionHead title={t("Quick services")} />
+        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">{quick.map(([l, h, art]) => <li key={l}><ShortcutCard art={art} title={t(l)} href={h} /></li>)}</ul>
       </section>
 
       <section><SectionHead title={t("Financial overview")} />
@@ -88,10 +95,6 @@ export default async function Dashboard() {
       <section><SectionHead title={t("Pending grievances and requests")} href="/member/grievances" link={t("View all")} />
         {!open.length ? <Empty text="You have no pending requests." /> : <ul className="space-y-2">{open.map((g) => (
           <li key={g.ref}><Link href={`/member/grievances/${g.ref}`} className="card flex flex-wrap items-center justify-between gap-2 hover:border-society"><div><p className="font-bold">{g.subject}</p><p className="text-sm text-muted">{g.ref} · {t(g.category)} · {t("updated")} {fmtDate(g.updated)}</p></div><Badge value={g.status} label={t(g.status)} /></Link></li>))}</ul>}
-      </section>
-
-      <section><SectionHead title={t("Quick services")} />
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">{quick.map(([l, h, I]) => <li key={l}><Link href={h} className="card flex h-full min-h-28 flex-col justify-between gap-3 !p-4 hover:border-society"><I aria-hidden className="text-society" /><span className="font-bold leading-snug">{t(l)}</span></Link></li>)}</ul>
       </section>
 
       <section><SectionHead title={t("Announcements")} href="/notices" link={t("View all")} />

@@ -14,8 +14,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const all = data.demands;
   const { month } = await searchParams;
   const d = all.find((x) => x.month === month) ?? all[0];
-  if (!d) return <><PageHead title={t("Monthly Deductions")} /><Empty text={member.demandStopped ? "Demand is stopped for this membership, so there are no monthly deductions." : "No monthly demand record is available yet."} /></>;
-  return <div className="space-y-5"><PageHead title={t("Monthly Deductions")} intro="What was asked, what was recovered, and what is still pending." />
+  if (!d) return <><PageHead art="deductions" title={t("Monthly Deductions")} /><Empty text={member.demandStopped ? "Demand is stopped for this membership, so there are no monthly deductions." : "No monthly demand record is available yet."} /></>;
+  return <div className="space-y-5"><PageHead art="deductions" title={t("Monthly Deductions")} intro="What was asked, what was recovered, and what is still pending." />
     <div className="flex flex-wrap items-center justify-between gap-2"><AsOf date={data.asOf} /><CorrectionLink category="Monthly Deduction Discrepancy" related={fmtMonth(d.month)} label="Report a discrepancy" /></div>
     <form method="get" className="flex gap-2"><select name="month" defaultValue={d.month} className="input max-w-56" aria-label="Month">{all.map((x) => <option key={x.month} value={x.month}>{fmtMonth(x.month)}</option>)}</select><button className="btn">Show</button></form>
     <section className="card"><h2 className="mb-3 text-lg font-bold">{fmtMonth(d.month)}</h2><DemandBreakdown demand={d} t={t} total={demandTotal(d)} pending={demandPending(d)} />

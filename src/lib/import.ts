@@ -9,7 +9,7 @@ const col = (key: string, label: string, kind: Kind, sample: string, required = 
 /** One definition per import type drives the template, column mapping and validation. Confirm against real Smart CBS exports. */
 export const IMPORT_KINDS = {
   members: { label: "Member master data", columns: [society, col("name", "Member Name", "text", "Sample Member", true, ["name"]), col("dob", "Date of Birth", "date", "1990-01-31"), col("mobile", "Mobile Number", "mobile", "9000000099"),
-    col("employeeId", "Employee ID", "text", "EMP-1", false), col("generalNo", "General Number", "text", "GN-1", false), col("rank", "Rank", "text", "Police Constable", false), col("unit", "Unit", "text", "Central Zone", false), col("admissionDate", "Admission Date", "date", "2015-04-01", false)] },
+    { ...col("employeeId", "Employee Code", "text", "EMP-1", false), aliases: ["Employee ID"] }, col("generalNo", "General Number", "text", "GN-1", false), col("rank", "Rank", "text", "Police Constable", false), col("unit", "Unit", "text", "Central Zone", false), col("admissionDate", "Admission Date", "date", "2015-04-01", false)] },
   nominees: { label: "Nominee details", columns: [society, col("name", "Nominee Name", "text", "Sample Nominee"), col("relation", "Relationship", "text", "Spouse"), col("dob", "Date of Birth", "date", "1992-05-10"), col("share", "Share Percent", "int", "100"), col("guardian", "Guardian", "text", "", false)] },
   share: { label: "Share balances", columns: [society, money("balance", "Share Balance", true, "20000.00")] },
   thrift: { label: "Thrift balances", columns: [society, money("balance", "Thrift Balance", true, "60000.00")] },

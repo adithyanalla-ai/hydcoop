@@ -3,17 +3,15 @@ import { chromium } from "playwright";
 const BASE = process.env.BASE_URL || "http://localhost:3100";
 const browser = await chromium.launch();
 async function signIn(page, who) {
-  const admin = !who.startsWith("DEMO");
+  const admin = /^[a-z]+$/.test(who);
   await page.goto(`${BASE}/${admin ? "admin" : "member"}/login`);
   await page.locator('input[name="identifier"]').fill(who);
-  await page.getByRole("button", { name: "Send one-time code" }).click();
-  await page.getByTestId("demo-code").waitFor();
-  await page.locator('input[name="code"]').fill(await page.getByTestId("demo-code").innerText());
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await page.locator('input[name="password"]').fill(`Password@${who}`);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.waitForURL(/dashboard/);
 }
 let total = 0; const bad = [];
-for (const who of ["public", "DEMO-0001", "DEMO-0004", "staff", "accounts", "manager", "content", "committee", "admin"]) {
+for (const who of ["public", "EMP-D5200", "EMP-D5203", "staff", "accounts", "manager", "content", "committee", "admin"]) {
   const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
   const page = await context.newPage();
   const errors = [];

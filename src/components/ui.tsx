@@ -1,24 +1,31 @@
+import type { ArtName } from "@/lib/assets";
+import { Art } from "./Art";
 import { useId } from "react";
 import Link from "next/link";
 import { ArrowRight, Inbox } from "lucide-react";
 import { initials } from "@/lib/rules";
 
-export function PageHead({ title, intro, eyebrow, children }: { title: string; intro?: string; eyebrow?: string; children?: React.ReactNode }) {
-  return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-        {intro && <p className="mt-2 max-w-3xl text-muted">{intro}</p>}
-      </div>
-      {children}
+export function PageHead({ title, intro, eyebrow, art, children }: { title: string; intro?: string; eyebrow?: string; art?: ArtName; children?: React.ReactNode }) {
+  const text = (
+    <div className="min-w-0">
+      {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
+      <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+      {intro && <p className="mt-2 max-w-3xl text-muted">{intro}</p>}
+    </div>
+  );
+  // With artwork: words and actions on the left, the illustration beside them at every width.
+  if (art) return (
+    <header className="mb-6 flex items-center justify-between gap-4">
+      <div className="min-w-0 space-y-3">{text}{children}</div>
+      <Art name={art} size={192} priority className="size-20 sm:size-36 lg:size-48" />
     </header>
   );
+  return <header className="mb-6 flex flex-wrap items-end justify-between gap-4">{text}{children}</header>;
 }
-export function SectionHead({ title, href, link, eyebrow }: { title: string; href?: string; link?: string; eyebrow?: string }) {
+export function SectionHead({ title, href, link, eyebrow, art }: { title: string; href?: string; link?: string; eyebrow?: string; art?: ArtName }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="text-xl font-bold sm:text-2xl">{title}</h2></div>
+      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="text-xl font-bold sm:text-2xl">{title}</h2></div></div>
       {href && <Link className="link" href={href}>{link}<ArrowRight size={18} aria-hidden /></Link>}
     </div>
   );
