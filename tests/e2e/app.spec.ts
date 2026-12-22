@@ -30,6 +30,32 @@ async function as(browser: Browser, who: string) {
   await signIn(page, who);
   return page;
 }
+/** A new member joins: office application, signed form, physical verification, then approval by a different officer. */
+async function joinMember(staff: Page, manager: Page, who: { name: string; mobile: string; dob: string; code: string; societyNo: string }) {
+  await staff.goto("/admin/applications");
+  await staff.getByText("Record an office (paper) application").click();
+  const form = staff.locator("#add form");
+  for (const [label, value] of [["Full name", who.name], ["Mobile (10 digits)", who.mobile], ["Date of birth", who.dob], ["Employee Code", who.code], ["Residential address", "Quarters 4, Hyderabad"]]) await form.getByLabel(label, { exact: true }).fill(value);
+  await form.getByRole("button", { name: "Record application" }).click();
+  await staff.waitForURL(/applications\/APP-/);
+  const url = staff.url();
+  await manager.goto(url);
+  await expect(manager.getByRole("button", { name: "Approve membership" })).toHaveCount(0); // not before verification
+  await staff.getByLabel(/File \(PDF or image/).setInputFiles(file("form.png", "image/png", png));
+  await staff.getByRole("button", { name: "Upload" }).click();
+  await expect(staff.locator("main")).toContainText("Signed application form: form.png");
+  for (const box of ["The applicant attended the office in person", "Original identity document seen", "Original police service proof seen", "Signed the application form in front of me"]) await staff.getByLabel(box).check();
+  await staff.getByLabel("Original documents seen").fill("Police ID card and service book");
+  await staff.getByRole("button", { name: "Record verification" }).click();
+  await status(staff, "Verified");
+  await manager.goto(url);
+  await manager.getByLabel("New society number").fill(who.societyNo);
+  await manager.getByRole("button", { name: "Approve membership" }).click();
+  await status(manager, "Approved");
+  await manager.getByRole("link", { name: "Open member record" }).click();
+  await manager.waitForURL(/members\/[0-9a-f-]{36}/);
+  return manager.url();
+}
 const status = (page: Page, text: string) => expect(page.locator("main").getByText(text, { exact: true }).first()).toBeVisible();
 const said = (page: Page, text: string | RegExp) => expect(page.getByRole("status").filter({ hasText: text }).first()).toBeVisible();
 
@@ -214,21 +240,10 @@ test("nominee change is proposed by one officer and approved by another", async 
 });
 
 test("admin adds and edits members, with approval and audit history", async ({ browser }) => {
-  const staff = await as(browser, "staff");
-  await staff.goto("/admin/members");
-  await staff.getByText("Add member", { exact: true }).first().click();
-  const form = staff.locator("#add form");
-  await form.getByLabel("Society number").fill("demo-0900");
-  await form.getByLabel("Full name").fill("Demo Newcomer");
-  await form.getByLabel("Mobile (10 digits)").fill("9000000900");
-  await form.getByLabel("Date of birth").fill("1992-02-02");
-  await form.getByRole("button", { name: "Add member" }).click();
-  await staff.waitForURL(/members\/[0-9a-f-]{36}/);
-  await expect(staff.getByRole("button", { name: "Approve member" })).toHaveCount(0);
-  const manager = await as(browser, "manager");
-  await manager.goto(staff.url());
-  await manager.getByRole("button", { name: "Approve member" }).click();
+  const staff = await as(browser, "staff"), manager = await as(browser, "manager");
+  const record = await joinMember(staff, manager, { name: "Demo Newcomer", mobile: "9000000900", dob: "1992-02-02", code: "NEW900", societyNo: "demo-0900" });
   await status(manager, "Active · Serving");
+  await staff.goto(record);
 
   await staff.goto(`${staff.url()}?tab=Service`);
   await staff.getByText("Edit these details").click();
@@ -451,16 +466,8 @@ test("a suspended account cannot sign in", async ({ page }) => {
 
 test("officer provisions, suspends and resets an account", async ({ browser }) => {
   const staff = await as(browser, "staff");
-  await staff.goto("/admin/members");
-  await staff.getByText("Add member", { exact: true }).first().click();
-  const form = staff.locator("#add form");
-  for (const [label, value] of [["Society number", "DEMO-0901"], ["Full name", "Demo Provisioned"], ["Mobile (10 digits)", "9000000901"], ["Date of birth", "1993-03-03"], ["Employee Code", "007001"]]) await form.getByLabel(label).fill(value);
-  await form.getByRole("button", { name: "Add member" }).click();
-  await staff.waitForURL(/members\/[0-9a-f-]{36}/);
   const manager = await as(browser, "manager");
-  await manager.goto(staff.url());
-  await manager.getByRole("button", { name: "Approve member" }).click();
-  await status(manager, "Active · Serving");
+  await joinMember(staff, manager, { name: "Demo Provisioned", mobile: "9000000901", dob: "1993-03-03", code: "007001", societyNo: "DEMO-0901" });
 
   await staff.goto("/admin/accounts?q=007001");
   await staff.getByLabel("Select 007001").check();
@@ -641,4 +648,105 @@ test("two-step sign-in page is for administrators and is honest in the demonstra
   await admin.goto("/admin/mfa");
   await admin.getByRole("button", { name: "Continue" }).click();
   await expect(alert(admin)).toContainText("needs a Supabase project");
+});
+
+test("online application is received, listed for the office, and does not create a member", async ({ browser, page }) => {
+  await page.goto("/membership/apply");
+  await expect(page.getByRole("note")).toContainText("does not reach the Society");
+  for (const [label, value] of [["Full name", "Demo Online Applicant"], ["Mobile (10 digits)", "9000000902"], ["Date of birth", "1994-04-04"], ["Employee Code", "ONL902"], ["Residential address", "Line 2, Hyderabad"]]) await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByLabel(/details are correct/).check();
+  await page.getByLabel("I have entered fictitious details.").check();
+  await page.getByRole("button", { name: "Submit application" }).click();
+  await said(page, /reference is APP-/);
+  const staff = await as(browser, "staff");
+  await staff.goto("/admin/applications?status=Submitted");
+  await expect(staff.locator("main")).toContainText("Demo Online Applicant");
+  await staff.goto("/admin/members?q=ONL902");
+  await expect(staff.locator("main")).not.toContainText("Demo Online Applicant");
+});
+
+test("registers number entries in order; cancelled entries stay; export is restricted", async ({ browser }) => {
+  const staff = await as(browser, "staff");
+  await staff.goto("/admin/correspondence");
+  const add = async (party: string) => {
+    if (!(await staff.locator("#add form").isVisible())) await staff.getByText("New entry").click();
+    await staff.locator("#add").getByLabel("From or to").fill(party);
+    await staff.locator("#add").getByLabel("Subject").fill("Test letter");
+    await staff.locator("#add").getByRole("button", { name: "Register" }).click();
+    await said(staff, /Registered IN\//);
+  };
+  await add("First Office"); await add("Second Office");
+  await expect(staff.locator("main")).toContainText(/IN\/\d{4}\/0001/);
+  await expect(staff.locator("main")).toContainText(/IN\/\d{4}\/0002/);
+  const row = staff.getByRole("row", { name: /Second Office/ });
+  await row.getByText("Cancel", { exact: true }).click();
+  await row.getByLabel("Reason").fill("Entered twice");
+  await row.getByRole("button", { name: "Confirm cancel" }).click();
+  await expect(row).toContainText("Cancelled: Entered twice");
+  expect((await (await staff.request.get("/api/registers")).text())).toContain("First Office");
+  const member = await as(browser, "DEMO-0004");
+  expect((await member.request.get("/api/registers")).status()).toBeGreaterThanOrEqual(401);
+});
+
+test("transaction history shows only the member's own entries", async ({ browser }) => {
+  const member = await as(browser, "DEMO-0004");
+  await member.goto("/member/transactions");
+  await expect(member.locator("main")).toContainText("entries");
+  const mine = await (await member.request.get("/api/history")).text();
+  const spoof = await (await member.request.get("/api/history?member=00000000-0000-0000-0000-000000000000")).text();
+  expect(mine.split("\n").length).toBeGreaterThan(1);
+  expect(spoof).toBe(mine);
+});
+
+test("announcements, event gallery and committee history go public only after approval", async ({ browser, page }) => {
+  const content = await as(browser, "content"), manager = await as(browser, "manager");
+  const publish = async (path: string, name: string) => {
+    await content.goto(path);
+    await content.getByRole("row", { name: new RegExp(name) }).or(content.getByRole("listitem").filter({ hasText: name })).getByRole("button", { name: "Send for review" }).click();
+    for (const step of ["Approve", "Publish"]) {
+      await manager.goto(path);
+      await manager.getByRole("row", { name: new RegExp(name) }).or(manager.getByRole("listitem").filter({ hasText: name })).getByRole("button", { name: step, exact: true }).click();
+      await manager.waitForLoadState("networkidle");
+    }
+  };
+  await content.goto("/admin/content/new");
+  await content.getByLabel("Title (English)").fill("Office closed on Friday");
+  await content.getByLabel(/Priority/).check();
+  await content.getByRole("button", { name: "Save draft" }).click();
+  await content.waitForURL(/content\/[0-9a-f-]{36}/);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Announcements" }).getByText("Office closed on Friday")).toHaveCount(0);
+  await publish("/admin/content", "Office closed on Friday");
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Announcements" }).getByRole("link", { name: "Office closed on Friday" })).toBeVisible();
+
+  await content.goto("/admin/content/new");
+  await content.getByLabel("Type").selectOption("activity");
+  await content.getByLabel("Title (English)").fill("Demo annual meet");
+  await content.getByRole("button", { name: "Save draft" }).click();
+  await content.waitForURL(/content\/[0-9a-f-]{36}/);
+  await content.getByLabel("Photograph (under 4 MB)").setInputFiles(file("meet.png", "image/png", png));
+  await content.getByLabel("Description of the photograph").fill("Members at the annual meet");
+  await content.getByRole("button", { name: "Add photograph" }).click();
+  await expect(content.locator("main")).toContainText("Event gallery (1 of 30)");
+  const src = await content.getByRole("img", { name: "Members at the annual meet" }).first().getAttribute("src");
+  const fileUrl = new URL(src!, "http://x").searchParams.get("url") ?? src!;
+  expect((await page.request.get(fileUrl)).status()).not.toBe(200); // draft photograph is private
+  await publish("/admin/content", "Demo annual meet");
+  await page.goto("/gallery");
+  await expect(page.getByRole("img", { name: "Members at the annual meet" }).first()).toBeVisible();
+  expect((await page.request.get(fileUrl)).status()).toBe(200);
+
+  await content.goto("/admin/committees?id=new");
+  await content.getByLabel("Committee name").fill("Demo Committee 2018");
+  await content.getByLabel("Tenure start").fill("2018-04-01");
+  await content.getByLabel("Tenure end").fill("2023-03-31");
+  await content.getByLabel(/Members, one per line/).fill("Demo Former Director | Director\nDemo Former Secretary | Secretary");
+  await content.getByRole("button", { name: "Save draft" }).click();
+  await said(content, "Draft");
+  await page.goto("/former-committees");
+  await expect(page.locator("main")).not.toContainText("Demo Former Director");
+  await publish("/admin/committees", "Demo Committee 2018");
+  await page.goto("/former-committees");
+  await expect(page.locator("main")).toContainText("Demo Former Director");
 });
