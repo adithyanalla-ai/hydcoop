@@ -56,6 +56,9 @@ Walk-through: as `EMP-D5200`, raise an *Address Correction*; start the review as
 - [docs/PRODUCTION.md](docs/PRODUCTION.md): Supabase setup, Smart CBS requirements, remaining work
 - [docs/TESTING.md](docs/TESTING.md): what was run, results, what was not tested
 
+Setup: `docs/SETUP.md` · Backup: `docs/BACKUP-AND-RECOVERY.md` · Security: `docs/SECURITY.md` ·
+Open items: `docs/DEPENDENCIES.md`. Regenerate database types with `npm run types`.
+
 ## Illustrations
 The supplied artwork is in `public/images/hydcoop/`, listed by name in `src/lib/assets.ts`. To rebuild it from new
 originals: `python3 scripts/build-images.py <folder of PNGs>` (needs Pillow).
