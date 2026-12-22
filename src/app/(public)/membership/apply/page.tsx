@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageHead } from "@/components/ui";
 import { Prose } from "@/components/public";
 import { ActionForm, Submit } from "@/components/client";
-import { ApplicantFields } from "@/components/ApplicantFields";
+import { PersonalFields, EmploymentFields, ContactFields } from "@/components/ApplicantFields";
+import { ApplySteps } from "@/components/ApplySteps";
 import { applyOnline } from "@/app/actions/registry";
 import { publicExtras } from "@/data/public";
 import { isDemo } from "@/lib/config";
@@ -13,12 +14,17 @@ export default async function Page() {
   const tick = (name: string, label: string) => <label className="flex min-h-11 items-start gap-2"><input type="checkbox" name={name} required className="mt-1 size-5 accent-society" />{label}</label>;
   return <Prose><PageHead art="membership" title="Apply for Membership" intro="This is the first step only. You must then visit the Society office with original documents. Membership starts after that verification and approval." />
     {!open ? <p className="card">Online applications are not open. Please collect the form from the Society office.</p>
-      : <ActionForm action={applyOnline} className="card max-w-3xl space-y-4">
+      : <ActionForm action={applyOnline} className="card mx-auto max-w-3xl space-y-4">
         {isDemo && <p role="note" className="rounded-xl border border-bronze bg-sage p-3 font-semibold">Demonstration only. This application does not reach the Society. Do not enter real personal details.</p>}
-        <ApplicantFields />
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-        {tick("declare", "The details are correct. I consent to the Society using them to process this application, and I will attend the office for verification.")}
-        {isDemo && tick("demo", "I have entered fictitious details.")}
-        <Submit>Submit application</Submit></ActionForm>}
+        <ApplySteps steps={["Personal", "Employment", "Contact", "Review"]}>
+          {[<div key="p" className="grid gap-4 md:grid-cols-2"><PersonalFields /></div>,
+            <div key="e" className="grid gap-4 md:grid-cols-2"><EmploymentFields /></div>,
+            <div key="c" className="grid gap-4 md:grid-cols-2"><ContactFields /></div>,
+            <div key="r" className="space-y-3"><p className="text-sm text-muted">Bring your photograph, nominee details and original documents to the Society office. They are not uploaded online.</p>
+              {tick("declare", "The details are correct. I consent to the Society using them to process this application, and I will attend the office for verification.")}
+              {isDemo && tick("demo", "I have entered fictitious details.")}
+              <Submit>Submit application</Submit></div>]}
+        </ApplySteps></ActionForm>}
   </Prose>;
 }

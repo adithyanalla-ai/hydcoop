@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
             : <span key="a" className="text-sm text-muted">{r.membership === "Active" ? "Needs an employee code" : "Membership not active"}</span>
           : <div key="a" className="flex flex-col items-end gap-1 lg:items-start">
             <Link className="link" href={`${link({ reset: r.employeeId ?? "" })}#reset`}>Reset password</Link>
-            <details><summary className="link cursor-pointer">{r.state === "suspended" ? "Reactivate" : "Suspend"}</summary>
+            <details key={r.state}><summary className="link cursor-pointer">{r.state === "suspended" ? "Reactivate" : "Suspend"}</summary>
               <ActionForm action={setAccountStatus} className="w-56 space-y-2 py-2 text-left"><input type="hidden" name="member" value={r.memberId} /><input type="hidden" name="active" value={r.state === "suspended" ? "yes" : "no"} />
                 <Field label="Reason" name="reason" required minLength={5} /><Submit className="btn-2">Confirm</Submit></ActionForm></details>
           </div>,

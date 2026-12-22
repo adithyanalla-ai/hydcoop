@@ -9,6 +9,15 @@ export const publicBundle = cache(async () => (hasBackend
   ? rpc<{ content: Content[]; board: BoardMember[]; schemes: LoanScheme[] }>("public_bundle")
   : { content: [] as Content[], board: [] as BoardMember[], schemes: [] as LoanScheme[] }));
 
+/** Priority notices that have started and not expired, in the administrator's display order. */
+export async function announcements() {
+  const today = new Date().toISOString().slice(0, 10);
+  return (await published("notice")).filter((n) => n.priority && n.date <= today)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || b.date.localeCompare(a.date)).slice(0, 8);
+}
+/** An optional link typed by an editor is used only if it is a path on this site or an https address. */
+export const announcementHref = (c: Content) => (/^(\/(?![\/\\])|https:\/\/)/.test(c.meta?.link ?? "") ? c.meta!.link : `/notices/${c.id}`);
+
 /** `members` adds members-only items. Row level security returns those to signed-in members only. */
 export async function published(type?: Content["type"], members = false) {
   const today = new Date().toISOString().slice(0, 10);

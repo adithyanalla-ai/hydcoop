@@ -9,24 +9,24 @@ export function PageHead({ title, intro, eyebrow, art, children }: { title: stri
   const text = (
     <div className="min-w-0">
       {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-      <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+      <h1 className="title-page font-bold">{title}</h1>
       {intro && <p className="mt-2 max-w-3xl text-muted">{intro}</p>}
     </div>
   );
   // With artwork: words and actions on the left, the illustration beside them at every width.
   if (art) return (
-    <header className="mb-6 flex items-center justify-between gap-4">
+    <header className="mb-5 flex items-center justify-between gap-4">
       <div className="min-w-0 space-y-3">{text}{children}</div>
-      <Art name={art} size={192} priority className="size-20 sm:size-36 lg:size-48" />
+      <Art name={art} size={128} priority className="size-16 sm:size-24 lg:size-28" />
     </header>
   );
   return <header className="mb-6 flex flex-wrap items-end justify-between gap-4">{text}{children}</header>;
 }
 export function SectionHead({ title, href, link, eyebrow, art }: { title: string; href?: string; link?: string; eyebrow?: string; art?: ArtName }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="text-xl font-bold sm:text-2xl">{title}</h2></div></div>
-      {href && <Link className="link" href={href}>{link}<ArrowRight size={18} aria-hidden /></Link>}
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="title-section font-bold">{title}</h2></div></div>
+      {href && <Link className="link shrink-0 whitespace-nowrap" href={href}>{link}<ArrowRight size={18} aria-hidden /></Link>}
     </div>
   );
 }
@@ -45,7 +45,7 @@ export function Avatar({ name, src, className = "size-14 text-lg" }: { name: str
     : <span aria-hidden className={`${className} grid shrink-0 place-items-center rounded-2xl border border-gold/50 bg-ivory font-bold text-bronze-ink`}>{initials(name)}</span>;
 }
 export function Empty({ text }: { text: string }) {
-  return <div className="card flex flex-col items-center gap-2 py-10 text-center text-muted"><Inbox aria-hidden className="text-bronze" />{text}</div>;
+  return <div className="card flex items-center justify-center gap-2 py-4 text-center text-muted"><Inbox aria-hidden className="text-bronze" />{text}</div>;
 }
 export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [string, React.ReactNode][]; cols?: string }) {
   return (

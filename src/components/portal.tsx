@@ -36,7 +36,7 @@ export async function PortalShell({ items, bottom, who, signOut, unread, childre
           <nav aria-label="Portal" className="space-y-0.5">{items.map(link)}</nav>
           <form action={logout} className="mt-auto pt-3"><button className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 font-semibold hover:bg-sage"><LogOut size={20} aria-hidden /><span className="nav-text">{signOut}</span></button></form>
         </aside>
-        <main id="main" className="min-w-0 flex-1 bg-[#f8faf7] p-4 pb-28 sm:p-6 sm:pb-28 lg:pb-8"><div className="mx-auto max-w-6xl">{children}</div></main>
+        <main id="main" data-portal className="min-w-0 flex-1 bg-[#f8faf7] p-4 pb-28 sm:p-6 sm:pb-28 lg:pb-8"><div className="mx-auto max-w-[87.5rem]">{children}</div></main>
       </div>
       {bottom && (
         <nav aria-label="Bottom" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
