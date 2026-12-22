@@ -6,7 +6,7 @@ import { validateNominationShares, nextLoanStages, nextContentStates, age } from
 import { sign, verify } from "@/lib/token";
 import { rateLimit, resetRateLimits } from "@/lib/ratelimit";
 import { validateUpload, MAX_UPLOAD } from "@/lib/upload";
-import { mapRows, suggestMapping, toCsv } from "@/lib/import";
+import { mapRows, suggestMapping, toCsv, csvSafeCell, IMPORT_KINDS, IMPORT_RULES, type ImportKind } from "@/lib/import";
 import { passwordProblem, temporaryPassword } from "@/lib/password";
 import { ART, HERO } from "@/lib/assets";
 import { demoData } from "@/data/demo";
@@ -94,5 +94,22 @@ describe("Telugu coverage", () => {
     const missing = new Set<string>();
     for (const f of files) for (const m of readFileSync(`src/${f}`, "utf8").matchAll(/\bt\("((?:[^"\\]|\\.)*)"\)/g)) if (!te[m[1]]) missing.add(m[1]);
     expect([...missing]).toEqual([]);
+  });
+});
+
+describe("import templates and reports", () => {
+  it("has a rule and a valid example row for every import category", () => {
+    for (const [kind, def] of Object.entries(IMPORT_KINDS)) {
+      expect(IMPORT_RULES[kind as keyof typeof IMPORT_RULES]).toBeTruthy();
+      const columns = def.columns as { sample: string }[];
+      const mapping = suggestMapping(kind as ImportKind, (def.columns as { label: string }[]).map((c) => c.label));
+      const { missing, records } = mapRows(kind as ImportKind, mapping, [columns.map((c) => c.sample)]);
+      expect(missing).toEqual([]);
+      expect(records[0].errors, kind).toEqual([]);
+    }
+  });
+  it("neutralises spreadsheet formulas but leaves numbers alone", () => {
+    expect(csvSafeCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csvSafeCell(-5)).toBe(-5);
   });
 });
