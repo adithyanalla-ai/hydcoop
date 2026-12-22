@@ -1,4 +1,5 @@
-export const APP_MODE: "demo" | "production" = process.env.APP_MODE === "production" ? "production" : "demo";
+/** Demo only when asked for, or when no real backend is configured: a Supabase project never gets demo sign-ins by omission. */
+export const APP_MODE: "demo" | "production" = process.env.APP_MODE === "production" || (process.env.APP_MODE !== "demo" && !!process.env.NEXT_PUBLIC_SUPABASE_URL) ? "production" : "demo";
 export const isDemo = APP_MODE === "demo";
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";

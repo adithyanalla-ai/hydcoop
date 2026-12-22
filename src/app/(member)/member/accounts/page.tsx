@@ -11,7 +11,7 @@ export default async function Page() {
   const data = await myRecords();
   const member = data.member!;
   const { t } = await getT();
-  return <div className="space-y-4"><PageHead title={t("Savings & Shares")} intro="Balances and contributions, account by account." />
+  return <div className="space-y-4"><PageHead art="savings" title={t("Savings & Shares")} intro="Balances and contributions, account by account." />
     <ul className="grid gap-4 sm:grid-cols-2">{member.accounts.map((a) => <li key={a.key}><Link href={`/member/accounts/${a.key}`} className="card block border-t-4 !border-t-society hover:shadow-md"><h2 className="font-bold">{t(ACCOUNT_LABEL[a.key])}</h2><p className="money text-3xl font-extrabold">{formatINR(acct(member, a.key)!)}</p><p className="text-sm text-muted">{a.updated ? `Last entry ${fmtDate(a.updated)}` : "No entries yet"}{a.key === "mbf" ? ` · ${t("Welfare contribution, not a withdrawable saving")}` : ""}</p><span className="link">{t("View details")}</span></Link></li>)}</ul>
     {!member.accounts.length && <Empty text="Account records are not available yet." />}<AsOf date={data.asOf} /><CorrectionLink category="Savings Balance Discrepancy" label="Report a balance discrepancy" /></div>;
 }

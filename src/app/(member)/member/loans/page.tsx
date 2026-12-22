@@ -13,7 +13,7 @@ export default async function Page() {
   const s = (await mySureties()).filter((x) => x.status === "Active").length;
   return (
     <div className="space-y-6">
-      <PageHead title={t("Loans")}><div className="flex flex-wrap gap-2"><Link className="btn" href="/member/loans/apply">{t("Apply for Loan")}</Link><Link className="btn-2" href="/member/loans/calculator">{t("EMI calculator")}</Link></div></PageHead>
+      <PageHead art="loans" title={t("Loans")}><div className="flex flex-wrap gap-2"><Link className="btn" href="/member/loans/apply">{t("Apply for Loan")}</Link><Link className="btn-2" href="/member/loans/calculator">{t("EMI calculator")}</Link></div></PageHead>
       <AsOf date={data.asOf} />
       <section><SectionHead title={t("Active loans")} />{table(false)}</section>
       <section><SectionHead title="Loan applications" /><Table head={["Reference", "Scheme", "Amount", "Status", ""]} rows={data.applications.map((a) => [a.ref, a.scheme, formatINR(a.amount), <Badge key="s" value={a.stage} label={t(a.stage)} />, <Link key="l" className="link" href={`/member/loans/applications/${a.ref}`}>Track</Link>])} empty="No applications." /></section>

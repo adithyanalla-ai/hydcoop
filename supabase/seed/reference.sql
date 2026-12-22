@@ -1,9 +1,9 @@
 -- Reference data only. No member, financial or demonstration records. Run after all migrations.
 insert into roles values ('member','Society member'),('staff','Admin: operations'),('accounts','Admin: accounts'),('manager','Admin: approving authority'),('committee','Admin: reports only'),('content','Admin: website content'),('sysadmin','Admin: users and settings') on conflict do nothing;
 insert into role_permissions select r::app_role, p from (values
-  ('staff', array['members.read','members.write','nominees.write','grievances.manage','financial.read','loans.process','tasks','correspondence']),
+  ('staff', array['accounts.manage','members.read','members.write','nominees.write','grievances.manage','financial.read','loans.process','tasks','correspondence']),
   ('accounts', array['members.read','financial.read','loans.process','imports.stage','reports','tasks']),
-  ('manager', array['members.read','members.write','members.approve','nominees.write','nominees.approve','grievances.manage','grievances.approve','financial.read','loans.approve','imports.approve','content.publish','reports','audit.read','tasks']),
+  ('manager', array['accounts.manage','members.read','members.write','members.approve','nominees.write','nominees.approve','grievances.manage','grievances.approve','financial.read','loans.approve','imports.approve','content.publish','reports','audit.read','tasks']),
   ('committee', array['reports']),
   ('content', array['content.edit']),
   ('sysadmin', array['users.manage','audit.read','settings.manage'])) x(r, ps), unnest(ps) p on conflict do nothing;

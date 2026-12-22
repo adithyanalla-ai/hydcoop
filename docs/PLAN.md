@@ -14,7 +14,7 @@
 | Area | Routes |
 |---|---|
 | Public | `/` `/board` `/about` `/history` `/membership` `/former-committees` `/loan-schemes` `/savings` `/welfare` `/downloads` `/faq` `/contact` `/activities` `/gallery` `/notices` `/transparency` `/privacy` |
-| Access | `/member/login` `/activate` `/admin/login` `/verify/[token]` |
+| Access | `/member/login` `/member/forgot-password` `/member/set-password` `/admin/login` `/verify/[token]` |
 | Member (`/member`) | `dashboard` `profile` `nominees` `loans` `accounts` `deductions` `sureties` `statements` `grievances` `notifications` `settings` `id-card` `welfare` `retirement` |
 | Admin (`/admin`) | `dashboard` `members` `nominees` `financial-records` `loans` `recoveries` `grievances` `board` `content` `imports` `reports` `users` `audit-logs` `settings` `correspondence` |
 

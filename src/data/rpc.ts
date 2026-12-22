@@ -1,8 +1,8 @@
 import "server-only";
 import { isDemo, hasBackend } from "@/lib/config";
-import { demoUid } from "@/lib/demo-session";
+import { demoSession } from "@/lib/demo-session";
 import { supabase } from "@/lib/supabase";
-import { asUser } from "./demo-db";
+import { asUser, demoDb } from "./demo-db";
 
 /** An error whose message is written for the person using the site. */
 export class UserError extends Error {}
@@ -19,9 +19,17 @@ export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>
   }
   const keys = Object.keys(args);
   const values = keys.map((k) => (args[k] !== null && typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k]));
+  const uid = await currentDemoUid();
   try {
-    return await asUser(await demoUid(), async (tx) => (await tx.query<{ r: T }>(`select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`, values)).rows[0].r);
+    return await asUser(uid, async (tx) => (await tx.query<{ r: T }>(`select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`, values)).rows[0].r);
   } catch (e) { throw toError(e as { code?: string; message: string }); }
+}
+/** A demo session ends when the account's password, reset or suspension moved on after it began. */
+export async function currentDemoUid() {
+  const session = await demoSession();
+  if (!session) return null;
+  const row = (await (await demoDb()).query<{ session_epoch: number }>("select session_epoch from member_logins where user_id = $1", [session.uid])).rows[0];
+  return row && row.session_epoch !== session.epoch ? null : session.uid;
 }
 function toError(e: { code?: string; message: string }) {
   if (e.code === "P0001") return new UserError(e.message);

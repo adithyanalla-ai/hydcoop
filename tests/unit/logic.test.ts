@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { computeEmi } from "@/lib/emi";
 import { formatINR, parsePaise } from "@/lib/money";
 import { validateNominationShares, nextLoanStages, nextContentStates, age } from "@/lib/rules";
@@ -7,7 +7,8 @@ import { sign, verify } from "@/lib/token";
 import { rateLimit, resetRateLimits } from "@/lib/ratelimit";
 import { validateUpload, MAX_UPLOAD } from "@/lib/upload";
 import { mapRows, suggestMapping, toCsv } from "@/lib/import";
-import { createChallenge, checkChallenge, demoCode } from "@/lib/otp";
+import { passwordProblem, temporaryPassword } from "@/lib/password";
+import { ART, HERO } from "@/lib/assets";
 import { demoData } from "@/data/demo";
 import { demandTotal, demandPending, balance } from "@/data/queries";
 import { te } from "@/lib/te";
@@ -46,18 +47,17 @@ describe("security primitives", () => {
     expect(verify(t, secret, Date.now() + 61_000)).toBeNull();
   });
   it("limits attempts per window", () => { for (let i = 0; i < 3; i++) expect(rateLimit("k", 3, 1000, 0)).toBe(true); expect(rateLimit("k", 3, 1000, 1)).toBe(false); expect(rateLimit("k", 3, 1000, 1001)).toBe(true); });
-  it("limits codes issued and guesses made", () => {
-    const id = createChallenge("m1", "login")!;
-    for (let i = 0; i < 5; i++) checkChallenge(id, "bad", "login");
-    expect(checkChallenge(id, demoCode(id) ?? "", "login")).toBeNull();
-    for (let i = 0; i < 4; i++) createChallenge("m1", "login");
-    expect(createChallenge("m1", "login")).toBeNull();
+  it("issues random temporary passwords that pass the password rules", () => {
+    const many = Array.from({ length: 200 }, () => temporaryPassword());
+    expect(new Set(many).size).toBe(200);
+    for (const p of many) { expect(p).toHaveLength(14); expect(passwordProblem(p, "EMP-1")).toBeNull(); }
   });
-  it("makes a code single use and purpose bound", () => {
-    const id = createChallenge("m2", "login")!, code = demoCode(id)!;
-    expect(checkChallenge(id, code, "staff")).toBeNull();
-    expect(checkChallenge(id, code, "login")).toBe("m2");
-    expect(checkChallenge(id, code, "login")).toBeNull();
+  it("refuses weak or code-derived passwords", () => {
+    expect(passwordProblem("short1A", "004512")).toBeTruthy();
+    expect(passwordProblem("alllowercase123", "004512")).toBeTruthy();
+    expect(passwordProblem("Password@004512", "004512")).toBeTruthy();
+    expect(passwordProblem("Mine004512Code", "004512")).toBeTruthy();
+    expect(passwordProblem("Charminar2026x", "004512")).toBeNull();
   });
   it("judges uploads by content", () => {
     expect(validateUpload(new TextEncoder().encode("<svg onload=alert(1)></svg>"), "image")).toHaveProperty("error");
@@ -84,6 +84,9 @@ describe("demonstration data", () => {
   it("has valid nominations and non-negative balances", () => { for (const m of d.members) { expect(validateNominationShares(m.nominees.map((n) => ({ share: n.share, active: true })), 4)).toBeNull(); for (const a of m.accounts) expect(balance(a)).toBeGreaterThanOrEqual(0); } });
   it("reconciles monthly demands", () => { for (const raw of d.demands) { const x = { adjustments: 0, ...raw } as unknown as Demand; expect(x.recovered + demandPending(x) + x.adjustments).toBe(demandTotal(x)); } });
   it("is labelled fictional", () => expect(d.members.every((m) => m.name.includes("Demo"))).toBe(true));
+});
+describe("illustrations", () => {
+  it("has a file for every manifest entry", () => { for (const src of [HERO.src, ...Object.values(ART)]) expect(existsSync(`public${src}`), src).toBe(true); expect(Object.keys(ART)).toHaveLength(20); });
 });
 describe("Telugu coverage", () => {
   it("translates every literal passed to t()", () => {

@@ -4,15 +4,27 @@ import { readFileSync } from "node:fs";
 const png = readFileSync("public/brand/emblem.png");
 const file = (name: string, mimeType: string, buffer: Buffer) => ({ name, mimeType, buffer });
 
+/** Demo accounts only: the password is Password@<employee code or username>. */
+const CODE: Record<string, string> = { "DEMO-0001": "EMP-D5200", "DEMO-0002": "EMP-D5201", "DEMO-0003": "EMP-D5202", "DEMO-0004": "EMP-D5203", "DEMO-0005": "004512", "DEMO-0006": "EMP-D5205" };
+async function submitLogin(page: Page, identifier: string, password: string, path = "/member/login") {
+  await page.goto(path);
+  await page.locator('input[name="identifier"]').fill(identifier);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+}
 async function signIn(page: Page, who: string) {
-  const admin = !who.startsWith("DEMO");
-  await page.goto(admin ? "/admin/login" : "/member/login");
-  await page.locator('input[name="identifier"]').fill(who);
-  await page.getByRole("button", { name: "Send one-time code" }).click();
-  await page.locator('input[name="code"]').fill((await page.getByTestId("demo-code").innerText()).trim());
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+  const admin = !who.startsWith("DEMO"), id = admin ? who : CODE[who];
+  await submitLogin(page, id, `Password@${id}`, admin ? "/admin/login" : "/member/login");
   await page.waitForURL(/dashboard/);
 }
+async function choosePassword(page: Page, current: string, next: string) {
+  await page.getByLabel("Current password", { exact: true }).fill(current);
+  await page.getByLabel("New password", { exact: true }).fill(next);
+  await page.getByLabel("Repeat new password", { exact: true }).fill(next);
+  await page.getByRole("button", { name: "Change Password", exact: true }).click();
+}
+const alert = (page: Page) => page.locator("main").getByRole("alert").first();
+const fresh = async (browser: Browser) => (await browser.newContext()).newPage();
 async function as(browser: Browser, who: string) {
   const page = await (await browser.newContext()).newPage();
   await signIn(page, who);
@@ -52,7 +64,7 @@ test("public: one Board section with Director and Secretary first, and old URLs 
   await page.getByRole("button", { name: "తెలుగు" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "te");
   await page.getByRole("button", { name: "English" }).click();
-  for (const [from, to] of [["/leadership", /\/board$/], ["/directors", /\/board$/], ["/committee", /\/board$/], ["/login", /\/member\/login$/], ["/staff-login", /\/admin\/login$/]] as const) {
+  for (const [from, to] of [["/leadership", /\/board$/], ["/directors", /\/board$/], ["/committee", /\/board$/], ["/login", /\/member\/login$/], ["/activate", /\/member\/forgot-password#activation$/], ["/staff-login", /\/admin\/login$/]] as const) {
     await page.goto(from); await expect(page).toHaveURL(to);
   }
   await page.goto("/notices");
@@ -351,16 +363,174 @@ test("statements download and the ID card verifies with minimum disclosure", asy
   await expect(page.locator("main .card")).not.toContainText(/Mobile|Address|₹/);
 });
 
-test("first-time activation links a member once", async ({ page }) => {
-  await page.goto("/activate");
-  await page.getByLabel("Society number").fill("DEMO-0003");
-  await page.getByLabel("Date of birth").fill("1995-09-03");
-  await page.getByLabel("Last four digits of registered mobile").fill("0003");
-  await page.getByRole("button", { name: "Send one-time code" }).click();
-  await page.locator('input[name="code"]').fill((await page.getByTestId("demo-code").innerText()).trim());
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+test("login screen: validation, show and hide, Enter key, password-manager hints, Telugu", async ({ page }) => {
+  await page.goto("/member/login");
+  const code = page.getByLabel("Employee Code", { exact: true }), password = page.getByLabel("Password", { exact: true });
+  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/one-time|OTP|mobile number/i);
+  await expect(code).toHaveAttribute("autocomplete", "username");
+  await expect(password).toHaveAttribute("autocomplete", "current-password");
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByText("Enter your employee code.")).toBeVisible();
+  await expect(code).toBeFocused();
+  await password.fill("secret");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await code.fill("emp-d5200"); // codes are not case sensitive
+  await password.fill("Password@EMP-D5200");
+  await password.press("Enter");
+  await page.waitForURL(/member\/dashboard/);
+  await page.context().clearCookies();
+  await page.goto("/member/login");
+  await page.getByRole("button", { name: "తెలుగు" }).click();
+  await expect(page.getByRole("heading", { name: "తిరిగి స్వాగతం" })).toBeVisible();
+  await expect(page.getByLabel("ఉద్యోగి కోడ్", { exact: true })).toBeVisible();
+  await page.locator('input[name="identifier"]').fill("EMP-D5200");
+  await page.locator('input[name="password"]').fill("wrong");
+  await page.locator('main button[type="submit"]').click();
+  await expect(alert(page)).toContainText("సరైనది కాదు");
+});
+
+test("wrong details look the same for real and unknown codes; leading zeroes matter", async ({ page }) => {
+  for (const [code, password] of [["EMP-D5203", "Password@wrong"], ["NO-SUCH-1", "Password@NO-SUCH-1"], ["4512", "Password@4512"], ["DEMO-0001", "Password@DEMO-0001"], ["9000000001", "Password@EMP-D5200"]]) {
+    await submitLogin(page, code, password);
+    await expect(alert(page), code).toHaveText("The employee code or password is not correct.");
+  }
+  await signIn(page, "DEMO-0005");
+  await expect(page.locator("main")).toContainText("004512");
+});
+
+test("repeated failures lock the employee code", async ({ page }) => {
+  for (let i = 0; i < 5; i++) { await submitLogin(page, "LOCK-ME", "no"); await expect(alert(page)).toContainText("not correct"); }
+  await submitLogin(page, "LOCK-ME", "no");
+  await expect(alert(page)).toContainText("Too many attempts");
+});
+
+test("first sign-in: nothing is reachable until the temporary password is replaced", async ({ page, browser }) => {
+  await submitLogin(page, "EMP-D5202", "Password@EMP-D5202");
+  await page.waitForURL(/set-password/);
+  for (const p of ["/member/dashboard", "/member/profile", "/member/accounts"]) { await page.goto(p); await expect(page, p).toHaveURL(/set-password/); }
+  for (const p of ["/api/statements/share", "/api/id-card"]) expect((await page.context().request.get(p)).status(), p).not.toBe(200);
+  await choosePassword(page, "Password@EMP-D5202", "Password@EMP-D5202x");
+  await expect(alert(page)).toContainText("employee code");
+  await choosePassword(page, "wrong-current", "Charminar2026x");
+  await expect(alert(page)).toContainText("current password is not correct");
+  await choosePassword(page, "Password@EMP-D5202", "Charminar2026x");
   await page.waitForURL(/member\/dashboard/);
   await expect(page.locator("main")).toContainText("DEMO-0003");
+  const later = await fresh(browser);
+  await submitLogin(later, "EMP-D5202", "Password@EMP-D5202");
+  await expect(alert(later)).toContainText("not correct");
+  await submitLogin(later, "EMP-D5202", "Charminar2026x");
+  await later.waitForURL(/member\/dashboard/);
+});
+
+test("password change ends the member's other sessions; logout ends this one", async ({ browser }) => {
+  const one = await as(browser, "DEMO-0002"), two = await as(browser, "DEMO-0002");
+  await one.goto("/member/settings");
+  await choosePassword(one, "Password@EMP-D5201", "Golconda2026x");
+  await said(one, "has been changed");
+  await two.goto("/member/dashboard");
+  await expect(two).toHaveURL(/member\/login/);
+  await one.goto("/member/dashboard");
+  await expect(one).toHaveURL(/member\/dashboard/);
+  await one.getByRole("button", { name: "Sign out" }).first().click();
+  await one.waitForURL(/member\/login/);
+  await one.goto("/member/dashboard");
+  await expect(one).toHaveURL(/member\/login/);
+});
+
+test("a suspended account cannot sign in", async ({ page }) => {
+  await submitLogin(page, "EMP-D5205", "Password@EMP-D5205");
+  await expect(alert(page)).toContainText("cannot be used");
+  await page.goto("/member/dashboard");
+  await expect(page).toHaveURL(/member\/login/);
+});
+
+test("officer provisions, suspends and resets an account", async ({ browser }) => {
+  const staff = await as(browser, "staff");
+  await staff.goto("/admin/members");
+  await staff.getByText("Add member", { exact: true }).first().click();
+  const form = staff.locator("#add form");
+  for (const [label, value] of [["Society number", "DEMO-0901"], ["Full name", "Demo Provisioned"], ["Mobile (10 digits)", "9000000901"], ["Date of birth", "1993-03-03"], ["Employee Code", "007001"]]) await form.getByLabel(label).fill(value);
+  await form.getByRole("button", { name: "Add member" }).click();
+  await staff.waitForURL(/members\/[0-9a-f-]{36}/);
+  const manager = await as(browser, "manager");
+  await manager.goto(staff.url());
+  await manager.getByRole("button", { name: "Approve member" }).click();
+  await status(manager, "Active · Serving");
+
+  await staff.goto("/admin/accounts?q=007001");
+  await staff.getByLabel("Select 007001").check();
+  await staff.getByRole("button", { name: "Create access for selected" }).click();
+  await expect(alert(staff)).toContainText("verified");
+  await staff.getByLabel("Select 007001").check();
+  await staff.getByLabel(/I have verified/).check();
+  await staff.getByRole("button", { name: "Create access for selected" }).click();
+  const temp = (await staff.getByTestId("temp-007001").innerText()).trim();
+  expect(temp).toHaveLength(14);
+  await expect(staff.getByRole("row", { name: /Demo Provisioned/ })).toContainText("Awaiting first sign-in");
+  await expect(staff.getByRole("row", { name: /Demo Provisioned/ }).getByRole("checkbox")).toHaveCount(0); // no second account
+
+  const member = await fresh(browser);
+  await submitLogin(member, "007001", temp);
+  await member.waitForURL(/set-password/);
+  await choosePassword(member, temp, "Hussain2026Sagar");
+  await member.waitForURL(/member\/dashboard/);
+
+  const row = staff.getByRole("row", { name: /Demo Provisioned/ });
+  await staff.reload();
+  await row.getByText("Suspend", { exact: true }).click();
+  await row.getByLabel("Reason").fill("Under verification");
+  await row.getByRole("button", { name: "Confirm" }).click();
+  await expect(row).toContainText("Suspended");
+  await member.goto("/member/dashboard");
+  await expect(member).toHaveURL(/member\/login/);
+  await row.getByText("Reactivate", { exact: true }).click();
+  await row.getByLabel("Reason").fill("Verification done");
+  await row.getByRole("button", { name: "Confirm" }).click();
+  await expect(row).toContainText("Active");
+
+  await row.getByRole("link", { name: "Reset password" }).click();
+  await expect(staff.locator('#reset input[name="code"]')).toHaveValue("007001");
+  await staff.getByLabel("How identity was verified").fill("Identity card checked at counter");
+  await staff.getByRole("button", { name: "Reset password" }).click();
+  const reset = (await staff.getByTestId("temp-007001").last().innerText()).trim();
+  const again = await fresh(browser);
+  await submitLogin(again, "007001", "Hussain2026Sagar");
+  await expect(alert(again)).toContainText("not correct");
+  await submitLogin(again, "007001", reset);
+  await again.waitForURL(/set-password/);
+  await expect(staff.locator("main")).toContainText("Account password reset");
+});
+
+test("accounts page is closed to roles without permission", async ({ browser }) => {
+  for (const who of ["content", "accounts", "committee", "admin"]) {
+    const page = await as(browser, who);
+    await page.goto("/admin/accounts");
+    await expect(page.getByRole("heading", { name: /not found/i }), who).toBeVisible();
+  }
+});
+
+test("illustrations load undistorted at every width, without sideways scrolling", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signIn(page, "DEMO-0001");
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const p of ["/", "/member/login", "/member/forgot-password", "/about", "/loan-schemes", "/board", "/member/dashboard", "/member/nominees", "/member/sureties"]) {
+      await page.goto(p);
+      for (const img of await page.locator('img[src*="hydcoop"]').all()) await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('img[src*="hydcoop"]')].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.getAttribute("src"))), { message: `${p} at ${width}`, timeout: 15_000 }).toEqual([]);
+      const report = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        distorted: [...document.querySelectorAll<HTMLImageElement>('img[src*="hydcoop"]')].filter((i) => Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight) > 0.03).map((i) => i.src),
+      }));
+      expect(report.overflow, `${p} at ${width}`).toBeLessThanOrEqual(1);
+      expect(report.distorted, `${p} at ${width}`).toEqual([]);
+    }
+  }
 });
 
 test("phone: no sideways scrolling and the menu reaches every member section", async ({ page }) => {
@@ -375,15 +545,19 @@ test("phone: no sideways scrolling and the menu reaches every member section", a
   await expect(page).toHaveURL(/sureties/);
 });
 
-test("production mode without Supabase shows no demo data and refuses sign-in", async ({ page }) => {
+test("production mode without Supabase shows no demo data or accounts and refuses sign-in", async ({ page }) => {
   await page.goto("http://localhost:3201/");
   await expect(page.getByText(/fictional|Name to be supplied/)).toHaveCount(0);
   await page.goto("http://localhost:3201/board");
   await expect(page.getByText("Approved profiles will appear here.")).toBeVisible();
-  await page.goto("http://localhost:3201/member/login");
-  await page.locator('input[name="identifier"]').fill("9000000001");
-  await page.getByRole("button", { name: "Send one-time code" }).click();
-  await expect(page.getByRole("alert").first()).toContainText("not configured");
+  for (const [path, id] of [["/member/login", "EMP-D5200"], ["/admin/login", "manager"]]) {
+    await page.goto(`http://localhost:3201${path}`);
+    await expect(page.locator("main")).not.toContainText(/demo|Password@/i);
+    await page.locator('input[name="identifier"]').fill(id);
+    await page.locator('input[name="password"]').fill(`Password@${id}`);
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+    await expect(page.getByRole("alert").first()).toContainText("not configured");
+  }
   await page.goto("http://localhost:3201/member/dashboard");
   await expect(page).toHaveURL(/member\/login/);
 });

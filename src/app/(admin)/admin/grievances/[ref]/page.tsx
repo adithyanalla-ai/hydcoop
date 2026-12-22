@@ -31,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
   return <div className="space-y-4"><PageHead title={g.subject} intro={g.ref}><Badge value={g.status} /></PageHead>
     {m && <section className="card flex flex-col gap-4 sm:flex-row"><Avatar name={m.name} src={fileUrl(m.photoId)} className="h-32 w-24 text-2xl" />
       <div className="flex-1"><h2 className="mb-2 font-bold"><Link className="link" href={`/admin/members/${m.id}`}>{m.name}</Link></h2>
-        <Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee ID", show(m.employeeId)], ["General number", show(m.generalNo)], ["Rank", show(m.rank)], ["Mobile", show(m.mobile)], ["Address", show(m.address)]]} /></div></section>}
+        <Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee Code", show(m.employeeId)], ["General number", show(m.generalNo)], ["Rank", show(m.rank)], ["Mobile", show(m.mobile)], ["Address", show(m.address)]]} /></div></section>}
     <GrievanceView g={g} />
     {open && <ActionForm action={actOnGrievance} className="card space-y-3"><input type="hidden" name="ref" value={g.ref} /><h2 className="font-bold">Take action</h2>
       {g.assignee && <p className="text-sm text-muted">Assigned to {g.assignee}</p>}

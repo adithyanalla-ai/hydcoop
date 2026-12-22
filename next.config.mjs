@@ -16,7 +16,7 @@ export default {
   async redirects() {
     const r = (source, destination) => ({ source, destination, permanent: false });
     return [
-      r("/login", "/member/login"), r("/staff-login", "/admin/login"), r("/member", "/member/dashboard"),
+      r("/login", "/member/login"), r("/activate", "/member/forgot-password#activation"), r("/staff-login", "/admin/login"), r("/member", "/member/dashboard"),
       r("/leadership", "/board"), r("/leadership/:id", "/board"), r("/directors", "/board"), r("/committee", "/board"),
       r("/member/services", "/member/grievances"), r("/member/services/:path*", "/member/grievances"), r("/member/help", "/member/grievances"),
       r("/member/savings", "/member/accounts"), r("/member/savings/:type", "/member/accounts/:type"), r("/member/surety", "/member/sureties"),

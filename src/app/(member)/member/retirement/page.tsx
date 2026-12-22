@@ -11,7 +11,7 @@ export default async function Page() {
   const m = data.member!;
   const sureties = await mySureties();
   const { t } = await getT();
-  return <div className="space-y-4"><PageHead title={t("Retirement and settlement")}><CorrectionLink category="Retirement or Settlement Request" label="Request settlement" /></PageHead>
+  return <div className="space-y-4"><PageHead art="retirement" title={t("Retirement and settlement")}><CorrectionLink category="Retirement or Settlement Request" label="Request settlement" /></PageHead>
     <div className="card"><Facts items={[[t("Retirement date"), show(m.retirement && fmtDate(m.retirement))], [t("Remaining service"), m.service === "Retired" ? t("Retired") : show(m.retirement && duration(new Date().toISOString(), new Date(m.retirement)))], [t("Membership status"), m.status], ["Outstanding loans", formatINR(sum(data.loans.map((l) => l.outstanding)))], ["Active surety commitments", sureties.filter((s) => s.status === "Active").length]]} /></div>
     <Table head={["Account", "Current balance"]} rows={m.accounts.map((a) => [ACCOUNT_LABEL[a.key], formatINR(acct(m, a.key)!)])} />
     <p className="rounded-xl border border-dashed border-bronze bg-ivory p-4"><strong>No settlement estimate is shown.</strong> An estimator will appear only when the Society approves its calculation rules. Adding these balances is not a settlement figure.</p>
