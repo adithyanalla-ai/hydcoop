@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/noto-sans-telugu";
+
+@theme {
+  --color-society: #086B3B; --color-bronze: #A96917; --color-bronze-ink: #8A540F; --color-gold: #D4A64A;
+  --color-ivory: #FFF9EC; --color-deep: #18362B; --color-sage: #EEF3EE; --color-line: #E3E8E1; --color-muted: #52655C;
+  --font-sans: "Manrope Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+}
+html { scroll-behavior: smooth; }
+body { background: #fff; color: var(--color-deep); font-family: var(--font-sans); font-size: 16px; line-height: 1.6; overflow-wrap: break-word; }
+h1,h2,h3,h4 { font-family: var(--font-display); line-height: 1.2; letter-spacing: -0.01em; }
+html[lang="te"] h1, html[lang="te"] h2, html[lang="te"] h3 { line-height: 1.4; letter-spacing: 0; }
+.money { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--color-bronze); outline-offset: 2px; }
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .card { @apply min-w-0 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(24,54,43,.05)]; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-society px-5 py-2.5 text-center font-semibold text-white transition hover:bg-deep active:scale-[.98] disabled:opacity-50; }
+  .btn-2 { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 py-2.5 text-center font-semibold text-deep transition hover:border-society hover:bg-sage active:scale-[.98]; }
+  .input { @apply min-h-12 w-full rounded-xl border border-[#c5cfc6] bg-white px-3.5 py-2.5 text-base text-deep; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-deep; }
+  .eyebrow { @apply text-sm font-bold uppercase tracking-wider text-bronze-ink; }
+  .link { @apply inline-flex min-h-11 items-center gap-1 font-semibold text-society underline-offset-4 hover:underline; }
+}
+.skeleton { background: linear-gradient(90deg,#eef3ee 25%,#f7faf7 50%,#eef3ee 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: 1rem; }
+@keyframes sk { to { background-position: -200% 0; } }
+.grow-bar { animation: grow .9s cubic-bezier(.2,.7,.2,1); transform-origin: left; }
+@keyframes grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* opacity only: a transform here would break position:fixed descendants */
+.page-in { animation: pagein .25s ease-out; }
+@keyframes pagein { from { opacity: 0; } }
+@media (min-width: 1024px) {
+  .portal:has(#collapse:checked) .sidebar { width: 4.75rem; }
+  .portal:has(#collapse:checked) .sidebar .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

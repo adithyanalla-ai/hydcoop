@@ -1,0 +1,23 @@
+import { notFound } from "next/navigation";
+import { requireMember } from "@/lib/session";
+import { getT } from "@/lib/i18n";
+import { ACCOUNT_LABEL } from "@/data/queries";
+import { accountRows } from "@/lib/statement";
+import { Facts, Field, PageHead, Table } from "@/components/ui";
+import { formatINR } from "@/lib/money";
+import { fmtDate } from "@/lib/rules";
+export default async function Page({ params, searchParams }: { params: Promise<{ type: string }>; searchParams: Promise<{ month?: string; from?: string; to?: string; q?: string }> }) {
+  const { member } = await requireMember();
+  const { t } = await getT();
+  const type = (await params).type;
+  const sp = await searchParams;
+  const from = sp.month ? `${sp.month}-01` : sp.from ?? "", to = sp.month ? `${sp.month}-31` : sp.to ?? "";
+  const r = accountRows(member, type, from, to, sp.q);
+  if (!r) notFound();
+  const qs = new URLSearchParams({ from, to, q: sp.q ?? "" }).toString();
+  return <div className="space-y-4"><PageHead title={t(ACCOUNT_LABEL[type as keyof typeof ACCOUNT_LABEL])} intro={type === "mbf" ? t("Welfare contribution, not a withdrawable saving") : undefined} />
+    <div className="card"><Facts items={[["Opening balance", formatINR(r.account.opening)], ["Contributions", formatINR(r.contributions)], ["Withdrawals", formatINR(r.withdrawals)], ["Adjustments", formatINR(r.adjustments)], ["Current balance", <strong key="b" className="text-xl text-society">{formatINR(r.current)}</strong>], ["Last updated", fmtDate(r.account.updated)]]} /></div>
+    <form method="get" className="card grid items-end gap-3 sm:grid-cols-5"><Field label="Month" name="month" type="month" defaultValue={sp.month} /><Field label="From" name="from" type="date" defaultValue={sp.from} /><Field label="To" name="to" type="date" defaultValue={sp.to} /><Field label="Search" name="q" defaultValue={sp.q} /><button className="btn">Filter</button></form>
+    <div className="flex flex-wrap gap-2">{["pdf", "xlsx", "csv"].map((f) => <a key={f} className="btn-2" href={`/api/statements/${type}?${qs}&format=${f}`}>Download {f.toUpperCase()}</a>)}</div>
+    <Table head={["Date", "Particulars", "Type", "Amount", "Balance"]} empty="No transactions match these filters." rows={[...r.rows].reverse().map((x) => [fmtDate(x.date), x.label, x.kind, formatINR(x.amount), formatINR(x.balance)])} /></div>;
+}

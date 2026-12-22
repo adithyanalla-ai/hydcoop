@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { ArrowRight, Inbox } from "lucide-react";
+import { initials } from "@/lib/rules";
+
+export function PageHead({ title, intro, eyebrow, children }: { title: string; intro?: string; eyebrow?: string; children?: React.ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
+        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+        {intro && <p className="mt-2 max-w-3xl text-muted">{intro}</p>}
+      </div>
+      {children}
+    </header>
+  );
+}
+export function SectionHead({ title, href, link, eyebrow }: { title: string; href?: string; link?: string; eyebrow?: string }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="text-xl font-bold sm:text-2xl">{title}</h2></div>
+      {href && <Link className="link" href={href}>{link}<ArrowRight size={18} aria-hidden /></Link>}
+    </div>
+  );
+}
+const TONES: Record<string, string> = {
+  Approved: "bg-[#e3f3e9] text-society", Resolved: "bg-[#e3f3e9] text-society", Active: "bg-[#e3f3e9] text-society", Verified: "bg-[#e3f3e9] text-society",
+  Published: "bg-[#e3f3e9] text-society", Disbursed: "bg-[#e3f3e9] text-society", Accepted: "bg-[#e3f3e9] text-society",
+  Rejected: "bg-[#fdeceb] text-[#9b1c14]", Inactive: "bg-sage text-muted", Closed: "bg-sage text-muted", Released: "bg-sage text-muted", Archived: "bg-sage text-muted",
+};
+export function Badge({ value, label }: { value: string; label?: string }) {
+  return <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-ivory text-bronze-ink"}`}>{label ?? value}</span>;
+}
+export function Avatar({ name, src, className = "size-14 text-lg" }: { name: string; src?: string; className?: string }) {
+  return src
+    // eslint-disable-next-line @next/next/no-img-element -- private files must not pass through the public image optimiser
+    ? <img src={src} alt={name} className={`${className} shrink-0 rounded-2xl object-cover`} />
+    : <span aria-hidden className={`${className} grid shrink-0 place-items-center rounded-2xl border border-gold/50 bg-ivory font-bold text-bronze-ink`}>{initials(name)}</span>;
+}
+export function Empty({ text }: { text: string }) {
+  return <div className="card flex flex-col items-center gap-2 py-10 text-center text-muted"><Inbox aria-hidden className="text-bronze" />{text}</div>;
+}
+export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [string, React.ReactNode][]; cols?: string }) {
+  return (
+    <dl className={`grid grid-cols-2 gap-x-5 gap-y-4 ${cols}`}>
+      {items.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-muted">{k}</dt><dd className="money font-semibold">{v}</dd></div>)}
+    </dl>
+  );
+}
+/** Tables collapse into labelled cards on small screens, so no page scrolls sideways. */
+export function Table({ head, rows, empty = "Nothing to show yet." }: { head: string[]; rows: React.ReactNode[][]; empty?: string }) {
+  if (!rows.length) return <Empty text={empty} />;
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line bg-white">
+      <table className="w-full text-left text-[15px]">
+        <thead className="bg-sage max-lg:sr-only"><tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-line max-lg:block max-lg:p-3">
+              {r.map((c, j) => (
+                <td key={j} className="money px-4 py-3 align-top max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:px-1 max-lg:py-1.5">
+                  <span className="text-sm text-muted lg:hidden">{head[j]}</span><span className="min-w-0 max-lg:text-right">{c}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+export function Timeline({ items }: { items: { title: string; meta: string; note?: string }[] }) {
+  return (
+    <ol className="space-y-0">
+      {items.map((s, i) => (
+        <li key={i} className="relative border-l-2 border-line pb-4 pl-5 last:border-transparent last:pb-0">
+          <span className={`absolute -left-[7px] top-1.5 size-3 rounded-full ${i === items.length - 1 ? "bg-society ring-4 ring-[#e3f3e9]" : "bg-gold"}`} aria-hidden />
+          <p className="font-semibold">{s.title}</p><p className="text-sm text-muted">{s.meta}</p>{s.note && <p className="text-sm">{s.note}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+export function Progress({ value, label }: { value: number; label: string }) {
+  return (
+    <div role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-3 overflow-hidden rounded-full bg-sage">
+      <div className="grow-bar h-full rounded-full bg-society" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+export function Field({ label, name, hint, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string }) {
+  return (
+    <div><label className="label" htmlFor={name}>{label}</label><input id={name} name={name} className="input" {...rest} />{hint && <p className="mt-1 text-sm text-muted">{hint}</p>}</div>
+  );
+}
+export function Select({ label, name, options, defaultValue }: { label: string; name: string; options: (string | [string, string])[]; defaultValue?: string }) {
+  return (
+    <div><label className="label" htmlFor={name}>{label}</label>
+      <select id={name} name={name} className="input" defaultValue={defaultValue}>
+        {options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option>; })}
+      </select></div>
+  );
+}
+export function Area({ label, name, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; name: string }) {
+  return <div><label className="label" htmlFor={name}>{label}</label><textarea id={name} name={name} className="input min-h-28" {...rest} /></div>;
+}

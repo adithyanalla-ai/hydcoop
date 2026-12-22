@@ -1,0 +1,14 @@
+import Link from "next/link";
+import { requireMember } from "@/lib/session";
+import { getT } from "@/lib/i18n";
+import { PageHead } from "@/components/ui";
+import { LangSwitch } from "@/components/Header";
+import { logout } from "@/app/actions/auth";
+export default async function Page() {
+  await requireMember();
+  const { t } = await getT();
+  return <div className="max-w-xl space-y-3"><PageHead title={t("Settings")} />
+    <div className="card flex items-center justify-between gap-3"><div><h2 className="font-bold">Language / భాష</h2><p className="text-muted">Your choice is remembered on this device.</p></div><LangSwitch /></div>
+    <div className="card"><h2 className="font-bold">Security</h2><p className="text-muted">You are signed out after 20 minutes. Sign out yourself on shared devices.</p><form action={logout}><button className="btn-2 mt-2">{t("Sign out")}</button></form></div>
+    <div className="card"><h2 className="font-bold">External messages</h2><p className="text-muted">SMS, email and WhatsApp alerts are not enabled. They will need your consent first.</p><Link className="link" href="/privacy">{t("Privacy and policies")}</Link></div></div>;
+}
