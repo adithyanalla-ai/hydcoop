@@ -50,3 +50,10 @@ details[open]::details-content { opacity: 1; }
   .portal:has(#collapse:checked) .sidebar { width: 4.75rem; }
   .portal:has(#collapse:checked) .sidebar .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* Announcement ticker: two copies of the list, moved by one copy's width. */
+@media (prefers-reduced-motion: no-preference) {
+  .ticker-track { animation: ticker linear infinite; }
+  .ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused !important; }
+}
+@keyframes ticker { to { transform: translateX(-50%); } }

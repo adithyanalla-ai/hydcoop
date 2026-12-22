@@ -1,6 +1,6 @@
 # Production setup, limits and remaining work
 
-Start with `SETUP.md`. See also `BACKUP-AND-RECOVERY.md`, `SECURITY.md` and `DEPENDENCIES.md`.
+Start with `STAGING.md` and `SETUP.md`. See also `BACKUP-AND-RECOVERY.md`, `SECURITY.md` and `DEPENDENCIES.md`.
 
 ## Verification status
 The application code calls Supabase (Auth, database functions, private storage with 60-second signed links).
@@ -9,7 +9,7 @@ PostgreSQL 16 with a small stand-in for Supabase's `auth` and `storage` schemas.
 
 ## Supabase setup
 1. Create a new project.
-2. In the SQL editor or CLI, run `supabase/migrations/0001` to `0012` in order, then `supabase/seed/reference.sql`.
+2. In the SQL editor or CLI, run `supabase/migrations/0001` to `0013` in order, then `supabase/seed/reference.sql`.
    Never run `supabase/tests/*` there.
 3. Run migrations as the `postgres` role: the permission-checked functions assume their owner bypasses row level security.
 4. Check in the dashboard that every bucket is private and that only the `public` schema is exposed by the API.
@@ -54,7 +54,7 @@ publication cannot be approved by the person who prepared it.
    `insert into role_permissions(role, permission) values ('staff','accounts.manage'), ('manager','accounts.manage') on conflict do nothing;`
 4. Members who had activated with a phone code have **no working sign-in** after this. For each, delete the row in
    `member_account_links`, the `member` row in `user_roles` and the old user in Supabase Auth, then create access again.
-5. Run `0012_operations.sql`, then `supabase/verify.sql`.
+5. Run `0012_operations.sql` and `0013_membership_registers.sql`, then `supabase/verify.sql`.
 6. Set `SUPABASE_SERVICE_ROLE_KEY` on the web host and deploy.
 
 ## Storage

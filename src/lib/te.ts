@@ -303,4 +303,8 @@ export const te: Record<string, string> = {
   "Blank forms and documents.": "ఖాళీ ఫారాలు మరియు పత్రాలు.",
   "Email or username": "ఈమెయిల్ లేదా యూజర్‌నేమ్",
   "Enter your email or username.": "మీ ఈమెయిల్ లేదా యూజర్‌నేమ్ నమోదు చేయండి.",
+  "Pause": "ఆపండి",
+  "Play": "కొనసాగించండి",
+  "Apply for Membership": "సభ్యత్వానికి దరఖాస్తు",
+  "Transaction History": "లావాదేవీల చరిత్ర",
 };

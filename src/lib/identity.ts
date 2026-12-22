@@ -25,12 +25,12 @@ const throwaway = () => createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persi
 export async function privileged<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   if (!isDemo) {
     const { data, error } = await service().rpc(fn, args);
-    if (error) throw new Error("Account service unavailable");
+    if (error) throw Object.assign(new Error(error.code === "P0001" ? error.message : "Account service unavailable"), { code: error.code });
     return data as T;
   }
   const keys = Object.keys(args);
   const sql = `select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`;
-  return (await (await demoDb()).query<{ r: T }>(sql, keys.map((k) => args[k]))).rows[0].r;
+  return (await (await demoDb()).query<{ r: T }>(sql, keys.map((k) => (args[k] !== null && typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k])))).rows[0].r;
 }
 
 export async function createIdentity(password: string): Promise<string> {

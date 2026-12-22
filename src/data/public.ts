@@ -21,3 +21,9 @@ export const publishedById = async (id: string, type: Content["type"], members =
 export const pageBlock = async (slot: string) => (await published("page")).find((c) => c.category === slot);
 export const board = async () => (await publicBundle()).board;
 export const loc = (c: Content, lang: string) => ({ title: (lang === "te" && c.titleTe) || c.title, body: (lang === "te" && c.bodyTe) || c.body });
+
+export interface Committee { id: string; name: string; startsOn: string; endsOn: string | null; photoId: string | null; state: string; author: string | null; members: { name: string; designation: string }[] }
+export interface Extras { applicationsOpen: boolean; committees: Committee[]; photos: { contentId: string; fileId: string; alt: string }[] }
+const NO_EXTRAS: Extras = { applicationsOpen: false, committees: [], photos: [] };
+/** Committees, event photographs and whether applications are open. Empty until migration 0013 is applied. */
+export const publicExtras = cache(async (): Promise<Extras> => (hasBackend ? rpc<Extras>("public_extras").catch(() => NO_EXTRAS) : NO_EXTRAS));

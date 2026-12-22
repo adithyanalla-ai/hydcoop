@@ -8,11 +8,11 @@ select relname from pg_class where relnamespace = 'public'::regnamespace and rel
 select r as role, c.relname, v as privilege from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['insert','update','delete','truncate']) v
 where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v') and has_table_privilege(r, c.oid, v);
 
--- 3. Functions anonymous visitors can call. EXPECT exactly: file_meta, public_bundle, verify_card.
+-- 3. Functions anonymous visitors can call. EXPECT exactly: file_meta, public_bundle, public_extras, verify_card.
 select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1;
 
 -- 4. Server-only sign-in functions reachable from a browser session.
-select proname from pg_proc where pronamespace = 'public'::regnamespace and proname in ('login_begin','login_succeeded','login_identifier','password_replaced','login_release')
+select proname from pg_proc where pronamespace = 'public'::regnamespace and proname in ('login_begin','login_succeeded','login_identifier','password_replaced','login_release','application_submit_online')
   and (has_function_privilege('anon', oid, 'execute') or has_function_privilege('authenticated', oid, 'execute'));
 
 -- 5. Buckets. EXPECT every row to show public = false.
@@ -27,3 +27,11 @@ select (select count(*) from roles) roles, (select count(*) from account_types) 
 
 -- 8. Demonstration identities in a live project. EXPECT zero rows.
 select society_no, full_name from members where society_no like 'DEMO-%';
+
+-- 9. Migration 0013 applied and direct member creation closed. EXPECT true, false, false.
+select to_regclass('public.membership_applications') is not null as applied,
+  has_function_privilege('authenticated','public.admin_add_member(jsonb)','execute') as direct_add,
+  has_function_privilege('authenticated','public.admin_approve_member(uuid)','execute') as direct_approve;
+
+-- 10. The first-administrator script can write its two tables. EXPECT true, true.
+select has_table_privilege('service_role','public.user_profiles','insert') as profiles, has_table_privilege('service_role','public.user_roles','insert') as roles;

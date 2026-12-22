@@ -6,9 +6,9 @@
 | Lint | `npm run lint` | Passed, no warnings |
 | Unit tests | `npm test` | 23 passed |
 | Production build | `npm run build` | Passed |
-| End-to-end, Chromium, demo mode | `npm run test:e2e` | 31 passed |
-| Database security, PostgreSQL 16 | `npm run test:rls` | 131 passed, 0 failed |
-| Link and page crawl, 9 roles at 360 px | `npm run test:crawl` | 847 requests, 0 problems (run before the last small fixes) |
+| End-to-end, Chromium, demo mode | `npm run test:e2e` | 35 passed |
+| Database security, PostgreSQL 16 | `npm run test:rls` | 135 passed, 0 failed |
+| Link and page crawl, 9 roles at 360 px | `npm run test:crawl` | 869 requests; 1 problem, the intermittent hydration error below (on `/member/statements`) |
 | Database types | `npm run types -- --check` | Up to date |
 | Dependency audit | `npm audit` | 0 known vulnerabilities |
 

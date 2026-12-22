@@ -14,17 +14,6 @@ import type { FormState } from "@/components/client";
 export async function actOnGrievance(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => { await rpc("grievance_act", { p_ref: s(f, "ref", 30), p_action: s(f, "action", 10), p_remark: s(f, "remark", 500), p_internal: s(f, "internal", 1000), p_cbs: s(f, "cbs", 80) }); });
 }
-export async function addMember(_: FormState, f: FormData): Promise<FormState> {
-  return run(async () => {
-    const p = Object.fromEntries(["societyNo", "name", "mobile", "dob", "gender", "employeeId", "generalNo", "rank", "unit", "joined"].map((k) => [k, s(f, k, 80)]));
-    p.societyNo = p.societyNo.toUpperCase();
-    const id = await rpc<string>("admin_add_member", { p });
-    redirect(`/admin/members/${id}`);
-  });
-}
-export async function approveMember(_: FormState, f: FormData): Promise<FormState> {
-  return run(async () => { await rpc("admin_approve_member", { p_member: s(f, "member", 40) }); return "Membership record approved."; });
-}
 const EDITABLE = ["name", "relative_name", "gender", "dob", "mobile", "email", "address", "admission_date", "status", "rank", "unit", "posting", "employee_id", "general_no", "joined_service", "retirement_date", "service_status"];
 export async function updateMember(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => {
@@ -117,9 +106,6 @@ export async function addTask(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => { await rpc("add_task", { p_title: s(f, "title", 150), p_due: s(f, "due", 10) || null }); return "Task added."; });
 }
 export async function toggleTask(f: FormData) { await rpc("toggle_task", { p_id: s(f, "id", 40) }); redirect("/admin/dashboard"); }
-export async function addCorrespondence(_: FormState, f: FormData): Promise<FormState> {
-  return run(async () => `Registered ${await rpc<string>("add_correspondence", { p_direction: s(f, "direction", 10), p_party: s(f, "party", 100), p_subject: s(f, "subject", 200) })}.`);
-}
 export async function saveCategory(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => { await rpc("category_save", { p_name: s(f, "name", 100), p_active: f.get("active") === "on", p_sla: Number(f.get("sla")) || 15, p_order: Number(f.get("order")) || 100 }); });
 }

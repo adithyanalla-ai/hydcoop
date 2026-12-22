@@ -10,7 +10,7 @@ export const NAV: { label: string; href?: string; items?: [string, string][] }[]
   { label: "Home", href: "/" },
   { label: "About Us", items: [["About the Society", "/about"], ["History and Objectives", "/history"], ["Membership", "/membership"], ["Society Activities", "/activities"], ["Photo Gallery", "/gallery"], ["Transparency and Governance", "/transparency"], ["Former Committees", "/former-committees"]] },
   { label: "Board of Co-op Credit Society", href: "/board" },
-  { label: "Member Services", items: [["Member Login", "/member/login"], ["Account Activation", "/member/forgot-password#activation"], ["Forms and Downloads", "/downloads"], ["Frequently Asked Questions", "/faq"]] },
+  { label: "Member Services", items: [["Member Login", "/member/login"], ["Apply for Membership", "/membership/apply"], ["Account Activation", "/member/forgot-password#activation"], ["Forms and Downloads", "/downloads"], ["Frequently Asked Questions", "/faq"]] },
   { label: "Loans and Savings", items: [["Loan Schemes", "/loan-schemes"], ["Savings and Deposits", "/savings"]] },
   { label: "Welfare", href: "/welfare" }, { label: "Notices", href: "/notices" }, { label: "Contact", href: "/contact" },
 ];

@@ -36,13 +36,15 @@ insert into t.results(name, ok) select 'every table has row level security' || c
 insert into t.results(name, ok) select 'API roles hold no direct write privilege' || coalesce(': ' || string_agg(distinct c.relname, ', '), ''), count(*) = 0
   from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['insert','update','delete','truncate']) v
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v') and has_table_privilege(r, c.oid, v);
-insert into t.results(name, ok) select 'anonymous may call only the three public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'file_meta,public_bundle,verify_card'
+insert into t.results(name, ok) select 'anonymous may call only the four public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'file_meta,public_bundle,public_extras,verify_card'
   from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute');
 insert into t.results(name, ok) select 'internal definer functions are not callable' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc, unnest(array['anon','authenticated']) r where pronamespace = 'app'::regnamespace and prosecdef
-  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties');
+  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties','is_application_file','is_member_content_file');
 insert into t.results(name, ok) select 'every definer function pins its search path' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc where pronamespace in ('public'::regnamespace, 'app'::regnamespace) and prosecdef and (proconfig is null or not exists (select 1 from unnest(proconfig) c where c like 'search_path=%'));
+
+insert into t.results(name, ok) select 'the first-administrator script can write its tables', has_table_privilege('service_role','public.user_profiles','insert') and has_table_privilege('service_role','public.user_roles','insert');
 
 -- Member A
 set role authenticated; set request.jwt.claim.sub = :a;
@@ -69,7 +71,7 @@ select t.refused('member cannot rewrite a submitted request', 'update grievances
 do $$ declare f record; args text; begin
   for f in select p.oid, p.proname, p.pronargs from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'admin\_%' or p.proname like 'account\_%' or p.proname in ('content_save','content_move','board_save','board_move','scheme_save','category_save','status_save','settings_save','set_user_roles',
-      'loan_advance','security_save','security_settings','import_totals','reconciliation_resolve','grievance_assign','grievance_assignees','nomination_propose','nomination_decide','import_create','import_stage','import_decide','import_raw','import_failures','add_task','toggle_task','add_correspondence','grievance_act')) loop
+      'loan_advance','security_save','security_settings','import_totals','reconciliation_resolve','grievance_assign','grievance_assignees','nomination_propose','nomination_decide','import_create','import_stage','import_decide','import_raw','import_failures','add_task','toggle_task','add_correspondence','grievance_act','application_record','application_attach','application_verify','application_decide','register_add','register_cancel','register_list','gallery_change','committee_save','committee_move')) loop
     select coalesce(string_agg('null::' || format_type(t, null), ', ' order by i), '') into args from pg_proc p, unnest(p.proargtypes::oid[]) with ordinality u(t, i) where p.oid = f.oid;
     begin
       execute format('select public.%I(%s)', f.proname, args);
@@ -221,6 +223,59 @@ select public.import_decide(:'svc', true);
 reset role;
 insert into t.results(name, ok) select 'service import updates only filled cells and keeps history',
   (select rank = 'Inspector' from member_service_details where member_id = :ma) and exists (select 1 from record_corrections where member_id = :ma and field = 'rank' and new_value = 'Inspector');
+
+-- Membership applications, registers, history (0013)
+reset role; set request.jwt.claims = '';
+insert into auth.users(id) values ('00000000-0000-0000-0000-0000000000c9');
+insert into user_profiles(id, display_name) values ('00000000-0000-0000-0000-0000000000c9','Manager Two');
+insert into user_roles(user_id, role) values ('00000000-0000-0000-0000-0000000000c9','manager');
+\set app_json '''{"name":"New Applicant","dob":"1990-01-01","mobile":"9000000777","address":"Station Road, Hyderabad","employeeId":"new-77"}'''
+select t.refused('online applications are closed by default', format('select public.application_submit_online(%L, ''s1'')', :app_json));
+update app_settings set value = 'true' where key = 'online_applications';
+set role anon;
+select t.refused('anonymous cannot submit directly, past the rate limit', format('select public.application_submit_online(%L, ''s1'')', :app_json));
+select t.refused('anonymous cannot read applications', 'select * from membership_applications');
+reset role;
+select public.application_submit_online(:app_json, 's1') as appref \gset
+select public.application_submit_online(:app_json, 's1') as dupref \gset
+insert into t.results(name, ok) select 'duplicate online application is not stored and looks the same', :'dupref' like 'APP-%' and count(*) = 1 from membership_applications;
+set role authenticated; set request.jwt.claim.sub = :a;
+select t.refused('member cannot record an application', format('select public.application_record(%L)', :app_json));
+select t.refused('member cannot read applications', 'select public.admin_applications()');
+set request.jwt.claim.sub = :m;
+select t.refused('approval is refused before physical verification', format('select public.application_decide(%L, ''approve'', '''', ''S-900'')', :'appref'));
+set request.jwt.claim.sub = :s;
+select t.refused('verification needs the signed form', format('select public.application_verify(%L, ''{"present":true,"identity":true,"service":true,"signature":true}'', ''ID card seen'')', :'appref'));
+reset role;
+select id as appid from membership_applications where reference = :'appref' \gset
+set role authenticated; set request.jwt.claim.sub = :s;
+select public.application_attach(:'appref', 'signed-form', 'applications/' || :'appid' || '/f.pdf', 'f.pdf', 'application/pdf', 10) as appfile \gset
+select t.refused('every verification item is required', format('select public.application_verify(%L, ''{"present":true,"identity":true,"service":true}'', ''ID card seen'')', :'appref'));
+select public.application_verify(:'appref', '{"present":true,"identity":true,"service":true,"signature":true}', 'Police ID card seen');
+select t.refused('the verifier cannot approve', format('select public.application_decide(%L, ''approve'', '''', ''S-900'')', :'appref'));
+select t.refused('officers can no longer add members directly', 'select public.admin_add_member(''{}'')');
+set request.jwt.claim.sub = :x;
+insert into t.results(name, ok) select 'an administrator without member access cannot open the scan', count(*) = 0 from files where id = :'appfile';
+set request.jwt.claim.sub = :m;
+select public.application_decide(:'appref', 'approve', '', 's-900') as newmember \gset
+insert into t.results(name, ok) select 'approval creates an active member with the scan attached', status = 'Active' and society_no = 'S-900' and (select owner_member from files where id = :'appfile') = :'newmember' from members where id = :'newmember';
+select t.refused('an application is decided once', format('select public.application_decide(%L, ''reject'', ''changed my mind'')', :'appref'));
+reset role;
+select t.refused('the database itself rejects approval without verification', 'update membership_applications set verified_by = null where status = ''Approved''');
+set role authenticated; set request.jwt.claim.sub = :s;
+select public.register_add('{"direction":"Inward","party":"Commissioner office","subject":"Circular received"}') as in1 \gset
+select public.register_add('{"direction":"Inward","party":"Member","subject":"Request letter"}') as in2 \gset
+select public.register_add('{"direction":"Outward","party":"Bank","subject":"Statement request"}') as out1 \gset
+insert into t.results(name, ok) select 'each register numbers its own entries in sequence', right(:'in1',4) = '0001' and right(:'in2',4) = '0002' and :'out1' like 'OUT/%/0001';
+select public.register_cancel(:'in2', 'Entered twice');
+insert into t.results(name, ok) select 'a cancelled entry stays in the register', jsonb_array_length(public.register_list('Inward')) = 2;
+select t.refused('register entries cannot be edited or deleted', 'delete from correspondence');
+set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'member history holds only own entries', jsonb_array_length(public.member_history()) = 1 and jsonb_array_length(public.member_history(:mb)) = 1 and public.member_history(:mb)->0->>'amount' = '100';
+select t.refused('member cannot read the registers', 'select public.register_list()');
+set request.jwt.claim.sub = :x;
+select t.refused('history needs financial permission', format('select public.member_history(%L)', :ma));
+reset role; set request.jwt.claim.sub = '';
 
 -- Multi-factor requirement: when on, a password-only session holds nothing.
 reset role;

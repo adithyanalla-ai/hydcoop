@@ -1,6 +1,6 @@
 # Setup and deployment guide
 
-No step here has been run against a real Supabase or Vercel project. Use a separate **test** project first.
+For copy-and-paste staging commands see `STAGING.md`. No step here has been run against a real Supabase or Vercel project. Use a separate **test** project first.
 Never put real member data in a preview deployment or a demo.
 
 ## 1. Supabase project
@@ -21,9 +21,9 @@ Set these on the web host (see `.env.example`). Production and preview must poin
 | `AUTH_IP_LIMIT` | optional, sign-in attempts per address per server instance |
 
 ## 3. Database
-For a new project, run `supabase/migrations/0001` to `0012` in order, then `supabase/seed/reference.sql`, as the
+For a new project, run `supabase/migrations/0001` to `0013` in order, then `supabase/seed/reference.sql`, as the
 `postgres` role. Never run anything in `supabase/tests/` on a real project.
-For a project already on `0001`-`0010`, follow "Migrating an existing deployment" in `PRODUCTION.md`, then run `0012`.
+For a project already on `0001`-`0010`, follow "Migrating an existing deployment" in `PRODUCTION.md`, then run `0012` and `0013`.
 Back up first (`BACKUP-AND-RECOVERY.md`).
 
 ## 4. Storage and sign-in settings
@@ -54,7 +54,8 @@ These exist only in demo mode (`APP_MODE=demo`, no Supabase settings); the READM
 live project (`verify.sql` query 8 checks). For testing on Supabase, import fictitious members and provision them.
 
 ## 8. Member import
-Admin → Data Imports. Download the Excel template for the category, fill it, upload, map columns, review the preview,
+New members join through Admin → Membership Applications (office verification, then a second officer approves).
+Existing members: Admin → Data Imports. Download the Excel template for the category, fill it, upload, map columns, review the preview,
 and have a second officer execute it. Order: members, service information, nominees. Photographs are uploaded one
 member at a time; only use real photographs supplied by the member or the Society.
 

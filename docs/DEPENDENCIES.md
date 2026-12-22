@@ -10,7 +10,10 @@
 
 ## Not built
 - A direct Smart CBS connection. Data arrives by file; no vendor API is documented.
-- A screen for committee history (tenures). The tables exist and are unused.
+- Document upload by online applicants (the office scans the originals), applicant status tracking and applicant messages.
+- Scanned letters attached to inward and outward register entries.
+- Loan disbursements in transaction history (none are recorded as transactions).
+- Membership resignation or transfer workflow.
 - SMS, e-mail or WhatsApp messages, and member notification preferences.
 - Malware scanning, shared rate limiting, monitoring and alerts, automated backups.
 - Full Telugu: the Admin Dashboard and PDFs are English only.
