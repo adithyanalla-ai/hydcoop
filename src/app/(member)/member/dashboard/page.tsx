@@ -4,6 +4,8 @@ import { ShortcutCard } from "@/components/Art";
 import type { ArtName } from "@/lib/assets";
 import { getT } from "@/lib/i18n";
 import { myRecords, grievanceSetup } from "@/data/member";
+import { rpc } from "@/data/rpc";
+import type { HistoryRow } from "@/data/types";
 import { acct, demandTotal, demandPending } from "@/data/queries";
 import { published, loc } from "@/data/public";
 import { Avatar, Badge, Facts, SectionHead, Progress, Empty } from "@/components/ui";
@@ -16,6 +18,7 @@ import { duration, fmtDate, fmtMonth } from "@/lib/rules";
 export const metadata = { title: "Dashboard" };
 export default async function Dashboard() {
   const data = await myRecords();
+  const recent = (await rpc<HistoryRow[]>("member_history").catch(() => [])).slice(0, 6);
   const m = data.member!;
   const { t, lang } = await getT();
   const now = new Date();
@@ -54,10 +57,6 @@ export default async function Dashboard() {
         </div>
       </section>
 
-      <section><SectionHead title={t("Quick services")} />
-        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">{quick.map(([l, h, art]) => <li key={l}><ShortcutCard art={art} title={t(l)} href={h} /></li>)}</ul>
-      </section>
-
       <section><SectionHead title={t("Financial overview")} />
         <h3 className="eyebrow mb-2">{t("Your balances")}</h3>
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
@@ -86,10 +85,20 @@ export default async function Dashboard() {
           : <Empty text={m.demandStopped ? "No monthly demand is being raised for this membership." : "No monthly demand record is available yet."} />}
       </section>
 
+      <section><SectionHead title={t("Recent transactions")} href="/member/transactions" link={t("View all")} />
+        {!recent.length ? <Empty text="No transactions recorded yet." /> : <ul className="card divide-y divide-line !py-1">{recent.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><div className="min-w-0"><p className="font-semibold">{r.source} · {r.account}</p><p className="text-sm text-muted">{fmtDate(r.date)} · {r.id}</p></div>
+            <p className="money font-bold">{formatINR(r.amount)} <span className="text-sm font-normal text-muted">{r.type}</span></p></li>))}</ul>}
+      </section>
+
       <section><SectionHead title={t("Nominee information")} href="/member/nominees" link={t("View all")} />
         {!nominees.length ? <Empty text="No nominee is recorded." /> : <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{nominees.map((n) => (
           <li key={n.id} className="card flex gap-4"><Avatar name={n.name} src={fileUrl(n.photoId)} className="h-20 w-16 text-lg" />
             <div className="min-w-0"><h3 className="font-bold">{n.name}</h3><p className="text-sm text-muted">{n.relation}</p><p className="money text-lg font-extrabold text-society">{n.share}%</p><Badge value={n.verified ? "Verified" : "Pending"} label={t(n.verified ? "Verified" : "Not verified")} /></div></li>))}</ul>}
+      </section>
+
+      <section><SectionHead title={t("Quick services")} />
+        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">{quick.map(([l, h, art]) => <li key={l}><ShortcutCard art={art} title={t(l)} href={h} /></li>)}</ul>
       </section>
 
       <section><SectionHead title={t("Pending grievances and requests")} href="/member/grievances" link={t("View all")} />

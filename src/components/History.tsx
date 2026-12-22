@@ -1,15 +1,43 @@
+import Link from "next/link";
 import { Field, Table } from "./ui";
 import { formatINR } from "@/lib/money";
 import { fmtDate } from "@/lib/rules";
+import { filterHistory, fyLabel, fyOf, paginate, type HistoryQuery } from "@/lib/history";
 import type { HistoryRow } from "@/data/types";
 
-const day = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
-export const range = (from?: string, to?: string) => ({ p_from: day(from), p_to: day(to) });
+const money = (v: number | null) => (v === null || v === undefined ? "—" : formatINR(v));
+const KEYS = ["from", "to", "q", "account", "source", "fy", "month"] as const;
 
-export function History({ rows, from, to, member }: { rows: HistoryRow[]; from?: string; to?: string; member?: string }) {
-  const q = new URLSearchParams({ ...(day(from) && { from: from! }), ...(day(to) && { to: to! }), ...(member && { member }) }).toString();
+function Choice({ label, name, value, options }: { label: string; name: string; value?: string; options: [string, string][] }) {
+  return <label className="block"><span className="mb-1 block text-sm font-semibold">{label}</span>
+    <select name={name} defaultValue={value ?? ""} className="min-h-11 w-full rounded-xl border border-line bg-white px-3"><option value="">All</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
+}
+
+export function History({ rows, query, member }: { rows: HistoryRow[]; query: HistoryQuery; member?: string }) {
+  const found = filterHistory(rows, query);
+  const { at, pages, slice } = paginate(found, query.page);
+  const params = new URLSearchParams([...KEYS.filter((k) => query[k]).map((k) => [k, query[k]!]), ...(member ? [["member", member]] : [])]);
+  const link = (extra: Record<string, string>) => new URLSearchParams([...params, ...Object.entries(extra)]).toString();
+  const distinct = (pick: (r: HistoryRow) => string, from = rows) => [...new Set(from.map(pick))].sort().map((v): [string, string] => [v, v]);
+  const years = [...new Set(rows.map((r) => fyOf(r.date)))].sort((a, b) => b - a).map((y): [string, string] => [String(y), fyLabel(y)]);
   return <div className="space-y-4">
-    <form className="card flex flex-wrap items-end gap-3">{member && <input type="hidden" name="member" value={member} />}<Field label="From" name="from" type="date" defaultValue={from} /><Field label="To" name="to" type="date" defaultValue={to} /><button className="btn">Show</button><a className="btn-2" href={`/api/history?${q}`}>Download CSV</a></form>
-    <Table head={["Date", "Type", "Account", "Details", "Amount"]} empty="No transactions recorded for these dates." rows={rows.map((r) => [fmtDate(r.date), r.source, r.account, r.ref ? `${r.detail} · ${r.ref}` : r.detail, formatINR(r.amount)])} />
-    <p className="text-sm text-muted">{rows.length} entries. A salary recovery and the account entries it pays for can both appear, so amounts are not added together. Transactions from before data was imported are not included.</p></div>;
+    <form className="card grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">{member && <input type="hidden" name="member" value={member} />}
+      <Field label="Search" name="q" defaultValue={query.q} />
+      <Choice label="Account or loan" name="account" value={query.account} options={distinct((r) => r.account, rows.filter((r) => r.source !== "Salary recovery"))} />
+      <Choice label="Category" name="source" value={query.source} options={distinct((r) => r.source)} />
+      <Choice label="Financial year" name="fy" value={query.fy} options={years} />
+      <Field label="Month" name="month" type="month" defaultValue={query.month} />
+      <Field label="From" name="from" type="date" defaultValue={query.from} />
+      <Field label="To" name="to" type="date" defaultValue={query.to} />
+      <div className="flex flex-wrap gap-2"><button className="btn">Show</button><Link className="btn-2" href={member ? `?member=${member}` : "?"}>Clear</Link></div>
+    </form>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{found.length} of {rows.length} entries</p>
+      <div className="flex gap-2"><a className="btn-2" href={`/api/history?${link({})}`}>Download CSV</a><a className="btn-2" href={`/api/history?${link({ format: "pdf" })}`}>Download PDF</a></div></div>
+    <Table head={["Date", "Transaction", "Account", "Details", "Credit / Debit", "Amount", "Opening", "Closing", "Status"]} empty="No transactions match these filters."
+      rows={slice.map((r) => [fmtDate(r.date), r.id, `${r.source} · ${r.account}`, r.ref ? `${r.detail} · ${r.ref}` : r.detail, r.type, formatINR(r.amount), money(r.opening), money(r.closing), r.status])} />
+    {pages > 1 && <nav aria-label="Pages" className="flex items-center justify-between gap-3">
+      {at > 1 ? <Link className="btn-2" href={`?${link({ page: String(at - 1) })}`}>Previous</Link> : <span />}
+      <span className="text-sm">Page {at} of {pages}</span>
+      {at < pages ? <Link className="btn-2" href={`?${link({ page: String(at + 1) })}`}>Next</Link> : <span />}</nav>}
+    <p className="text-sm text-muted">A salary recovery and the account entries it pays for both appear, so amounts are not added together. Transactions from before data was imported are not included.</p></div>;
 }

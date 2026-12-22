@@ -141,6 +141,7 @@ export const te: Record<string, string> = {
   'Manage nominees': 'నామినీలను నిర్వహించండి',
   'Applications and requests': 'దరఖాస్తులు మరియు అభ్యర్థనలు',
   'Quick services': 'త్వరిత సేవలు',
+  'Recent transactions': 'ఇటీవలి లావాదేవీలు',
   'Apply for Loan': 'రుణానికి దరఖాస్తు',
   'Download Statement': 'స్టేట్\u200cమెంట్ డౌన్\u200cలోడ్',
   'Update Member Details': 'సభ్యుని వివరాల నవీకరణ',

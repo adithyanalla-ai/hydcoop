@@ -4,7 +4,7 @@ import { bundle, mySureties } from "@/data/member";
 import { buildStatement } from "@/lib/statement";
 import { tablePdf, pdfResponse } from "@/lib/pdf";
 import { toCsv } from "@/lib/import";
-import { isDemo } from "@/lib/config";
+import { showsFictional } from "@/data/public";
 
 export async function GET(req: Request, { params }: { params: Promise<{ type: string }> }) {
   if (!(await getSession())?.memberId) return new Response("Unauthorised", { status: 401 });
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
   const st = buildStatement(data, type, q, type === "sureties" ? await mySureties() : []);
   if (!st) return new Response("Not found", { status: 404 });
   const name = `${type.replace(/[^a-z]/g, "")}-statement`;
-  const notice = isDemo ? "DEMONSTRATION DATA - not an official record." : `Records as of ${data.asOf ?? "not yet imported"}. Smart CBS remains the authoritative record.`;
+  const notice = (await showsFictional()) ? "DEMONSTRATION DATA - not an official record." : `Records as of ${data.asOf ?? "not yet imported"}. Smart CBS remains the authoritative record.`;
   if (q.format === "csv") return new Response("\uFEFF" + toCsv([st.head, ...st.rows]), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"` } });
   if (q.format === "xlsx") {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Statement");

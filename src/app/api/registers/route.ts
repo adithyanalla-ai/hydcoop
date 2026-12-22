@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session";
 import { rpc } from "@/data/rpc";
 import { toCsv } from "@/lib/import";
-import { range } from "@/components/History";
+import { range } from "@/lib/history";
 import type { RegisterRow } from "@/data/types";
 
 export async function GET(req: Request) {

@@ -4,7 +4,7 @@ import { ChevronDown, Menu, LogIn } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { setLanguage } from "@/app/actions-lang";
 import { MenuCloser } from "./client";
-import { isDemo } from "@/lib/config";
+import { showsFictional } from "@/data/public";
 
 export const NAV: { label: string; href?: string; items?: [string, string][] }[] = [
   { label: "Home", href: "/" },
@@ -27,7 +27,7 @@ export async function LangSwitch() {
 }
 export async function DemoBar() {
   const { t } = await getT();
-  return isDemo ? <p className="bg-deep px-4 py-1.5 text-center text-sm text-ivory">{t("Demonstration environment — all figures, people and notices are fictional.")}</p> : null;
+  return (await showsFictional()) ? <p className="bg-deep px-4 py-1.5 text-center text-sm text-ivory">{t("Demonstration environment — all figures, people and notices are fictional.")}</p> : null;
 }
 
 export async function Header() {
