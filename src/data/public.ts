@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { rpc } from "./rpc";
-import { hasBackend } from "@/lib/config";
+import { hasBackend, isDemo } from "@/lib/config";
 import type { Content, BoardMember, LoanScheme } from "./types";
 
 /** Public content only. With no data source the site is empty; demonstration content is never substituted. */
@@ -23,7 +23,10 @@ export const board = async () => (await publicBundle()).board;
 export const loc = (c: Content, lang: string) => ({ title: (lang === "te" && c.titleTe) || c.title, body: (lang === "te" && c.bodyTe) || c.body });
 
 export interface Committee { id: string; name: string; startsOn: string; endsOn: string | null; photoId: string | null; state: string; author: string | null; members: { name: string; designation: string }[] }
-export interface Extras { applicationsOpen: boolean; committees: Committee[]; photos: { contentId: string; fileId: string; alt: string }[] }
-const NO_EXTRAS: Extras = { applicationsOpen: false, committees: [], photos: [] };
+export interface Extras { applicationsOpen: boolean; fictional: boolean; committees: Committee[]; photos: { contentId: string; fileId: string; alt: string }[] }
+const NO_EXTRAS: Extras = { applicationsOpen: false, fictional: false, committees: [], photos: [] };
 /** Committees, event photographs and whether applications are open. Empty until migration 0013 is applied. */
 export const publicExtras = cache(async (): Promise<Extras> => (hasBackend ? rpc<Extras>("public_extras").catch(() => NO_EXTRAS) : NO_EXTRAS));
+
+/** Whether to say on screen and on documents that the records are fictional. Independent of where the data comes from. */
+export const showsFictional = async () => isDemo || process.env.VERCEL_ENV === "preview" || (await publicExtras()).fictional;

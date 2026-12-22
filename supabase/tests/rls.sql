@@ -277,6 +277,14 @@ set request.jwt.claim.sub = :x;
 select t.refused('history needs financial permission', format('select public.member_history(%L)', :ma));
 reset role; set request.jwt.claim.sub = '';
 
+-- ---------- Hardening and history (0014) ----------
+reset role; set request.jwt.claim.sub = '';
+select t.refused('a database with real members cannot be marked fictional', $$insert into app_settings(key, value) values ('fictional_data','true')$$);
+insert into t.results(name, ok) select 'every app function has a fixed search path', not exists (select 1 from pg_proc p where p.pronamespace='app'::regnamespace and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%')));
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'history rows carry a reference, type, status and balances', coalesce(bool_and(r ? 'id' and r ? 'type' and r ? 'status' and r ? 'closing'), false) from jsonb_array_elements(public.member_history()) r;
+reset role; set request.jwt.claim.sub = '';
+
 -- Multi-factor requirement: when on, a password-only session holds nothing.
 reset role;
 set role authenticated; set request.jwt.claim.sub = :x;

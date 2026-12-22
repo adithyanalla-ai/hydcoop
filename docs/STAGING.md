@@ -1,6 +1,8 @@
 # Supabase staging: exact steps
 
-Staging uses **fictitious people only**. Nothing here has been run against a real Supabase project yet.
+Staging uses **fictitious people only**. On 22 December 2026 the project `Hyd CCS` (`oqfrclrytvyhytireiry`) received
+migrations `0001`–`0014`, the reference data and `supabase/seed/staging_demo.sql`: sections 1–3 are **already done there**.
+Sign-ins, photographs, Vercel variables and everything in section 7 are still to do.
 Do not add any Supabase variable to Vercel's **Production** environment until section 7 has passed.
 
 ## 1. Create the project
@@ -18,16 +20,19 @@ for f in supabase/migrations/*.sql supabase/seed/reference.sql; do
 done
 psql "$DB_URL" -f supabase/verify.sql
 ```
-This applies `0001` to `0013` and the reference data, one transaction per file. If a file fails, stop and keep the error.
+This applies `0001` to `0014` and the reference data, one transaction per file. If a file fails, stop and keep the error.
 **Never run anything in `supabase/tests/` on a Supabase project.**
 
-On a project that already has `0001`–`0011`, run only these, in order, after a backup:
+On another project that already has `0001`–`0011`, run only these, in order, after a backup:
 ```bash
 psql "$DB_URL" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/0012_operations.sql
 psql "$DB_URL" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/0013_membership_registers.sql
+psql "$DB_URL" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/0014_hardening_history.sql
 ```
 `0012` adds imports, reports, two-step sign-in and a function sign-in depends on. `0013` adds membership applications,
-registers, history, galleries and committees, and stops officers adding members directly.
+registers, history, galleries and committees, and stops officers adding members directly. `0014` fixes function search
+paths, adds opening and closing balances to transaction history, and refuses non-demonstration members in a database
+marked fictional.
 
 Without `psql`: paste each file, in the same order, into the SQL Editor and run it.
 
@@ -48,7 +53,7 @@ Without `psql`: paste each file, in the same order, into the SQL Editor and run 
 
 ## 5. Vercel variables (Preview only, for one branch)
 Project `hydccs` → Settings → Environment Variables. For each, select **Preview** only and choose the staging branch
-(`feature/hydcoop-membership-registers` before merge).
+(`feature/hydcoop-live-supabase-demo` before merge).
 
 | Name | Value |
 |---|---|
@@ -59,7 +64,8 @@ Project `hydccs` → Settings → Environment Variables. For each, select **Prev
 | `SESSION_SECRET` | output of `openssl rand -hex 32` |
 | `NEXT_PUBLIC_SITE_URL` | the branch preview address |
 
-Then redeploy that branch. The demonstration banner must be gone on the preview and still present on production.
+Then redeploy that branch. The preview keeps the demonstration banner (the records are fictional) but must no longer
+offer demonstration sign-in hints. Production is unchanged.
 
 ## 6. Administrators
 ```bash
@@ -72,6 +78,23 @@ npm run admin:create -- you+accounts@example.org "Test Accounts" accounts
 unset SUPABASE_SERVICE_ROLE_KEY
 ```
 Use addresses you control. Each password is typed at a hidden prompt.
+
+## 6b. Demonstration member sign-ins and placeholder photographs
+In the same shell, before the `unset` above:
+```bash
+node scripts/seed-staging-accounts.mjs oqfrclrytvyhytireiry
+```
+| Employee Code | Member | Password |
+|---|---|---|
+| `EMP-D5200` | primary demonstration member | `Password@EMP-D5200` |
+| `EMP-D5201`, `EMP-D5202` | serving members | `Password@<Employee Code>` |
+| `EMP-D5203` | retired | same pattern |
+| `EMP-D5206` | no active loan | same pattern |
+| `EMP-D5207` | suspended: sign-in must be refused | same pattern |
+
+The script stops unless the project reference matches, the database is marked fictional and every member number starts
+`DEMO-`. These passwords are public knowledge: never use the pattern for real members. Photographs are drawn
+silhouettes in private buckets.
 
 ## 7. Verification with fictitious data
 Tick each on the preview. All must pass before production is considered.

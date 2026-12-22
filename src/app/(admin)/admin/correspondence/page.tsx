@@ -3,7 +3,7 @@ import { rpc } from "@/data/rpc";
 import { Field, PageHead, Select, Table } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { addRegisterEntry, cancelRegisterEntry } from "@/app/actions/registry";
-import { range } from "@/components/History";
+import { range } from "@/lib/history";
 import { fmtDate } from "@/lib/rules";
 import type { RegisterRow } from "@/data/types";
 

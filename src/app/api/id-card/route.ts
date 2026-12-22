@@ -8,6 +8,7 @@ import { fileMeta } from "@/lib/files";
 import { supabase } from "@/lib/supabase";
 import { blobs } from "@/data/demo-db";
 import { isDemo } from "@/lib/config";
+import { showsFictional } from "@/data/public";
 import { latin, pdfResponse } from "@/lib/pdf";
 import { verifyUrl } from "@/lib/idcard";
 
@@ -39,6 +40,6 @@ export async function GET() {
   }
   const qr = await doc.embedPng(await QRCode.toBuffer(verifyUrl(m.id), { margin: 1, width: 240 }));
   page.drawImage(qr, { x: 248, y: 52, width: 78, height: 78 });
-  page.drawText(isDemo ? "DEMONSTRATION CARD - NOT VALID. QR link expires in 30 days." : "QR verification link expires in 30 days.", { x: 16, y: 20, size: 7.5, font: bold, color: deep });
+  page.drawText((await showsFictional()) ? "DEMONSTRATION CARD - NOT VALID. QR link expires in 30 days." : "QR verification link expires in 30 days.", { x: 16, y: 20, size: 7.5, font: bold, color: deep });
   return pdfResponse(await doc.save(), "digital-member-id.pdf");
 }

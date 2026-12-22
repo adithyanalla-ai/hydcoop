@@ -2,7 +2,7 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import Link from "next/link";
 import { myRecords } from "@/data/member";
-import { isDemo } from "@/lib/config";
+import { showsFictional } from "@/data/public";
 import { fileUrl } from "@/components/records";
 import { getT } from "@/lib/i18n";
 import { verifyUrl } from "@/lib/idcard";
@@ -20,7 +20,7 @@ export default async function Page() {
         <dl className="min-w-0 flex-1"><dt className="sr-only">Name</dt><dd className="text-xl font-bold">{m.name}</dd>{[["Society number", m.societyNo], ["Police rank", m.rank], ["General number", m.generalNo], ["Membership status", m.status], ["Issued", fmtDate(new Date().toISOString())]].map(([k, v]) => <div key={k} className="flex flex-wrap gap-x-2"><dt className="text-muted">{t(k)}:</dt><dd className="money font-semibold">{v}</dd></div>)}</dl>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={qr} alt="Verification QR code" className="size-28 rounded-lg" /></div>
-      {isDemo && <p className="bg-society px-4 py-2 text-center text-sm text-white">Demonstration card. Not a valid identity document.</p>}
+      {(await showsFictional()) && <p className="bg-society px-4 py-2 text-center text-sm text-white">Demonstration card. Not a valid identity document.</p>}
     </div>
     <div className="mt-4 flex flex-wrap gap-2"><a className="btn" href="/api/id-card">Download PDF</a><Link className="btn-2" href={new URL(url).pathname}>Preview verification page</Link></div></>;
 }
