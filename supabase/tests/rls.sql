@@ -1,49 +1,121 @@
+-- Isolation and permission tests. Run by scripts/test-rls.sh on a throwaway PostgreSQL cluster, never on a real project.
 \set ON_ERROR_STOP on
+\o /dev/null
+create schema t; grant usage on schema t to anon, authenticated;
+create table t.results(n serial, name text, ok boolean); grant insert on t.results to anon, authenticated; grant usage on sequence t.results_n_seq to anon, authenticated;
+-- Passes only when the statement is refused.
+create function t.refused(name text, q text) returns void language plpgsql as $$
+begin execute q; insert into t.results(name, ok) values (name, false); exception when others then insert into t.results(name, ok) values (name, true); end $$;
+grant execute on all functions in schema t to anon, authenticated;
+
 \set a '''00000000-0000-0000-0000-00000000000a'''
 \set b '''00000000-0000-0000-0000-00000000000b'''
-\set s '''00000000-0000-0000-0000-00000000000c'''
-insert into auth.users values (:a),(:b),(:s);
-insert into user_profiles(id,display_name) values (:a,'A'),(:b,'B'),(:s,'S');
-insert into user_roles(user_id,role) values (:s,'staff');
-insert into members(id,society_no,full_name,date_of_birth,mobile) values ('10000000-0000-0000-0000-00000000000a','T-A','Test A','1980-01-01','9'),('10000000-0000-0000-0000-00000000000b','T-B','Test B','1981-01-01','8');
-insert into member_account_links(member_id,user_id) values ('10000000-0000-0000-0000-00000000000a',:a),('10000000-0000-0000-0000-00000000000b',:b);
-insert into financial_accounts(id,member_id,account_type) values ('20000000-0000-0000-0000-00000000000a','10000000-0000-0000-0000-00000000000a','share'),('20000000-0000-0000-0000-00000000000b','10000000-0000-0000-0000-00000000000b','share');
-insert into ledger_entries(account_id,member_id,entry_date,kind,amount_paise,narration) values ('20000000-0000-0000-0000-00000000000a','10000000-0000-0000-0000-00000000000a',now(),'contribution',100,'x'),('20000000-0000-0000-0000-00000000000b','10000000-0000-0000-0000-00000000000b',now(),'contribution',200,'y');
-insert into loan_schemes(id,name,annual_rate_bps,max_months,max_amount_paise) values ('30000000-0000-0000-0000-000000000001','T',1000,12,100000);
-insert into loan_accounts(id,reference,member_id,scheme_id,sanctioned_on,sanctioned_paise,rate_bps,months,outstanding_principal_paise) values ('40000000-0000-0000-0000-000000000001','L-B','10000000-0000-0000-0000-00000000000b','30000000-0000-0000-0000-000000000001',now(),1000,1000,12,1000);
-insert into sureties(loan_id,guarantor_member_id,start_date) values ('40000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-00000000000a',now());
-insert into storage.objects(bucket_id,name) values ('member-photos','10000000-0000-0000-0000-00000000000a/p.jpg'),('member-photos','10000000-0000-0000-0000-00000000000b/p.jpg');
-insert into content_items(type,title,state,audience,author) values ('notice','draft','Draft','public',:s);
+\set s '''00000000-0000-0000-0000-0000000000c1'''
+\set m '''00000000-0000-0000-0000-0000000000c2'''
+\set x '''00000000-0000-0000-0000-0000000000c3'''
+\set ma '''10000000-0000-0000-0000-00000000000a'''
+\set mb '''10000000-0000-0000-0000-00000000000b'''
+insert into auth.users(id) values (:a),(:b),(:s),(:m),(:x);
+insert into user_profiles(id, display_name) values (:a,'A'),(:b,'B'),(:s,'Staff'),(:m,'Manager'),(:x,'Sysadmin');
+insert into user_roles(user_id, role) values (:a,'member'),(:b,'member'),(:s,'staff'),(:m,'manager'),(:x,'sysadmin');
+insert into members(id, society_no, full_name, date_of_birth, mobile, address, status) values
+  (:ma,'T-A','Test A','1980-01-01','9000000001','Old A','Active'), (:mb,'T-B','Test B','1981-01-01','9000000002','Old B','Active');
+insert into member_account_links(member_id, user_id) values (:ma,:a),(:mb,:b);
+insert into financial_accounts(id, member_id, account_type) values ('20000000-0000-0000-0000-00000000000a',:ma,'share'),('20000000-0000-0000-0000-00000000000b',:mb,'share');
+insert into ledger_entries(account_id, member_id, entry_date, kind, amount_paise, narration) values
+  ('20000000-0000-0000-0000-00000000000a',:ma,now(),'contribution',100,'x'),('20000000-0000-0000-0000-00000000000b',:mb,now(),'contribution',200,'y');
+insert into files(id, bucket, path, name, mime, size, owner_member, uploaded_by) values
+  ('50000000-0000-0000-0000-00000000000b','grievance-attachments','10000000-0000-0000-0000-00000000000b/p.jpg','p.jpg','image/jpeg',1,:mb,:b);
+insert into storage.objects(bucket_id, name) values ('grievance-attachments','10000000-0000-0000-0000-00000000000b/p.jpg');
 
-create table public.results(name text, ok boolean); grant insert on public.results to anon, authenticated, service_role;
-create function public.expect_error(name text, q text) returns void language plpgsql as $$ begin execute q; insert into results values (name,false); exception when others then insert into results values (name,true); end $$;
+-- Catalogue checks: closed by default.
+insert into t.results(name, ok) select 'every table has row level security' || coalesce(': ' || string_agg(relname, ', '), ''), count(*) = 0
+  from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','p') and not relrowsecurity;
+insert into t.results(name, ok) select 'API roles hold no direct write privilege' || coalesce(': ' || string_agg(distinct c.relname, ', '), ''), count(*) = 0
+  from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['insert','update','delete','truncate']) v
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v') and has_table_privilege(r, c.oid, v);
+insert into t.results(name, ok) select 'anonymous may call only the three public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'file_meta,public_bundle,verify_card'
+  from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute');
+insert into t.results(name, ok) select 'internal definer functions are not callable' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
+  from pg_proc, unnest(array['anon','authenticated']) r where pronamespace = 'app'::regnamespace and prosecdef
+  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties');
+insert into t.results(name, ok) select 'every definer function pins its search path' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
+  from pg_proc where pronamespace in ('public'::regnamespace, 'app'::regnamespace) and prosecdef and (proconfig is null or not exists (select 1 from unnest(proconfig) c where c like 'search_path=%'));
 
+-- Member A
 set role authenticated; set request.jwt.claim.sub = :a;
-insert into results select 'member sees only own record', count(*)=1 and min(society_no)='T-A' from members;
-insert into results select 'member sees only own ledger', count(*)=1 and sum(amount_paise)=100 from ledger_entries;
-insert into results select 'member cannot read another member by id', count(*)=0 from members where id='10000000-0000-0000-0000-00000000000b';
-insert into results select 'guarantor cannot read borrower loan', count(*)=0 from loan_accounts;
-insert into results select 'guarantor sees surety summary', count(*)=1 from my_surety_commitments();
-insert into results select 'member sees only own photo object', count(*)=1 from storage.objects;
-insert into results select 'drafts hidden from members', count(*)=0 from content_items;
-select expect_error('member cannot update ledger', 'update ledger_entries set amount_paise=999');
-select expect_error('member cannot insert ledger', $q$insert into ledger_entries(account_id,member_id,entry_date,kind,amount_paise,narration) values ('20000000-0000-0000-0000-00000000000a','10000000-0000-0000-0000-00000000000a',now(),'contribution',1,'z')$q$);
-select expect_error('member cannot grant themselves a role', $q$insert into user_roles(user_id,role) values ('00000000-0000-0000-0000-00000000000a','manager')$q$);
-select expect_error('member cannot edit own record directly', $q$update members set mobile='1'$q$);
-reset role;
+insert into t.results(name, ok) select 'member sees only own record', count(*) = 1 and min(society_no) = 'T-A' from members;
+insert into t.results(name, ok) select 'member can see how fresh the records are', count(*) = 0 from integration_status where data_as_of is null;
+insert into t.results(name, ok) select 'member sees only own ledger', count(*) = 1 and sum(amount_paise) = 100 from ledger_entries;
+insert into t.results(name, ok) select 'member cannot read another member by id', count(*) = 0 from members where id = :mb;
+insert into t.results(name, ok) select 'member cannot see another file or object', (select count(*) from files) = 0 and (select count(*) from storage.objects) = 0;
+insert into t.results(name, ok) select 'member bundle for another id is empty', coalesce(public.member_bundle(:mb)::text, '') not like '%Test B%';
+select t.refused('member cannot update own record', 'update members set address = ''hack''');
+select t.refused('member cannot change the ledger', 'update ledger_entries set amount_paise = 999');
+select t.refused('member cannot grant themselves a role', format('insert into user_roles(user_id, role) values (%L, ''manager'')', :a));
+select t.refused('member cannot call admin update', format('select public.admin_update_member(%L, ''{"address":"hack"}'', ''because'')', :ma));
+select t.refused('member cannot list members', 'select public.admin_members()');
+select t.refused('member cannot export', 'select public.admin_export(''recovery'')');
+select t.refused('member cannot apply a correction', format('select app.apply_field(%L, ''address'', ''"x"'', ''r'', null, %L, %L)', :ma, :s, :m));
+select t.refused('member cannot register a file in another folder', format('select public.register_file(''grievance-attachments'', %L, ''f'', ''image/png'', 1)', :mb || '/f.png'));
+select t.refused('member cannot attach another member''s file', 'select public.grievance_submit(''General Grievance'', ''Subject'', ''A long enough description'', null, null, null, ''["50000000-0000-0000-0000-00000000000b"]'')');
+select public.grievance_submit('Address Correction', 'New address', 'Please correct my address', null, '{"field":"address","value":"New A"}') as ref \gset
+select t.refused('member cannot approve own request', format('select public.grievance_act(%L, ''approve'')', :'ref'));
+select t.refused('member cannot rewrite a submitted request', 'update grievances set subject = ''changed''');
+
+-- Every administrator function, and every write that needs a permission, refuses a member outright.
+do $$ declare f record; args text; begin
+  for f in select p.oid, p.proname, p.pronargs from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and (p.proname like 'admin\_%' or p.proname in ('content_save','content_move','board_save','board_move','scheme_save','category_save','status_save','settings_save','set_user_roles',
+      'loan_advance','nomination_propose','nomination_decide','import_create','import_stage','import_decide','import_raw','import_failures','add_task','toggle_task','add_correspondence','grievance_act')) loop
+    select coalesce(string_agg('null::' || format_type(t, null), ', ' order by i), '') into args from pg_proc p, unnest(p.proargtypes::oid[]) with ordinality u(t, i) where p.oid = f.oid;
+    begin
+      execute format('select public.%I(%s)', f.proname, args);
+      insert into t.results(name, ok) values ('member is refused by ' || f.proname, false);
+    exception when insufficient_privilege then insert into t.results(name, ok) values ('member is refused by ' || f.proname, true);
+      when others then insert into t.results(name, ok) values ('member is refused by ' || f.proname || ' (' || sqlerrm || ')', false);
+    end;
+  end loop;
+end $$;
+
+-- Member B
+set request.jwt.claim.sub = :b;
+insert into t.results(name, ok) select 'another member cannot see the request', count(*) = 0 from grievances;
+insert into t.results(name, ok) select 'another member gets no detail', public.grievance_detail(:'ref') is null;
+select t.refused('another member cannot reply to it', format('select public.grievance_reply(%L, ''intruding'')', :'ref'));
+
+-- Maker, then checker
+set request.jwt.claim.sub = :s;
+select public.grievance_act(:'ref', 'review', '', 'internal note');
+select t.refused('reviewer without approval permission cannot approve', format('select public.grievance_act(%L, ''approve'')', :'ref'));
+select t.refused('staff cannot write the ledger', 'delete from ledger_entries');
+set request.jwt.claim.sub = :m;
+select public.grievance_act(:'ref', 'approve', 'Verified');
+set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'approved correction is applied', address = 'New A' from members;
+insert into t.results(name, ok) select 'previous value is kept', count(*) = 1 and min(old_value) = 'Old A' from record_corrections;
+insert into t.results(name, ok) select 'internal note is hidden from the member', count(*) = 0 from grievance_messages where body = 'internal note';
+
+-- Same officer as maker and checker
+select public.grievance_submit('Address Correction', 'Again', 'Please correct my address again', null, '{"field":"address","value":"Newer A"}') as ref2 \gset
+set request.jwt.claim.sub = :m;
+select public.grievance_act(:'ref2', 'review');
+select t.refused('one officer cannot both review and approve', format('select public.grievance_act(%L, ''approve'')', :'ref2'));
+
+-- User administration is separate from member data
+set request.jwt.claim.sub = :x;
+insert into t.results(name, ok) select 'user administrator reads no member records', count(*) = 0 from members;
+select t.refused('administrator cannot change own roles', format('select public.set_user_roles(%L, ''["manager"]'')', :x));
+
 set role anon; set request.jwt.claim.sub = '';
-select expect_error('anonymous cannot read members', 'select * from members');
-select expect_error('anonymous cannot read ledger', 'select * from ledger_entries');
-insert into results select 'anonymous sees no draft content', count(*)=0 from content_items;
+select t.refused('anonymous cannot read members', 'do $d$ begin if (select count(*) from members) = 0 then raise ''none''; end if; end $d$');
+select t.refused('anonymous cannot read the ledger', 'do $d$ begin if (select count(*) from ledger_entries) = 0 then raise ''none''; end if; end $d$');
+select t.refused('anonymous cannot submit a request', 'select public.grievance_submit(''General Grievance'', ''Subject'', ''A long enough description'')');
 reset role;
-set role authenticated; set request.jwt.claim.sub = :s;
-insert into results select 'staff can read members', count(*)=2 from members;
-select expect_error('staff cannot write ledger', 'delete from ledger_entries');
-reset role;
-select expect_error('ledger is append-only even for owner', 'update ledger_entries set amount_paise=1');
-select expect_error('invalid loan stage blocked', $q$do $d$ begin insert into loan_applications(reference,member_id,scheme_id,amount_paise,months,purpose) values ('A1','10000000-0000-0000-0000-00000000000a','30000000-0000-0000-0000-000000000001',1,1,'p'); update loan_applications set stage='Approved' where reference='A1'; end $d$$q$);
-select expect_error('nomination must total 100', $q$insert into nomination_versions(member_id,version,effective_from,active,requested_by,approved_by) values ('10000000-0000-0000-0000-00000000000a',1,now(),true,'00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000c')$q$);
-select expect_error('author cannot approve own content', $q$update content_items set state='Approved', approved_by=author$q$);
-select name, case when ok then 'PASS' else 'FAIL' end from results;
-select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from results;
-do $$ begin if exists (select 1 from results where not ok) then raise exception 'RLS tests failed'; end if; end $$;
+select t.refused('ledger is append only even for the owner', 'update ledger_entries set amount_paise = 1');
+select t.refused('audit log is append only', 'delete from audit_logs');
+
+\o
+select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
+select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;
+do $$ begin if exists (select 1 from t.results where not ok) then raise exception 'RLS tests failed'; end if; end $$;

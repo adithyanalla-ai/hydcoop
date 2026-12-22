@@ -8,9 +8,9 @@ import { isDemo } from "@/lib/config";
 
 export const NAV: { label: string; href?: string; items?: [string, string][] }[] = [
   { label: "Home", href: "/" },
-  { label: "About Us", items: [["About the Society", "/about"], ["History and Objectives", "/history"], ["Membership", "/membership"], ["Society Activities", "/activities"], ["Photo Gallery", "/gallery"], ["Transparency and Governance", "/transparency"]] },
-  { label: "Leadership", items: [["Our Leadership", "/leadership"], ["Board of Directors", "/directors"], ["Management Committee", "/committee"], ["Former Committees", "/former-committees"]] },
-  { label: "Member Services", items: [["Member Login", "/login"], ["Activate account", "/activate"], ["Forms and Downloads", "/downloads"], ["Frequently Asked Questions", "/faq"]] },
+  { label: "About Us", items: [["About the Society", "/about"], ["History and Objectives", "/history"], ["Membership", "/membership"], ["Society Activities", "/activities"], ["Photo Gallery", "/gallery"], ["Transparency and Governance", "/transparency"], ["Former Committees", "/former-committees"]] },
+  { label: "Board of Co-op Credit Society", href: "/board" },
+  { label: "Member Services", items: [["Member Login", "/member/login"], ["Activate account", "/activate"], ["Forms and Downloads", "/downloads"], ["Frequently Asked Questions", "/faq"]] },
   { label: "Loans and Savings", items: [["Loan Schemes", "/loan-schemes"], ["Savings and Deposits", "/savings"]] },
   { label: "Welfare", href: "/welfare" }, { label: "Notices", href: "/notices" }, { label: "Contact", href: "/contact" },
 ];
@@ -43,11 +43,11 @@ export async function Header() {
           </Link>
           <div className="flex items-center gap-2">
             <LangSwitch />
-            <Link href="/login" className="btn !hidden sm:!inline-flex"><LogIn size={18} aria-hidden />{t("Member Login")}</Link>
+            <Link href="/member/login" className="btn !hidden sm:!inline-flex"><LogIn size={18} aria-hidden />{t("Member Login")}</Link>
             <details data-menu className="min-[1200px]:hidden">
               <summary className="btn-2 !px-3 list-none" aria-label="Menu"><Menu aria-hidden /></summary>
               <nav aria-label="Mobile" className="absolute inset-x-0 top-full max-h-[75vh] overflow-y-auto border-b border-line bg-white p-4 shadow-lg">
-                <Link href="/login" className="btn mb-3 w-full">{t("Member Login")}</Link>
+                <Link href="/member/login" className="btn mb-3 w-full">{t("Member Login")}</Link>
                 <div className="grid gap-x-6 sm:grid-cols-2">
                   {NAV.map((n) => (
                     <div key={n.label}>
@@ -88,7 +88,7 @@ export async function Footer() {
         </div>
         <div><h2 className="mb-2 font-bold">{t("Important links")}</h2>
           <ul>{[["Loan Schemes", "/loan-schemes"], ["Notices and Circulars", "/notices"], ["Forms and Downloads", "/downloads"], ["Transparency and Governance", "/transparency"], ["Privacy and policies", "/privacy"]].map(([l, h]) => <li key={h}><Link className="inline-flex min-h-9 items-center hover:underline" href={h}>{t(l)}</Link></li>)}
-            <li><Link className="inline-flex min-h-9 items-center hover:underline" href="/staff-login">Staff and administration</Link></li></ul></div>
+            <li><Link className="inline-flex min-h-9 items-center hover:underline" href="/admin/login">{t("Administrator sign in")}</Link></li></ul></div>
         <div><h2 className="mb-2 font-bold">{t("Office")}</h2>
           <p className="text-muted">Office address: <em>to be supplied</em><br />Telephone: <em>to be supplied</em><br />Email: <em>to be supplied</em><br />Working hours: <em>to be supplied</em></p></div>
       </div>

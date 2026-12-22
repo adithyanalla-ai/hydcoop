@@ -1,6 +1,6 @@
 import "server-only";
-import type { Member } from "@/data/types";
-import { ACCOUNT_LABEL, demandsOf, demandTotal, demandPending, loansOf } from "@/data/queries";
+import type { Bundle, Member } from "@/data/types";
+import { ACCOUNT_LABEL, demandTotal, demandPending, loanView } from "@/data/queries";
 import { formatINR, type Paise } from "./money";
 import { fmtDate, fmtMonth } from "./rules";
 
@@ -15,17 +15,18 @@ export function accountRows(member: Member, key: string, from = "", to = "", q =
   const total = (k: string) => a.txns.filter((t) => t.kind === k).reduce((s, t) => s + t.amount, 0);
   return { account: a, rows, current: bal, contributions: total("contribution"), withdrawals: total("withdrawal"), adjustments: total("adjustment") };
 }
-/** `member` is always the signed-in member; loan ids are matched only within their own loans. */
-export function buildStatement(member: Member, type: string, q: { from?: string; to?: string; q?: string; loan?: string }): Statement | null {
+/** `data` holds only the signed-in member's records, so a foreign loan id cannot match. */
+export function buildStatement(data: Bundle, type: string, q: { from?: string; to?: string; q?: string; loan?: string }): Statement | null {
   if (type in ACCOUNT_LABEL) {
-    const r = accountRows(member, type, q.from, q.to, q.q)!;
+    const r = accountRows(data.member!, type, q.from, q.to, q.q);
+    if (!r) return null;
     return { title: `${ACCOUNT_LABEL[type as keyof typeof ACCOUNT_LABEL]} statement`, head: ["Date", "Particulars", "Type", "Amount", "Balance"],
       rows: [["", "Opening balance", "", "", m2(r.account.opening)], ...r.rows.map((t) => [fmtDate(t.date), t.label, t.kind, m2(t.amount), m2(t.balance)])] };
   }
   if (type === "deductions") return { title: "Monthly deduction statement", head: ["Month", "Demand", "Recovered", "Pending", "Adjustments"],
-    rows: demandsOf(member.id).map((d) => [fmtMonth(d.month), m2(demandTotal(d)), m2(d.recovered), m2(demandPending(d)), m2(d.adjustments)]) };
+    rows: data.demands.map((d) => [fmtMonth(d.month), m2(demandTotal(d)), m2(d.recovered), m2(demandPending(d)), m2(d.adjustments)]) };
   if (type === "loan") {
-    const l = loansOf(member.id).find((x) => x.id === q.loan);
+    const l = data.loans.map(loanView).find((x) => x.id === q.loan);
     if (!l) return null;
     return { title: `Loan statement ${l.ref}`, head: ["Month", "Instalment", "Principal", "Interest", "Balance"],
       rows: l.repayments.filter((r) => !q.q || fmtMonth(r.month).toLowerCase().includes(q.q.toLowerCase())).map((r) => [fmtMonth(r.month), String(r.n), m2(r.principal), m2(r.interest), m2(r.balance)]) };

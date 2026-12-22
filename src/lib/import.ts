@@ -1,61 +1,61 @@
-import { parsePaise, type Paise } from "./money";
+import { parsePaise } from "./money";
 
-/** Header aliases for approved Smart CBS exports. Adjust once a real export sample is supplied. */
-export const FIELD_MAP = {
-  societyNo: ["society no", "society number", "membership no", "gl id"],
-  name: ["member name", "name"],
-  shareBalance: ["share balance", "share capital"],
-  thriftBalance: ["thrift balance", "regular thrift"],
-  loanPrincipal: ["loan outstanding", "loan principal", "outstanding principal"],
-} as const;
-export type Field = keyof typeof FIELD_MAP;
-export const MONEY_FIELDS = ["shareBalance", "thriftBalance", "loanPrincipal"] as const;
+type Kind = "text" | "society" | "money" | "date" | "month" | "int" | "mobile";
+export interface Column { key: string; label: string; kind: Kind; required?: boolean; sample: string; aliases?: string[] }
+const society: Column = { key: "societyNo", label: "Society Number", kind: "society", required: true, sample: "DEMO-0001", aliases: ["society no", "membership no"] };
+const money = (key: string, label: string, required = false, sample = "0"): Column => ({ key, label, kind: "money", required, sample });
+const col = (key: string, label: string, kind: Kind, sample: string, required = true, aliases?: string[]): Column => ({ key, label, kind, sample, required, aliases });
 
-export interface ImportRow {
-  line: number; societyNo: string; name: string;
-  values: Partial<Record<(typeof MONEY_FIELDS)[number], Paise>>;
-  errors: string[]; mismatches: string[]; duplicate: boolean;
-}
-export interface Known { societyNo: string; name: string; shareBalance: Paise; thriftBalance: Paise; loanPrincipal: Paise }
+/** One definition per import type drives the template, column mapping and validation. Confirm against real Smart CBS exports. */
+export const IMPORT_KINDS = {
+  members: { label: "Member master data", columns: [society, col("name", "Member Name", "text", "Sample Member", true, ["name"]), col("dob", "Date of Birth", "date", "1990-01-31"), col("mobile", "Mobile Number", "mobile", "9000000099"),
+    col("employeeId", "Employee ID", "text", "EMP-1", false), col("generalNo", "General Number", "text", "GN-1", false), col("rank", "Rank", "text", "Police Constable", false), col("unit", "Unit", "text", "Central Zone", false), col("admissionDate", "Admission Date", "date", "2015-04-01", false)] },
+  nominees: { label: "Nominee details", columns: [society, col("name", "Nominee Name", "text", "Sample Nominee"), col("relation", "Relationship", "text", "Spouse"), col("dob", "Date of Birth", "date", "1992-05-10"), col("share", "Share Percent", "int", "100"), col("guardian", "Guardian", "text", "", false)] },
+  share: { label: "Share balances", columns: [society, money("balance", "Share Balance", true, "20000.00")] },
+  thrift: { label: "Thrift balances", columns: [society, money("balance", "Thrift Balance", true, "60000.00")] },
+  mbf: { label: "MBF balances", columns: [society, money("balance", "MBF Balance", true, "8000.00")] },
+  loans: { label: "Loan accounts", columns: [society, col("loanRef", "Loan Reference", "text", "LN-0001"), col("scheme", "Loan Scheme", "text", "Sample Long-Term Loan"), col("sanctionedOn", "Sanction Date", "date", "2025-01-15"),
+    money("amount", "Sanctioned Amount", true, "100000"), money("outstanding", "Loan Outstanding", true, "80000"), col("rateBps", "Rate Basis Points", "int", "1000"), col("months", "Tenure Months", "int", "60"), col("paid", "Instalments Paid", "int", "12"), money("emi", "EMI", false, "2125")] },
+  demands: { label: "Monthly demands", columns: [society, col("month", "Month", "month", "2026-12"), money("share", "Share"), money("thrift", "Thrift"), money("voluntary", "Voluntary"), money("mbf", "MBF"), money("principal", "Loan Principal"), money("interest", "Loan Interest"), money("other", "Other")] },
+  recoveries: { label: "Recovery records", columns: [society, col("month", "Month", "month", "2026-11"), col("date", "Recovery Date", "date", "2026-11-28"), money("amount", "Amount Recovered", true, "5000"), col("reference", "Recovery Reference", "text", "RCV-0001")] },
+  sureties: { label: "Surety information", columns: [society, col("loanRef", "Loan Reference", "text", "LN-0001"), col("startDate", "Start Date", "date", "2025-01-15")] },
+} satisfies Record<string, { label: string; columns: Column[] }>;
+export type ImportKind = keyof typeof IMPORT_KINDS;
 
-export function mapHeaders(headers: string[]): Partial<Record<Field, number>> {
-  const norm = headers.map((h) => h.trim().toLowerCase().replace(/[_.]+/g, " ").replace(/\s+/g, " "));
-  const out: Partial<Record<Field, number>> = {};
-  for (const [field, aliases] of Object.entries(FIELD_MAP)) {
-    const i = norm.findIndex((h) => (aliases as readonly string[]).includes(h));
-    if (i >= 0) out[field as Field] = i;
+const norm = (h: string) => h.trim().toLowerCase().replace(/[_.]+/g, " ").replace(/\s+/g, " ");
+/** Suggests a column for each field; the officer confirms or changes it. */
+export function suggestMapping(kind: ImportKind, headers: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const c of IMPORT_KINDS[kind].columns as Column[]) {
+    const names = [c.label, c.key, ...(c.aliases ?? [])].map(norm);
+    const i = headers.findIndex((h) => names.includes(norm(h)));
+    if (i >= 0) out[c.key] = i;
   }
   return out;
 }
-
-/** Validates and reconciles rows. It never changes balances: differences are only reported. */
-export function stageImport(table: string[][], known: Known[]): { rows: ImportRow[]; missing: Field[] } {
-  const [headers = [], ...body] = table;
-  const map = mapHeaders(headers);
-  const missing = (["societyNo", "name"] as Field[]).filter((f) => map[f] === undefined);
-  if (missing.length) return { rows: [], missing };
-  const seen = new Set<string>();
-  const rows = body.filter((r) => r.some((c) => c.trim())).map((r, idx) => {
-    const row: ImportRow = { line: idx + 2, societyNo: (r[map.societyNo!] ?? "").trim(), name: (r[map.name!] ?? "").trim(), values: {}, errors: [], mismatches: [], duplicate: false };
-    if (!row.societyNo) row.errors.push("Society number is missing");
-    if (!row.name) row.errors.push("Name is missing");
-    if (row.societyNo) { row.duplicate = seen.has(row.societyNo); seen.add(row.societyNo); }
-    if (row.duplicate) row.errors.push("Duplicate society number in this file");
-    const match = known.find((k) => k.societyNo === row.societyNo);
-    if (row.societyNo && !match) row.errors.push("No matching member account");
-    for (const f of MONEY_FIELDS) {
-      const col = map[f];
-      if (col === undefined || !(r[col] ?? "").trim()) continue;
-      const v = parsePaise(r[col]);
-      if (v === null || v < 0) row.errors.push(`Invalid amount for ${f}`);
-      else { row.values[f] = v; if (match && match[f] !== v) row.mismatches.push(f); }
+const validDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+/** Format checks only. Membership, duplicate and consistency checks happen in the database. */
+export function mapRows(kind: ImportKind, mapping: Record<string, number>, rows: string[][]) {
+  const columns = IMPORT_KINDS[kind].columns as Column[];
+  const missing = columns.filter((c) => c.required && !(mapping[c.key] >= 0)).map((c) => c.label);
+  const records = rows.map((r, idx) => {
+    const data: Record<string, string> = {}, errors: string[] = [];
+    for (const c of columns) {
+      const raw = (mapping[c.key] >= 0 ? (r[mapping[c.key]] ?? "") : "").trim().slice(0, 200);
+      if (!raw) { if (c.required) errors.push(`${c.label} is missing`); continue; }
+      let v: string | null = raw;
+      if (c.kind === "money") { const p = parsePaise(raw); v = p === null || p < 0 ? null : String(p); }
+      else if (c.kind === "date") v = validDate(raw) ? raw : null;
+      else if (c.kind === "month") v = /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : null;
+      else if (c.kind === "int") v = /^\d{1,6}$/.test(raw) ? raw : null;
+      else if (c.kind === "mobile") v = /^\d{10}$/.test(raw) ? raw : null;
+      else if (c.kind === "society") v = raw.toUpperCase();
+      if (v === null) errors.push(`${c.label} is not valid`); else data[c.key] = v;
     }
-    if (match && row.name && match.name.toLowerCase() !== row.name.toLowerCase()) row.mismatches.push("name");
-    return row;
+    return { line: idx + 2, data, errors };
   });
-  return { rows, missing };
+  return { missing, records };
 }
-
 export const csvSafe = (v: string | number) => {
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;

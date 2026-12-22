@@ -28,14 +28,6 @@ const CONTENT_NEXT: Record<ContentState, ContentState[]> = {
 };
 export const nextContentStates = (s: ContentState) => CONTENT_NEXT[s];
 
-export const REQUEST_STATES = ["Submitted", "Verified", "Approved", "Rejected", "Resolved"] as const;
-export type RequestState = (typeof REQUEST_STATES)[number];
-
-/** Maker-checker: the person approving may not be the maker or the verifier. */
-export function checkerAllowed(checkerId: string, ...makers: (string | undefined)[]) {
-  return !makers.includes(checkerId);
-}
-
 export const age = (dob: string, on: Date) => {
   const d = new Date(dob);
   let a = on.getUTCFullYear() - d.getUTCFullYear();

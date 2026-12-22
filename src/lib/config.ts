@@ -1,5 +1,9 @@
 export const APP_MODE: "demo" | "production" = process.env.APP_MODE === "production" ? "production" : "demo";
 export const isDemo = APP_MODE === "demo";
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+/** A data source exists. Production without Supabase settings shows no records and refuses sign-in. */
+export const hasBackend = isDemo || !!(SUPABASE_URL && SUPABASE_KEY);
 
 export function sessionSecret(): string {
   const s = process.env.SESSION_SECRET;

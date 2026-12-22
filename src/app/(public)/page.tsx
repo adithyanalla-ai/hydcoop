@@ -2,20 +2,22 @@ import Link from "next/link";
 import Image from "next/image";
 import { LogIn, Landmark, PiggyBank, FileText, Users, HeartHandshake, Download, LifeBuoy, ShieldCheck, ArrowRight } from "lucide-react";
 import { getT } from "@/lib/i18n";
-import { published, officeBearers, directors, loc } from "@/data/public";
+import { published, board, pageBlock, loc } from "@/data/public";
+import { BoardGrid } from "@/components/board";
 import { SectionHead } from "@/components/ui";
-import { LeaderCards, NoticeList, ActivityCards, Placeholder } from "@/components/public";
+import { NoticeList, ActivityCards, PageText } from "@/components/public";
 import { Reveal } from "@/components/client";
 
 const SERVICES = [
-  ["Member Login", "/login", LogIn], ["Loan Information", "/loan-schemes", Landmark], ["Savings and Shares", "/savings", PiggyBank], ["Financial Statements", "/member/statements", FileText],
+  ["Member Login", "/member/login", LogIn], ["Loan Information", "/loan-schemes", Landmark], ["Savings and Shares", "/savings", PiggyBank], ["Financial Statements", "/member/statements", FileText],
   ["Nominee Services", "/member/nominees", Users], ["Welfare and Scholarships", "/welfare", HeartHandshake], ["Forms and Downloads", "/downloads", Download], ["Helpdesk", "/contact", LifeBuoy],
 ] as const;
 
 export default async function Home() {
   const { t, lang } = await getT();
   const sec = "wrap py-10 sm:py-14";
-  const stats = ["Total members", "Serving members", "Retired members", "Years of service"].map((k) => ({ k, v: published("statistic").find((s) => s.title === k)?.body }));
+  const [statistics, welfare, notices, activities, faqs, hero, about, members] = await Promise.all([published("statistic"), published("welfare"), published("notice"), published("activity"), published("faq"), pageBlock("home"), pageBlock("about"), board()]);
+  const stats = ["Total members", "Serving members", "Retired members", "Years of service"].map((k) => ({ k, v: statistics.find((s) => s.title === k)?.body }));
   return (
     <>
       <section className="border-b border-gold/30 bg-ivory">
@@ -23,9 +25,9 @@ export default async function Home() {
           <Reveal>
             <p className="eyebrow">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
             <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl lg:text-6xl">{t("One Society. One Account. Every Service.")}</h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">{t("A co-operative home for the police fraternity: savings, credit and welfare services, in one trusted place.")}</p>
+            <p className="mt-5 max-w-xl text-lg text-muted">{hero ? loc(hero, lang).body : t("A co-operative home for the police fraternity: savings, credit and welfare services, in one trusted place.")}</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link className="btn text-lg" href="/login">{t("Access Member Account")}<ArrowRight size={20} aria-hidden /></Link>
+              <Link className="btn text-lg" href="/member/login">{t("Access Member Account")}<ArrowRight size={20} aria-hidden /></Link>
               <Link className="btn-2 text-lg" href="#services">{t("Explore Society Services")}</Link>
             </div>
           </Reveal>
@@ -67,7 +69,7 @@ export default async function Home() {
         <div>
           <SectionHead title={t("About the Society")} href="/about" link={t("View details")} />
           <p className="text-muted">The Society is a member-owned co-operative serving police personnel, retired members and their families through thrift, credit and welfare.</p>
-          <div className="mt-4"><Placeholder>History, founding year and objectives will be published after the Society approves the text.</Placeholder></div>
+          <div className="mt-4"><PageText block={about} lang={lang}>History, founding year and objectives will be published after the Society approves the text.</PageText></div>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2">
           {[["Thrift", "Regular saving that builds member security."], ["Mutual credit", "Loans under approved scheme rules."], ["Collective welfare", "Support for members and their families."], ["Transparency", "Approved reports and circulars, openly listed."]].map(([h, b]) => (
@@ -75,8 +77,7 @@ export default async function Home() {
         </ul>
       </section>
 
-      <section className={sec}><SectionHead title={t("Principal office bearers")} href="/leadership" link={t("View all")} /><LeaderCards items={officeBearers()} /></section>
-      <section className={sec}><SectionHead title={t("Board of Directors")} href="/directors" link={t("View All Directors")} /><LeaderCards items={directors()} /></section>
+      <section className={sec} aria-labelledby="board"><SectionHead title={t("Board of Co-op Credit Society")} href="/board" link={t("View all")} /><BoardGrid members={members} /></section>
 
       <section className="bg-ivory"><div className={sec}>
         <SectionHead title={t("Loan Schemes")} href="/loan-schemes" link={t("View details")} />
@@ -87,11 +88,11 @@ export default async function Home() {
 
       <section className={sec}>
         <SectionHead title={t("Welfare and Scholarships")} href="/welfare" link={t("View details")} />
-        <ul className="grid gap-4 md:grid-cols-3">{published("welfare").map((w) => <li key={w.id} className="card"><p className="eyebrow">{w.category}</p><h3 className="mt-1 text-lg font-bold">{loc(w, lang).title}</h3><p className="text-muted">{loc(w, lang).body}</p></li>)}</ul>
+        <ul className="grid gap-4 md:grid-cols-3">{welfare.map((w) => <li key={w.id} className="card"><p className="eyebrow">{w.category}</p><h3 className="mt-1 text-lg font-bold">{loc(w, lang).title}</h3><p className="text-muted">{loc(w, lang).body}</p></li>)}</ul>
       </section>
 
-      <section className={sec}><SectionHead title={t("Notices and Circulars")} href="/notices" link={t("View all")} /><NoticeList items={published("notice").slice(0, 3)} /></section>
-      <section className={sec}><SectionHead title={t("Recent society activities")} href="/activities" link={t("View all")} /><ActivityCards items={published("activity").slice(0, 3)} /></section>
+      <section className={sec}><SectionHead title={t("Notices and Circulars")} href="/notices" link={t("View all")} /><NoticeList items={notices.slice(0, 3)} /></section>
+      <section className={sec}><SectionHead title={t("Recent society activities")} href="/activities" link={t("View all")} /><ActivityCards items={activities.slice(0, 3)} /></section>
 
       <section className="bg-deep text-ivory"><div className={sec}>
         <SectionHead title={t("Transparency and Governance")} />
@@ -103,8 +104,8 @@ export default async function Home() {
       <section className={sec}>
         <SectionHead title={t("Member assistance")} href="/faq" link={t("View all")} />
         <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
-          <div className="space-y-2">{published("faq").slice(0, 3).map((f) => <details key={f.id} className="card !py-3"><summary className="min-h-8 cursor-pointer font-bold">{loc(f, lang).title}</summary><p className="mt-2 text-muted">{loc(f, lang).body}</p></details>)}</div>
-          <div className="card bg-ivory"><h3 className="text-lg font-bold">{t("Helpdesk")}</h3><p className="text-muted">Signed-in members can raise and track a grievance online.</p><div className="mt-4 flex flex-col gap-2"><Link className="btn" href="/member/services/new?category=General%20grievance">Raise a grievance</Link><Link className="btn-2" href="/contact">{t("Contact and Helpdesk")}</Link></div></div>
+          <div className="space-y-2">{faqs.slice(0, 3).map((f) => <details key={f.id} className="card !py-3"><summary className="min-h-8 cursor-pointer font-bold">{loc(f, lang).title}</summary><p className="mt-2 text-muted">{loc(f, lang).body}</p></details>)}</div>
+          <div className="card bg-ivory"><h3 className="text-lg font-bold">{t("Helpdesk")}</h3><p className="text-muted">Signed-in members can raise and track a grievance online.</p><div className="mt-4 flex flex-col gap-2"><Link className="btn" href="/member/grievances/new?category=General%20Grievance">Raise a grievance</Link><Link className="btn-2" href="/contact">{t("Contact and Helpdesk")}</Link></div></div>
         </div>
       </section>
     </>
