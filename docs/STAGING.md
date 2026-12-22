@@ -84,13 +84,16 @@ In the same shell, before the `unset` above:
 ```bash
 node scripts/seed-staging-accounts.mjs oqfrclrytvyhytireiry
 ```
-| Employee Code | Member | Password |
-|---|---|---|
-| `EMP-D5200` | primary demonstration member | `Password@EMP-D5200` |
-| `EMP-D5201`, `EMP-D5202` | serving members | `Password@<Employee Code>` |
-| `EMP-D5203` | retired | same pattern |
-| `EMP-D5206` | no active loan | same pattern |
-| `EMP-D5207` | suspended: sign-in must be refused | same pattern |
+It gives all 50 demonstration members a sign-in (Node 22 needed; on Windows use Git Bash).
+The password is always `Password@<Employee Code>`.
+
+| Employee Code | Use for testing |
+|---|---|
+| `EMP-D5200` | primary demonstration member |
+| `EMP-D5201`, `EMP-D5202` | serving members |
+| `EMP-D5203` | retired |
+| `EMP-D5206` | no active loan |
+| `EMP-D5207` | suspended: sign-in must be refused |
 
 The script stops unless the project reference matches, the database is marked fictional and every member number starts
 `DEMO-`. These passwords are public knowledge: never use the pattern for real members. Photographs are drawn

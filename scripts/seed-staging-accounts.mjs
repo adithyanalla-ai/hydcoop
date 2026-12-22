@@ -1,5 +1,5 @@
 // Creates sign-ins and placeholder photographs for the FICTIONAL members loaded by supabase/seed/staging_demo.sql.
-// Run it yourself. The server key is read from your shell; it is never printed or stored.
+// Needs Node 22. Run it yourself. The server key is read from your shell; it is never printed or stored.
 //   NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/seed-staging-accounts.mjs <project-ref>
 // Demo passwords are deliberately predictable (Password@<employee code>), so it refuses any database that is not
 // marked as fictional or that holds a single non-demonstration member. Safe to run again.
@@ -7,8 +7,8 @@ import { createClient } from "@supabase/supabase-js";
 import { createHash, randomUUID } from "node:crypto";
 import { deflateSync, crc32 } from "node:zlib";
 
-const ACCOUNTS = [["DEMO-0001", "active", "primary member"], ["DEMO-0002", "active", "serving member"], ["DEMO-0003", "active", "serving member"],
-  ["DEMO-0004", "active", "retired member"], ["DEMO-0007", "active", "no active loan"], ["DEMO-0008", "suspended", "suspended account"]];
+// Every demonstration member gets a sign-in. DEMO-0008 stays suspended so that refusal can be tested.
+const SUSPENDED = "DEMO-0008";
 
 const stop = (m) => { console.error(m); process.exit(1); };
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY, ref = process.argv[2];
@@ -46,8 +46,9 @@ async function photo(bucket, memberId, label) {
   return { id, path };
 }
 
-for (const [societyNo, status, note] of ACCOUNTS) {
-  const member = await ok(sb.from("members").select("id, full_name").eq("society_no", societyNo).single());
+const members = await ok(sb.from("members").select("id, full_name, society_no").order("society_no"));
+for (const member of members) {
+  const societyNo = member.society_no, status = societyNo === SUSPENDED ? "suspended" : "active";
   const { employee_id: code } = await ok(sb.from("member_service_details").select("employee_id").eq("member_id", member.id).single());
   const password = `Password@${code}`;
   const link = await ok(sb.from("member_account_links").select("user_id").eq("member_id", member.id).maybeSingle());
@@ -70,6 +71,7 @@ for (const [societyNo, status, note] of ACCOUNTS) {
     const p = await photo("nominee-photos", member.id, `nominee-${i + 1}`);
     await ok(sb.from("nominees").update({ photo_file: p.id }).eq("id", n.id));
   }
-  console.log(`${code.padEnd(10)} ${societyNo}  ${note}`);
+  console.log(`${code.padEnd(10)} ${societyNo}  ${status}`);
 }
-console.log("\nSign in with the Employee Code and Password@<Employee Code>. Administrators: npm run admin:create.");
+console.log(`\n${members.length} members have a sign-in and placeholder photographs.`);
+console.log("Sign in with the Employee Code and Password@<Employee Code>. Administrators: npm run admin:create.");
