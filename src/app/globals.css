@@ -1,24 +1,33 @@
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/manrope";
 @import "@fontsource-variable/noto-sans-telugu";
 
 @theme {
-  --color-society: #086B3B; --color-bronze: #A96917; --color-bronze-ink: #8A540F; --color-gold: #D4A64A;
-  --color-ivory: #FFF9EC; --color-deep: #18362B; --color-sage: #EEF3EE; --color-line: #E3E8E1; --color-muted: #52655C;
+  /* Brand palette, taken from the official logo. Change colours, radii and shadows here only. */
+  --color-society: #086B3B; --color-deep: #18362B; --color-mint: #DDEFE3; --color-sage: #F1F7F2;
+  --color-bronze: #A96917; --color-bronze-ink: #8A540F; --color-gold: #D4A64A; --color-ivory: #FFF9EC; --color-brown: #563511;
+  --color-ink: #182B24; --color-muted: #52665B; --color-line: #DCE8DF;
+  --shadow-card: 0 1px 2px rgba(24,54,43,.05); --shadow-raised: 0 10px 30px rgba(24,54,43,.10);
   --font-sans: "Manrope Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+  --font-display: var(--font-sans);
 }
 html { scroll-behavior: smooth; }
-body { background: #fff; color: var(--color-deep); font-family: var(--font-sans); font-size: 16px; line-height: 1.6; overflow-wrap: break-word; }
-h1,h2,h3,h4 { font-family: var(--font-display); line-height: 1.2; letter-spacing: -0.01em; }
+body { background: #fff; color: var(--color-ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.6; overflow-wrap: break-word; }
+h1,h2,h3,h4 { font-family: var(--font-display); line-height: 1.2; letter-spacing: -0.015em; color: var(--color-deep); }
+.on-dark :is(h1,h2,h3,h4) { color: inherit; }
 html[lang="te"] h1, html[lang="te"] h2, html[lang="te"] h3 { line-height: 1.4; letter-spacing: 0; }
 .money { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 3px solid var(--color-bronze); outline-offset: 2px; }
 
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
-  .card { @apply min-w-0 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(24,54,43,.05)]; }
+  .wrap { @apply mx-auto w-full max-w-[84rem] px-4 sm:px-6 lg:px-8; }
+  .section { @apply py-8 sm:py-10 lg:py-14; }
+  .title-page { font-size: clamp(2rem, 1.6rem + 1.4vw, 2.625rem); }
+  .title-portal, [data-portal] .title-page { font-size: clamp(1.625rem, 1.45rem + .7vw, 2rem); }
+  .title-section { font-size: clamp(1.375rem, 1.2rem + .7vw, 1.75rem); }
+  /* Columns follow the number of items: one item fills the row, no empty tracks are reserved. */
+  .auto-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col, 17rem)), 1fr)); }
+  .card { @apply min-w-0 rounded-2xl border border-line bg-white p-5 shadow-card; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-society px-5 py-2.5 text-center font-semibold text-white transition hover:bg-deep active:scale-[.98] disabled:opacity-50; }
   .btn-2 { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 py-2.5 text-center font-semibold text-deep transition hover:border-society hover:bg-sage active:scale-[.98]; }
   .input { @apply min-h-12 w-full rounded-xl border border-[#c5cfc6] bg-white px-3.5 py-2.5 text-base text-deep; }
@@ -41,7 +50,7 @@ details[open]::details-content { opacity: 1; }
 @keyframes grow { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after, details::details-content { animation: none !important; transition: none !important; }
 }
 /* opacity only: a transform here would break position:fixed descendants */
 .page-in { animation: pagein .25s ease-out; }
@@ -57,3 +66,10 @@ details[open]::details-content { opacity: 1; }
   .ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused !important; }
 }
 @keyframes ticker { to { transform: translateX(-50%); } }
+
+/* Hero word: each new word rolls up into a clipped one-line window. */
+.roll-in { animation: rollin .45s cubic-bezier(.22,.8,.3,1) both; }
+.roll-out { animation: rollout .45s cubic-bezier(.22,.8,.3,1) both; }
+@keyframes rollin { from { transform: translateY(100%); opacity: 0; } }
+@keyframes rollout { to { transform: translateY(-100%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .roll-out { display: none; } }

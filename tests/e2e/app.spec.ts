@@ -653,7 +653,11 @@ test("two-step sign-in page is for administrators and is honest in the demonstra
 test("online application is received, listed for the office, and does not create a member", async ({ browser, page }) => {
   await page.goto("/membership/apply");
   await expect(page.getByRole("note")).toContainText("does not reach the Society");
-  for (const [label, value] of [["Full name", "Demo Online Applicant"], ["Mobile (10 digits)", "9000000902"], ["Date of birth", "1994-04-04"], ["Employee Code", "ONL902"], ["Residential address", "Line 2, Hyderabad"]]) await page.getByLabel(label, { exact: true }).fill(value);
+  for (const step of [[["Full name", "Demo Online Applicant"], ["Date of birth", "1994-04-04"]], [["Employee Code", "ONL902"]], [["Mobile (10 digits)", "9000000902"], ["Residential address", "Line 2, Hyderabad"]]]) {
+    for (const [label, value] of step) await page.getByLabel(label, { exact: true }).fill(value);
+    await page.getByRole("button", { name: "Continue" }).click();
+  }
+  await expect(page.getByTestId("review")).toContainText("Demo Online Applicant");
   await page.getByLabel(/details are correct/).check();
   await page.getByLabel("I have entered fictitious details.").check();
   await page.getByRole("button", { name: "Submit application" }).click();
@@ -749,4 +753,22 @@ test("announcements, event gallery and committee history go public only after ap
   await publish("/admin/committees", "Demo Committee 2018");
   await page.goto("/former-committees");
   await expect(page.locator("main")).toContainText("Demo Former Director");
+});
+
+test("home: rolling headline, compact member assistance, and no motion when asked", async ({ browser }) => {
+  // The suite reduces motion by default; this page asks for it explicitly.
+  const page = await (await browser.newContext({ reducedMotion: "no-preference", viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your Society. Always Within Reach.");
+  const width = () => page.getByTestId("hero-word").evaluate((e) => e.getBoundingClientRect().width);
+  const before = await width();
+  await expect(page.getByTestId("hero-word").locator(".roll-in")).toHaveText("Finances.", { timeout: 6000 });
+  expect(await width()).toBe(before);
+  await page.getByRole("button", { name: "Pause animation" }).click();
+  const box = await page.getByTestId("assistance").boundingBox();
+  expect(box!.height).toBeLessThan(280);
+  expect(await page.getByTestId("assistance").evaluate((s) => s.getBoundingClientRect().bottom - document.querySelector("footer")!.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1);
+  const still = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  await still.goto("/");
+  await expect(still.getByRole("button", { name: "Pause animation" })).toHaveCount(0);
 });

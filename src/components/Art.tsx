@@ -21,9 +21,9 @@ export function ServiceCard({ art, title, text, href }: { art: ArtName; title: s
 /** Compact row used for member shortcuts. */
 export function ShortcutCard({ art, title, href }: { art: ArtName; title: string; href: string }) {
   return (
-    <Link href={href} className="card art-card flex h-full items-center gap-3 !p-3">
-      <Art name={art} size={56} className="art size-12 sm:size-14" />
-      <span className="min-w-0 font-semibold leading-snug">{title}</span>
+    <Link href={href} className="card art-card flex h-full items-center gap-2 !p-2.5 sm:gap-3 sm:!p-3">
+      <Art name={art} size={56} className="art size-10 sm:size-14" />
+      <span className="min-w-0 text-sm font-semibold leading-snug sm:text-base">{title}</span>
     </Link>
   );
 }

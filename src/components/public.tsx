@@ -37,11 +37,11 @@ export async function ActivityCards({ items }: { items: Content[] }) {
   const { lang } = await getT();
   if (!items.length) return <Empty text="Nothing to show yet." />;
   return (
-    <ul className="grid gap-5 md:grid-cols-3">
+    <ul className="auto-grid">
       {items.map((a) => (
         <li key={a.id} className="group overflow-hidden rounded-2xl border border-line bg-white">
           <Link href={`/activities/${a.id}`}>
-            <Cover id={a.imageId ?? undefined} alt={loc(a, lang).title} />
+            {a.imageId && <Cover id={a.imageId} alt={loc(a, lang).title} />}
             <div className="p-4"><p className="eyebrow">{a.category}</p><h3 className="mt-1 text-lg font-bold group-hover:text-society">{loc(a, lang).title}</h3>
               <p className="mt-2 flex items-center gap-2 text-sm text-muted"><CalendarDays size={16} aria-hidden />{fmtDate(a.date)}</p></div>
           </Link>

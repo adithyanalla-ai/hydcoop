@@ -27,6 +27,7 @@ export default async function Page() {
           <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4">
             <Link className="link" href="/contact"><LifeBuoy size={18} aria-hidden />{t("Contact Society Office")}</Link>
             <Link className="link" href="/member/forgot-password#activation">{t("Account Activation")}</Link>
+            <Link className="link" href="/membership/apply">{t("Apply for Membership")}</Link>
           </p>
           {isDemo && (
             <div className="mt-4 rounded-xl bg-sage p-3 text-sm" data-testid="demo-accounts">
@@ -35,7 +36,7 @@ export default async function Page() {
             </div>
           )}
         </section>
-        <aside className="flex items-center gap-4 border-t border-line bg-ivory p-5 text-left sm:p-8 lg:order-1 lg:flex-col lg:justify-center lg:border-r lg:border-t-0 lg:p-10 lg:text-center">
+        <aside className="flex items-center gap-4 border-t border-line bg-mint p-5 text-left sm:p-8 lg:order-1 lg:flex-col lg:justify-center lg:border-r lg:border-t-0 lg:p-10 lg:text-center">
           <Art name="login" size={340} priority className="h-auto w-24 sm:w-32 lg:w-[280px] xl:w-[320px]" />
           <div>
             <h2 className="text-lg font-bold sm:text-xl lg:mt-2 lg:text-2xl">{t("Your Society. Always Within Reach.")}</h2>

@@ -10,7 +10,7 @@ export function DemandBreakdown({ demand, total, pending, t }: { demand: Demand;
     <div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Total demand", total], ["Actual recovered", demand.recovered], ["Pending recovery", pending], ["Adjustments", demand.adjustments]].map(([k, v]) => (
-          <div key={k as string} className="rounded-xl bg-sage p-3"><p className="text-sm text-muted">{t(k as string)}</p><p className={`money text-xl font-extrabold ${k === "Pending recovery" && (v as number) > 0 ? "text-bronze-ink" : ""}`}>{formatINR(v as number)}</p></div>
+          <div key={k as string} className="rounded-xl bg-sage p-3"><p className="text-sm text-muted">{t(k as string)}</p><p className={`money text-xl font-bold ${k === "Pending recovery" && (v as number) > 0 ? "text-bronze-ink" : ""}`}>{formatINR(v as number)}</p></div>
         ))}
       </div>
       {total > 0 && <div className="my-4 flex h-4 overflow-hidden rounded-full" aria-hidden>{lines.map((l) => <div key={l.k} className="grow-bar" style={{ width: `${(l.v / total) * 100}%`, background: l.c }} />)}</div>}

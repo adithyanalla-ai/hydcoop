@@ -35,19 +35,19 @@ export async function Header() {
   return (
     <>
       <DemoBar />
-      <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-white shadow-card">
         <MenuCloser />
-        <div className="wrap flex min-h-[72px] items-center justify-between gap-2">
+        <div className="wrap flex min-h-16 items-center justify-between gap-2">
           <Link href="/" className="shrink-0" aria-label={t("City Police Co-operative Credit Society Ltd., Hyderabad")}>
-            <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={232} height={50} priority className="h-auto w-[156px] min-[380px]:w-[196px] sm:w-[232px]" />
+            <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={232} height={50} priority className="h-auto w-[150px] min-[380px]:w-[184px] sm:w-[208px]" />
           </Link>
           <div className="flex items-center gap-2">
             <LangSwitch />
             <Link href="/member/login" className="btn !hidden sm:!inline-flex"><LogIn size={18} aria-hidden />{t("Member Login")}</Link>
             <details data-menu className="min-[1200px]:hidden">
               <summary className="btn-2 !px-3 list-none" aria-label="Menu"><Menu aria-hidden /></summary>
-              <nav aria-label="Mobile" className="absolute inset-x-0 top-full max-h-[75vh] overflow-y-auto border-b border-line bg-white p-4 shadow-lg">
-                <Link href="/member/login" className="btn mb-3 w-full">{t("Member Login")}</Link>
+              <nav aria-label="Mobile" className="absolute inset-x-0 top-full max-h-[calc(100dvh-9rem)] overflow-y-auto border-b border-line bg-white p-4 shadow-lg">
+                <div className="mb-3 grid gap-2 sm:grid-cols-2"><Link href="/member/login" className="btn">{t("Member Login")}</Link><Link href="/admin/login" className="btn-2">{t("Staff portal")}</Link></div>
                 <div className="grid gap-x-6 sm:grid-cols-2">
                   {NAV.map((n) => (
                     <div key={n.label}>
@@ -60,12 +60,12 @@ export async function Header() {
             </details>
           </div>
         </div>
-        <nav aria-label="Primary" className="wrap hidden gap-1 border-t border-line min-[1200px]:flex">
+        <nav aria-label="Primary" className="wrap hidden gap-1 border-t border-line text-[15px] min-[1200px]:flex">
           {NAV.map((n) => n.href
-            ? <Link key={n.label} href={n.href} className="flex min-h-12 items-center rounded-lg px-3 font-semibold hover:bg-sage">{t(n.label)}</Link>
+            ? <Link key={n.label} href={n.href} className="flex min-h-11 items-center rounded-lg px-3 font-semibold hover:bg-sage">{t(n.label)}</Link>
             : (
               <details data-menu key={n.label} name="topnav" className="group relative">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-1 rounded-lg px-3 font-semibold hover:bg-sage">{t(n.label)}<ChevronDown size={16} aria-hidden className="transition group-open:rotate-180" /></summary>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg px-3 font-semibold hover:bg-sage">{t(n.label)}<ChevronDown size={16} aria-hidden className="transition group-open:rotate-180" /></summary>
                 <div className="absolute left-0 top-full z-50 w-72 rounded-2xl border border-line bg-white p-2 shadow-xl">
                   {n.items!.map(([l, h]) => <Link key={h} href={h} className="flex min-h-11 items-center rounded-lg px-3 hover:bg-sage">{t(l)}</Link>)}
                 </div>
@@ -80,11 +80,11 @@ export async function Header() {
 export async function Footer() {
   const { t } = await getT();
   return (
-    <footer className="mt-16 border-t-4 border-gold bg-ivory">
-      <div className="wrap grid gap-8 py-10 md:grid-cols-4">
+    <footer className="border-t-4 border-gold bg-ivory">
+      <div className="wrap grid gap-6 py-8 md:grid-cols-4">
         <div className="md:col-span-2">
           <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={320} height={69} className="h-auto w-full max-w-[320px]" />
-          <p className="mt-3 font-display font-bold">{t("One Society. One Account. Every Service.")}</p>
+          <p className="mt-3 font-display font-bold">{t("Your Society. Always Within Reach.")}</p>
         </div>
         <div><h2 className="mb-2 font-bold">{t("Important links")}</h2>
           <ul>{[["Loan Schemes", "/loan-schemes"], ["Notices and Circulars", "/notices"], ["Forms and Downloads", "/downloads"], ["Transparency and Governance", "/transparency"], ["Privacy and policies", "/privacy"]].map(([l, h]) => <li key={h}><Link className="inline-flex min-h-9 items-center hover:underline" href={h}>{t(l)}</Link></li>)}

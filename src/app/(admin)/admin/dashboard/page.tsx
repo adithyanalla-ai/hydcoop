@@ -34,19 +34,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   ];
   const linkable = (h?: string) => h && (h.startsWith("/admin/grievances") ? can("grievances.manage") : h.startsWith("/admin/members") ? can("members.read") : h === "/admin/loans" ? can("loans.process") || can("loans.approve") : h === "/admin/imports" ? can("imports.stage") || can("imports.approve") : can("content.edit") || can("content.publish"));
   const actions: [string, string, string][] = [["Add member", "/admin/members#add", "members.write"], ["Review requests", "/admin/grievances?view=new", "grievances.manage"], ["Upload Smart CBS file", "/admin/imports", "imports.stage"], ["Add a notice", "/admin/content/new", "content.edit"], ["Manage Board", "/admin/board", "content.edit"]];
-  return <div className="space-y-7"><PageHead title="Overview" intro="Counts come from the records in this system." />
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{stats.map(([k, v, h]) => {
-      const body = <><dt className="text-muted">{k}</dt><dd className="money text-3xl font-extrabold text-society" data-testid={`stat-${k}`}>{v}</dd></>;
-      return linkable(h) ? <Link key={k} href={h!} className="card !p-4 hover:border-society">{body}</Link> : <div key={k} className="card !p-4">{body}</div>;
+  return <div className="space-y-5"><PageHead title="Overview" intro="Counts come from the records in this system." />
+    <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">{stats.map(([k, v, h]) => {
+      const body = <><dt className="text-sm leading-snug text-muted">{k}</dt><dd className="money text-2xl font-bold text-society" data-testid={`stat-${k}`}>{v}</dd></>;
+      return linkable(h) ? <Link key={k} href={h!} className="card !p-3 hover:border-society">{body}</Link> : <div key={k} className="card !p-3">{body}</div>;
     })}</dl>
-    <section className="card"><h2 className="mb-2 font-bold">Activity between two dates</h2>
+    {o.money && <section><SectionHead title="Financial position" /><p className="mb-2 text-sm text-muted">From imported records as of {fmtDate(o.money.asOf)}</p>
+      <dl className="grid gap-3 sm:grid-cols-3">{([["Share capital", o.money.share], ["Regular thrift", o.money.thrift], ["Loans outstanding", o.money.loans]] as const).map(([k, v]) => <div key={k} className="card !bg-ivory"><dt className="text-muted">{k}</dt><dd className="money text-2xl font-bold">{v === null ? "Not available" : formatINR(v)}</dd></div>)}</dl></section>}
+    <section><SectionHead title="Quick actions" /><div className="flex flex-wrap gap-2">{actions.filter(([, , p]) => can(p)).map(([l, h]) => <Link key={l} className="btn-2" href={h}>{l}</Link>)}</div></section>
+    <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      <section className="card"><h2 className="mb-2 font-bold">Activity between two dates</h2>
       <form method="get" className="mb-3 flex flex-wrap items-end gap-2"><Field label="From" name="from" type="date" defaultValue={a.from} /><Field label="To" name="to" type="date" defaultValue={a.to} /><button className="btn-2">Show</button></form>
       <p>{a.received} request(s) received and {a.resolvedInPeriod} resolved.{a.byStatus.length > 0 && ` Received requests now stand at: ${a.byStatus.map(([k, v]) => `${k} ${v}`).join(", ")}.`}</p>
       {a.imports.length > 0 && <ul className="mt-2 text-sm text-muted">{a.imports.map((i, n) => <li key={n}>{i.file} · {i.status} · {fmtDate(i.at)}</li>)}</ul>}</section>
-    {o.money && <section><SectionHead title="Financial position" /><p className="mb-2 text-sm text-muted">From imported records as of {fmtDate(o.money.asOf)}</p>
-      <dl className="grid gap-3 sm:grid-cols-3">{([["Share capital", o.money.share], ["Regular thrift", o.money.thrift], ["Loans outstanding", o.money.loans]] as const).map(([k, v]) => <div key={k} className="card !bg-ivory"><dt className="text-muted">{k}</dt><dd className="money text-2xl font-extrabold">{v === null ? "Not available" : formatINR(v)}</dd></div>)}</dl></section>}
-    <section><SectionHead title="Quick actions" /><div className="flex flex-wrap gap-2">{actions.filter(([, , p]) => can(p)).map(([l, h]) => <Link key={l} className="btn-2" href={h}>{l}</Link>)}</div></section>
-    <div className="grid gap-5 lg:grid-cols-2">
       <section className="card"><h2 className="mb-2 font-bold">Waiting for attention</h2><ul className="space-y-1">
         <li>{o.newRequests} new request(s) to pick up</li><li>{o.pendingNominations} nomination change(s) awaiting approval</li><li>{o.pendingContent} website item(s) awaiting approval or publication</li>
         <li>Last import: {o.lastImport ? `${o.lastImport.file} (${o.lastImport.status}, ${fmtDate(o.lastImport.at)})` : "no file has been imported"}</li></ul></section>
