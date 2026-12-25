@@ -4,6 +4,9 @@ import { rpc, UserError } from "@/data/rpc";
 import { toCsv, csvSafeCell } from "@/lib/import";
 import { period } from "@/lib/period";
 import { METRICS, type Row } from "@/lib/metrics";
+import { tablePdf, pdfResponse } from "@/lib/pdf";
+import { showsFictional } from "@/data/public";
+import { formatINR } from "@/lib/money";
 
 /** The same rows as the screen, with the same filters. The database checks the permission and logs the export. */
 export async function GET(req: Request) {
@@ -21,6 +24,16 @@ export async function GET(req: Request) {
     ...rows.map((r) => [r.name, r.society_no ?? "", r.employee_code ?? "", r.ref, r.category ?? "", r.account ?? "", r.direction ?? "", r.on_date ?? "", r.amount === null ? "" : r.amount / 100, r.status ?? "", r.detail ?? ""])];
   const name = `${metric}_${p.from}_${p.to}`;
   const headers = (type: string, ext: string) => ({ "Content-Type": type, "Content-Disposition": `attachment; filename="${name}.${ext}"`, "Cache-Control": "private, no-store" });
+  if (u.get("format") === "pdf") {
+    // A long PDF is unreadable and slow to build; the spreadsheet formats carry the full list.
+    if (rows.length > 2000) return new Response("Too many records for a PDF. Narrow the filters, or download CSV or Excel.", { status: 413 });
+    const money = METRICS[metric].money && metric !== "transactions", total = rows.reduce((a, r) => a + (r.amount ?? 0), 0);
+    const notice = (await showsFictional()) ? "DEMONSTRATION DATA - not an official record." : "Smart CBS remains the authoritative record.";
+    return pdfResponse(await tablePdf(METRICS[metric].label, [notice, `Period: ${p.from} to ${p.to}`, `${rows.length} records${money ? ` - total ${formatINR(total, { paise: true })}` : ""}`],
+      ["Name", "Society no.", "Reference", "Category / account", "Money", "Date", "Amount", "Status"],
+      rows.map((r) => [r.name, r.society_no ?? "", r.ref, [r.category, r.account].filter(Boolean).join(" / "), r.direction ?? "", r.on_date ?? "", r.amount === null ? "" : formatINR(r.amount, { paise: true }), r.status ?? ""]),
+      `Generated ${new Date().toISOString().slice(0, 10)}`, { landscape: true, widths: [2.2, 1.3, 1.6, 1.8, 1, 1, 1.3, 1.1] }), `${name}.pdf`);
+  }
   if (u.get("format") === "xlsx") {
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Records");
     ws.addRows(table.map((r) => r.map(csvSafeCell)));

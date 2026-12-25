@@ -21,7 +21,7 @@ export function HeroWord({ lead, words, tail, pause, play }: { lead: string; wor
   const now = still ? 0 : step % words.length, before = (now + words.length - 1) % words.length;
   return (
     <>
-      <h1 className="font-bold" style={{ fontSize: "clamp(2.25rem, 1.3rem + 3.9vw, 4.25rem)", lineHeight: 1.12 }}>
+      <h1 className="font-bold" style={{ fontSize: "clamp(2rem, 1.3rem + 3.4vw, 4rem)", lineHeight: 1.12 }}>
         <span className="sr-only">{lead} {words[0]} {tail}</span>
         <span aria-hidden className="block">{lead}{" "}
           {/* Every word sits in the same grid cell, so the window is as wide as the longest one and nothing shifts. */}

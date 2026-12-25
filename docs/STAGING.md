@@ -141,3 +141,15 @@ Apply `supabase/migrations/0017_admin_dashboard.sql` after 0016. It adds indexes
 - Recoveries are one amount per demand, so recovery is not split by component.
 - Exports are CSV and Excel (no PDF) and are written to the audit log.
 - Roles are unchanged. The System Administrator sees no financial figures; the Manager role is the management overview.
+
+## A permanent staging environment
+
+Preview variables are scoped to one Git branch, so each new feature branch starts in demonstration mode. To configure once:
+
+1. Create a long-lived branch named `staging`.
+2. In Vercel, add the six variables for Preview, limited to the `staging` branch. Set `NEXT_PUBLIC_SITE_URL` to that branch's address. Mark `SUPABASE_SERVICE_ROLE_KEY` and `SESSION_SECRET` as sensitive.
+3. Test a feature by merging it into `staging`. Feature branches themselves stay in demonstration mode and never receive privileged keys.
+
+Do not set these for all Preview branches: any branch could then read the service-role key. The application uses no Supabase redirect flows (sign-in is by password), so new preview addresses need no redirect URL.
+
+PDF exports are Latin-script only and limited to 2,000 rows. Telugu covers the admin menu, dashboard and its lists; other admin screens are in English. The Telugu wording needs review by a native speaker.

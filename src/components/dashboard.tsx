@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { formatINR } from "@/lib/money";
 import { METRICS, type Card } from "@/lib/metrics";
+import { getT } from "@/lib/i18n";
 
 /** One figure. It links to its rows only when this officer may see them. */
-export function Figure({ id, card, query, big }: { id: string; card: Card; query: string; big?: boolean }) {
-  const m = METRICS[id];
-  const value = card.unavailable ? "Unavailable" : m.money ? formatINR(card.amount ?? 0) : String(card.count ?? 0);
+export async function Figure({ id, card, query, big }: { id: string; card: Card; query: string; big?: boolean }) {
+  const m = METRICS[id], { t } = await getT();
+  const value = card.unavailable ? t("Unavailable") : m.money ? formatINR(card.amount ?? 0) : String(card.count ?? 0);
   const body = (
     <>
-      <dt className="text-sm leading-snug text-muted">{m.label}</dt>
+      <dt className="text-sm leading-snug text-muted">{t(m.label)}</dt>
       <dd className={`money font-bold ${card.unavailable ? "text-base text-muted" : big ? "text-2xl text-society sm:text-[1.7rem]" : "text-2xl text-society"}`} data-testid={`stat-${m.label}`}>{value}</dd>
-      <dd className="text-xs leading-snug text-muted">{card.unavailable ?? (m.money && card.count !== undefined ? `${card.count} record${card.count === 1 ? "" : "s"}${m.note ? ` · ${m.note}` : ""}` : m.note)}</dd>
+      <dd className="text-xs leading-snug text-muted">{card.unavailable ? t(card.unavailable) : m.money && card.count !== undefined ? `${card.count} ${t(card.count === 1 ? "record" : "records")}${m.note ? ` · ${t(m.note)}` : ""}` : m.note && t(m.note)}</dd>
     </>
   );
   return card.open && !card.unavailable
