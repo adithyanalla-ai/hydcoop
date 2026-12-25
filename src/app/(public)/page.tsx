@@ -8,6 +8,8 @@ import { BoardGrid } from "@/components/board";
 import { SectionHead } from "@/components/ui";
 import { NoticeList, ActivityCards, PageText } from "@/components/public";
 import { HeroWord } from "@/components/HeroWord";
+import { PhotoSequence, HomeVideo } from "@/components/HomeStage";
+import { homeMedia } from "@/data/home";
 import { formatINR } from "@/lib/money";
 
 const SERVICES: [ArtName, string, string][] = [
@@ -22,37 +24,34 @@ const WORDS = ["Society.", "Finances.", "Savings.", "Benefits.", "Future."];
 
 export default async function Home() {
   const { t, lang } = await getT();
-  const [statistics, welfare, notices, activities, hero, about, bundle] = await Promise.all([published("statistic"), published("welfare"), published("notice"), published("activity"), pageBlock("home"), pageBlock("about"), publicBundle()]);
+  const [statistics, welfare, notices, activities, hero, about, bundle, media] = await Promise.all([published("statistic"), published("welfare"), published("notice"), published("activity"), pageBlock("home"), pageBlock("about"), publicBundle(), homeMedia()]);
   // Only figures the Society has published are shown; with none, the section is left out.
   const stats = ["Total members", "Serving members", "Retired members", "Years of service"].flatMap((k) => { const v = statistics.find((s) => s.title === k)?.body; return v ? [{ k, v }] : []; });
   const schemes = bundle.schemes;
   const wrap = "wrap section";
   return (
     <>
-      <section className="relative overflow-hidden bg-mint">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-32 size-96 rounded-full bg-white/50" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/3 size-80 rounded-full bg-society/5" />
-        <div className="wrap relative grid items-center gap-8 py-8 sm:py-10 lg:grid-cols-[1.45fr_.75fr] lg:py-12">
-          <div>
-            <p className="eyebrow mb-3">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
+      {/* Words sit beside the photograph (above it on a wide screen, never over a face); only the edge is softened. */}
+      <section className="on-dark bg-deep text-ivory">
+        <div className="mx-auto grid max-w-[1920px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+          <div className="relative aspect-[3/2] w-full lg:order-2 lg:max-h-[42rem]">
+            {media.mode === "video" && (media.mp4 || media.webm) ? <HomeVideo mp4={media.mp4} webm={media.webm} poster={media.poster} pause={t("Pause video")} play={t("Play video")} />
+              : media.mode === "photos" && media.photos.length ? <PhotoSequence slides={media.photos.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause={t("Pause photographs")} play={t("Play photographs")} />
+              : media.poster ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={media.poster} alt="" className="size-full object-cover" />)
+              : <div className="grid size-full place-items-center bg-mint" data-testid="home-poster"><Art name="society" size={320} className="h-4/5 w-auto" /></div>}
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-16 bg-gradient-to-r from-deep to-transparent lg:block" />
+          </div>
+          <div className="px-4 py-6 sm:px-8 lg:order-1 lg:py-10 lg:pl-[max(2rem,calc((100vw-80rem)/2))]">
+            <p className="eyebrow mb-3 !text-gold">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
             <HeroWord lead={t("Your")} words={WORDS.map((w) => t(w))} tail={t("Always Within Reach.")} pause={t("Pause animation")} play={t("Play animation")} />
-            <p className="mt-2 max-w-xl text-muted sm:text-lg">{hero ? loc(hero, lang).body : t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
+            <p className="mt-2 max-w-xl text-ivory/85 sm:text-lg">{hero ? loc(hero, lang).body : t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <Link className="btn" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden /></Link>
+              <Link className="btn !bg-gold !text-deep" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden /></Link>
               <Link className="btn-2" href="#services">{t("Explore Services")}</Link>
             </div>
           </div>
-          <figure className="mx-auto w-full max-w-md rounded-3xl border border-white bg-white p-4 shadow-raised sm:p-5" aria-label={t("Illustrative account preview with fictional figures")}>
-            <div className="flex items-center gap-3 rounded-2xl bg-deep p-4 text-ivory">
-              <span aria-hidden className="grid size-11 place-items-center rounded-xl bg-ivory font-bold text-bronze-ink">AB</span>
-              <span className="min-w-0"><span className="block font-bold">{t("Sample Member")}</span><span className="text-sm text-gold">{t("Membership · Active")}</span></span>
-            </div>
-            <dl className="mt-3 grid grid-cols-2 gap-3">
-              {([["savings", "Savings", "₹48,500"], ["loans", "Loan balance", "₹1,20,000"]] as const).map(([art, k, v]) => <div key={k} className="rounded-2xl bg-sage p-3"><Art name={art} size={48} className="size-10" /><dt className="mt-1 text-sm text-muted">{t(k)}</dt><dd className="money text-xl font-bold text-deep">{v}</dd></div>)}
-            </dl>
-            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line p-3"><Art name="statements" size={40} className="size-9" /><span className="min-w-0 flex-1 text-sm font-semibold">{t("Monthly statement")}</span><ArrowRight size={16} aria-hidden className="text-society" /></div>
-            <figcaption className="mt-2 text-center text-xs text-muted">{t("Illustration only. These are not real figures.")}</figcaption>
-          </figure>
         </div>
       </section>
 

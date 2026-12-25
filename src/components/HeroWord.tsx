@@ -25,13 +25,13 @@ export function HeroWord({ lead, words, tail, pause, play }: { lead: string; wor
         <span className="sr-only">{lead} {words[0]} {tail}</span>
         <span aria-hidden className="block">{lead}{" "}
           {/* Every word sits in the same grid cell, so the window is as wide as the longest one and nothing shifts. */}
-          <span className="inline-grid overflow-hidden pb-[.12em] align-bottom text-society" data-testid="hero-word">
+          <span className="inline-grid overflow-hidden pb-[.12em] align-bottom text-gold" data-testid="hero-word">
             {words.map((w, i) => <span key={w} className={`col-start-1 row-start-1 whitespace-nowrap ${i === now ? (step ? "roll-in" : "") : i === before && step && !still ? "roll-out" : "invisible"}`}>{w}</span>)}
           </span>
         </span>
         <span aria-hidden className="block">{tail}</span>
       </h1>
-      {!still && <button type="button" className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-society" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+      {!still && <button type="button" className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ivory/75 hover:text-ivory" aria-pressed={paused} onClick={() => setPaused(!paused)}>
         {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}{paused ? play : pause}</button>}
     </>
   );

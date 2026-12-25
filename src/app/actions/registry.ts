@@ -1,11 +1,14 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { rpc, UserError } from "@/data/rpc";
-import { saveUpload, saveApplicationDoc } from "@/lib/files";
+import { saveUpload, saveApplicationDoc, saveOnlineDoc } from "@/lib/files";
 import { privileged, canAuthenticate } from "@/lib/identity";
 import { rateLimit } from "@/lib/ratelimit";
-import { isDemo } from "@/lib/config";
+import { isDemo, sessionSecret } from "@/lib/config";
+import { sign, verify } from "@/lib/token";
+import { fmtDate } from "@/lib/rules";
+import { UPLOAD_COOKIE } from "@/lib/upload";
 import { run, s } from "./run";
 import type { FormState } from "@/components/client";
 
@@ -23,6 +26,10 @@ export async function applyOnline(_: FormState, f: FormData): Promise<FormState>
     const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
     const limited = "Too many applications from this connection. Please try later or apply at the office.";
     if (!rateLimit(`ip:apply:${ip}`, 10, 60 * 60_000)) throw new UserError(limited);
+    const data = Object.fromEntries([1, 2, 3, 4].flatMap((i) => ["Name", "Relation", "Dob", "Share"].map((k) => [`nominee${i}${k}`, s(f, `nominee${i}${k}`, 80)])));
+    const rows = [1, 2, 3, 4].filter((i) => data[`nominee${i}Name`]), nominees = data;
+    if (rows.some((i) => !data[`nominee${i}Relation`])) throw new UserError("Give each nominee's relationship.");
+    if (rows.some((i) => data[`nominee${i}Share`]) && rows.reduce((n, i) => n + Number(data[`nominee${i}Share`]), 0) !== 100) throw new UserError("Nominee shares must add up to 100.");
     let ref: string | null;
     try { ref = await privileged<string | null>("application_submit_online", { p: applicant(f), p_source: ip }); }
     catch (e) {
@@ -31,7 +38,41 @@ export async function applyOnline(_: FormState, f: FormData): Promise<FormState>
       throw new UserError("The application could not be submitted. Check the details, or apply at the office.");
     }
     if (!ref) throw new UserError(limited);
-    return `Application received. Your reference is ${ref}. Visit the Society office with your original identity and service documents: membership cannot be approved without this.`;
+    if (rows.length) await privileged("application_nominees_online", { p_ref: ref, p_nominees: nominees });
+    // A short-lived, signed permission to add files to this one application. It is not readable by page scripts.
+    const secure = (await headers()).get("x-forwarded-proto") === "https";
+    (await cookies()).set(UPLOAD_COOKIE, sign({ ref }, sessionSecret(), 3600), { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: 3600 });
+    redirect("/membership/apply/documents");
+  });
+}
+export async function uploadApplicationFile(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const slot = verify<{ ref: string }>((await cookies()).get(UPLOAD_COOKIE)?.value, sessionSecret());
+    if (!slot) throw new UserError("The upload time has ended. Bring the documents to the Society office.");
+    if (isDemo && f.get("demo") !== "on") throw new UserError("Confirm that the file holds no real personal details.");
+    const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+    if (!rateLimit(`ip:upload:${ip}`, 30, 60 * 60_000) || !rateLimit(`ref:upload:${slot.ref}`, 10, 60 * 60_000)) throw new UserError("Too many uploads. Bring the remaining documents to the office.");
+    const file = f.get("file");
+    if (!(file instanceof File) || !file.size) throw new UserError("Choose a file.");
+    const kind = s(f, "kind", 20);
+    if (!["member-photo", "nominee-photo", "identity", "service-proof", "other"].includes(kind)) throw new UserError("Choose the kind of document.");
+    await saveOnlineDoc(file, slot.ref, kind);
+    return `${file.name.slice(0, 60)} received.`;
+  });
+}
+export async function trackApplication(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const ref = s(f, "ref", 30), dob = s(f, "dob", 10), mobile = s(f, "mobile", 10);
+    if (!/^APP-\d{4}-\d{5}$/i.test(ref) || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !/^\d{10}$/.test(mobile)) throw new UserError("Enter the reference, date of birth and 10 digit mobile.");
+    if (!canAuthenticate()) throw new UserError("Tracking is not available. Please ask at the Society office.");
+    const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+    const limited = "Too many attempts. Please try again later.";
+    if (!rateLimit(`ip:track:${ip}`, 10, 60 * 60_000)) throw new UserError(limited);
+    const r = await privileged<{ status?: string; submitted?: string; limited?: boolean } | null>("application_status", { p_ref: ref, p_dob: dob, p_mobile: mobile, p_source: ip });
+    if (r?.limited) throw new UserError(limited);
+    if (!r?.status) throw new UserError("No application matches these details.");
+    const meaning: Record<string, string> = { Submitted: "Received. Visit the Society office with your original documents.", Verified: "Verified at the office. Awaiting approval.", Approved: "Approved. The office will arrange your account.", Rejected: "Not approved. Please contact the Society office." };
+    return `${ref.toUpperCase()}, received ${fmtDate(r.submitted!)}: ${meaning[r.status]}`;
   });
 }
 export async function recordApplication(_: FormState, f: FormData): Promise<FormState> {

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageHead } from "@/components/ui";
 import { Prose } from "@/components/public";
 import { ActionForm, Submit } from "@/components/client";
-import { PersonalFields, EmploymentFields, ContactFields } from "@/components/ApplicantFields";
+import Link from "next/link";
+import { PersonalFields, EmploymentFields, ContactFields, NomineeFields } from "@/components/ApplicantFields";
 import { ApplySteps } from "@/components/ApplySteps";
 import { applyOnline } from "@/app/actions/registry";
 import { publicExtras } from "@/data/public";
@@ -17,14 +18,16 @@ export default async function Page() {
       : <ActionForm action={applyOnline} className="card mx-auto max-w-3xl space-y-4">
         {isDemo && <p role="note" className="rounded-xl border border-bronze bg-sage p-3 font-semibold">Demonstration only. This application does not reach the Society. Do not enter real personal details.</p>}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-        <ApplySteps steps={["Personal", "Employment", "Contact", "Review"]}>
+        <ApplySteps steps={["Personal", "Employment", "Contact", "Nominees", "Review"]}>
           {[<div key="p" className="grid gap-4 md:grid-cols-2"><PersonalFields /></div>,
             <div key="e" className="grid gap-4 md:grid-cols-2"><EmploymentFields /></div>,
             <div key="c" className="grid gap-4 md:grid-cols-2"><ContactFields /></div>,
-            <div key="r" className="space-y-3"><p className="text-sm text-muted">Bring your photograph, nominee details and original documents to the Society office. They are not uploaded online.</p>
+            <NomineeFields key="n" />,
+            <div key="r" className="space-y-3"><p className="text-sm text-muted">After you submit you can upload your photograph and copies of documents. You must still bring the originals to the Society office.</p>
               {tick("declare", "The details are correct. I consent to the Society using them to process this application, and I will attend the office for verification.")}
               {isDemo && tick("demo", "I have entered fictitious details.")}
               <Submit>Submit application</Submit></div>]}
         </ApplySteps></ActionForm>}
+    <p className="text-center"><Link className="link" href="/membership/status">Track an application</Link></p>
   </Prose>;
 }

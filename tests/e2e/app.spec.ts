@@ -657,14 +657,32 @@ test("online application is received, listed for the office, and does not create
     for (const [label, value] of step) await page.getByLabel(label, { exact: true }).fill(value);
     await page.getByRole("button", { name: "Continue" }).click();
   }
+  await page.getByLabel("Nominee 1 name").fill("Demo Nominee");
+  await page.getByLabel("Nominee 1 relationship").fill("Spouse");
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByTestId("review")).toContainText("Demo Online Applicant");
   await page.getByLabel(/details are correct/).check();
   await page.getByLabel("I have entered fictitious details.").check();
   await page.getByRole("button", { name: "Submit application" }).click();
+  await page.waitForURL(/apply\/documents/);
   await said(page, /reference is APP-/);
+  const ref = (await page.getByRole("status").locator("strong").innerText()).trim();
+  await page.getByLabel(/File \(JPG or PNG/).setInputFiles(file("me.png", "image/png", png));
+  await page.getByLabel(/holds no real personal details/).check();
+  await page.getByRole("button", { name: "Upload" }).click();
+  await said(page, "me.png received.");
+  await page.goto("/membership/status");
+  const track = async (dob: string) => { await page.getByLabel("Application reference").fill(ref); await page.getByLabel("Date of birth").fill(dob); await page.getByLabel("Mobile (10 digits)").fill("9000000902"); await page.getByRole("button", { name: "Show status" }).click(); };
+  await track("1990-01-01");
+  await expect(alert(page)).toContainText("No application matches");
+  await track("1994-04-04");
+  await said(page, /Received\. Visit the Society office/);
   const staff = await as(browser, "staff");
   await staff.goto("/admin/applications?status=Submitted");
   await expect(staff.locator("main")).toContainText("Demo Online Applicant");
+  await staff.getByRole("link", { name: ref }).click();
+  await expect(staff.locator("main")).toContainText("Member photograph: me.png");
+  await expect(staff.locator("main")).toContainText("Demo Nominee");
   await staff.goto("/admin/members?q=ONL902");
   await expect(staff.locator("main")).not.toContainText("Demo Online Applicant");
 });
@@ -771,4 +789,67 @@ test("home: rolling headline, compact member assistance, and no motion when aske
   const still = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await still.goto("/");
   await expect(still.getByRole("button", { name: "Pause animation" })).toHaveCount(0);
+});
+
+/** A fictional filled form, photographed by the browser itself, so no real document is ever used in tests. */
+async function fictionalForm(browser: Browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1200, height: 1400 } })).newPage();
+  const lines = ["Full name: Demo Scanned Applicant", "Date of birth: 05/06/1992", "Employee Code: SCN301", "Mobile number: 9000000931", "Residential address: Line 7, Hyderabad", "Nominee 1 name: Demo Kin", "Nominee 1 relationship: Spouse"];
+  await page.setContent(`<body style="background:#fff;color:#000;font:34px Arial;padding:60px"><h1>SAMPLE FORM - FICTIONAL</h1>${lines.map((l) => `<p>${l}</p>`).join("")}</body>`);
+  return page.screenshot();
+}
+test("a scanned form is read, checked beside the original, and becomes an application for another officer", async ({ browser }) => {
+  const staff = await as(browser, "staff");
+  await staff.goto("/admin/documents");
+  await staff.getByLabel(/Scans \(PDF/).setInputFiles(file("fictional-form.png", "image/png", await fictionalForm(browser)));
+  await staff.getByRole("button", { name: "Upload" }).click();
+  await staff.getByRole("link", { name: /^DOC-/ }).first().click();
+  await staff.waitForURL(/documents\/DOC-/);
+  const url = staff.url();
+  await expect(staff.getByRole("img", { name: /Scan: fictional-form/ })).toBeVisible();
+  const value = (label: string) => staff.getByRole("textbox", { name: new RegExp(`^${label}`) });
+  // With a reader installed the fields arrive filled; without one they are typed. Either way a person confirms them.
+  for (const [label, text] of [["Full name", "Demo Scanned Applicant"], ["Date of birth", "1992-06-05"], ["Employee Code", "SCN301"], ["Mobile number", "9000000931"], ["Residential address", "Line 7, Hyderabad"]]) {
+    if (process.env.E2E_OCR) await expect(value(label)).toHaveValue(text);
+    else await value(label).fill(text);
+  }
+  await staff.getByRole("button", { name: "Submit for verification" }).click();
+  await expect(staff.getByRole("status").filter({ hasText: /as application APP-/ })).toBeVisible();
+  await staff.getByRole("link", { name: /^Application APP-/ }).click();
+  await expect(staff.locator("main")).toContainText("Scanned application");
+  await expect(staff.locator("main")).toContainText("Signed application form: fictional-form.png");
+  await staff.goto(url);
+  await expect(staff.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+  const content = await as(browser, "content");
+  await content.goto("/admin/documents");
+  await expect(content.getByRole("heading", { name: /not found/i })).toBeVisible();
+});
+
+test("homepage photographs are private until an officer chooses them, then play with a pause control", async ({ browser }) => {
+  const editor = await as(browser, "content");
+  await editor.goto("/admin/home-media");
+  const shot = async (colour: string) => { const p = await editor.context().newPage(); await p.setViewportSize({ width: 900, height: 600 }); await p.setContent(`<body style="background:${colour}">`); const b = await p.screenshot(); await p.close(); return b; };
+  await editor.getByLabel(/^Photographs/).setInputFiles([file("one.png", "image/png", await shot("#086b3b")), file("two.png", "image/png", await shot("#a96917"))]);
+  await editor.getByRole("button", { name: "Upload" }).click();
+  await expect(editor.getByTestId("home-photo")).toHaveCount(2);
+  await expect(editor.getByRole("button", { name: "Save photograph" })).toHaveCount(0);
+  const visitor = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
+  await visitor.goto("/");
+  await expect(visitor.getByTestId("home-poster")).toBeVisible();
+  const officer = await as(browser, "manager");
+  await officer.goto("/admin/home-media");
+  for (const i of [0, 1]) {
+    const card = officer.getByTestId("home-photo").nth(i);
+    await card.getByLabel("Show on homepage").check();
+    await card.getByRole("button", { name: "Save photograph" }).click();
+    await expect(card.getByText("Shown", { exact: true })).toBeVisible();
+  }
+  await visitor.reload();
+  const stage = visitor.getByTestId("photo-sequence");
+  await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "0");
+  await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "1", { timeout: 12_000 });
+  await visitor.getByRole("button", { name: "Pause photographs" }).click();
+  await expect(stage).toHaveAttribute("data-paused", "true");
+  const hidden = await visitor.request.get("/api/home-media/00000000-0000-0000-0000-000000000000");
+  expect(hidden.status()).toBe(404);
 });
