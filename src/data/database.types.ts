@@ -29,7 +29,7 @@ export interface Database {
       grievance_status_history: { Row: { id: number; request_id: string; member_id: string; status: string; actor: string | null; member_remark: string | null; at: string } };
       grievance_statuses: { Row: { code: string; label: string; sort_order: number; closed: boolean } };
       grievances: { Row: { id: string; reference: string; member_id: string; category: string; details: string; proposed_change: Json | null; status: string; assigned_to: string | null; resolution: string | null; created_at: string; subject: string; related: string | null; remarks: string | null; due_on: string | null; reviewed_by: string | null; approved_by: string | null; resolved_at: string | null; updated_at: string; cbs_reference: string | null } };
-      home_media: { Row: { id: string; file_id: string; original_id: string | null; alt: string; width: number; height: number; sort_order: number; shown: boolean; sensitive: boolean; focal_x: number; focal_y: number; added_by: string; added_at: string; approved_by: string | null; approved_at: string | null } };
+      home_media: { Row: { id: string; file_id: string; original_id: string | null; alt: string; width: number; height: number; sort_order: number; shown: boolean; sensitive: boolean; focal_x: number; focal_y: number; added_by: string; added_at: string; approved_by: string | null; approved_at: string | null; sha256: string | null } };
       import_batches: { Row: { id: string; file_name: string; file_sha256: string | null; uploaded_by: string; approved_by: string | null; status: string; created_at: string; kind: string; headers: Json; raw: Json; mapping: Json | null } };
       import_records: { Row: { id: number; batch_id: string; line: number; raw: Json; errors: string[] } };
       import_validation_errors: { Row: { id: number; batch_id: string; line: number; message: string } };
@@ -146,9 +146,9 @@ export interface Database {
       grievance_setup: { Args: Record<string, never>; Returns: Json };
       grievance_submit: { Args: { p_category: string; p_subject: string; p_details: string; p_related?: string; p_change?: Json; p_remarks?: string; p_files?: Json }; Returns: string };
       home_media: { Args: Record<string, never>; Returns: Json };
-      home_media_add: { Args: { p_file: string; p_original: string; p_alt: string; p_width: number; p_height: number; p_sensitive: boolean }; Returns: undefined };
+      home_media_add: { Args: { p_file: string; p_original: string; p_alt: string; p_width: number; p_height: number; p_sensitive: boolean; p_sha?: string }; Returns: undefined };
       home_media_admin: { Args: Record<string, never>; Returns: Json };
-      home_media_config: { Args: { p_mode: string; p_mp4: string; p_webm: string; p_poster: string }; Returns: undefined };
+      home_media_config: { Args: { p_mode: string; p_mp4: string; p_webm: string; p_poster: string; p_seconds?: number }; Returns: undefined };
       home_media_update: { Args: { p_id: string; p_alt: string; p_order: number; p_x: number; p_y: number; p_sensitive: boolean; p_shown: boolean; p_approve: boolean }; Returns: undefined };
       import_create: { Args: { p_kind: string; p_file: string; p_headers: Json; p_rows: Json }; Returns: string };
       import_decide: { Args: { p_batch: string; p_accept: boolean; p_as_of?: string }; Returns: number };

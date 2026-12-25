@@ -12,7 +12,7 @@ export class NotConfigured extends Error { constructor() { super("Member service
 /** The single door to the database. Scalars are passed as they are; arrays and objects as JSON. */
 export async function rpc<T = unknown>(fn: keyof Database["public"]["Functions"], args: Record<string, unknown> = {}): Promise<T> {
   if (!hasBackend) throw new NotConfigured();
-  if (!/^[a-z_]+$/.test(fn) || !Object.keys(args).every((k) => /^p(_[a-z_]+)?$/.test(k))) throw new Error("Invalid call");
+  if (!/^[a-z_]+$/.test(fn) || !Object.keys(args).every((k) => /^p(_[a-z0-9_]+)?$/.test(k))) throw new Error("Invalid call");
   if (!isDemo) {
     const { data, error } = await (await supabase()).rpc(fn, args);
     if (error) throw toError(error);

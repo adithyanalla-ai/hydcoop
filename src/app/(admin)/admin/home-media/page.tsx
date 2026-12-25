@@ -6,7 +6,8 @@ import { Badge, Field, PageHead, Select } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { HomePhotoUploader } from "@/components/HomePhotoUploader";
 import { HomeVideo, PhotoSequence } from "@/components/HomeStage";
-import { saveHomeMode, updateHomePhoto } from "@/app/actions/home";
+import { publishAllHomePhotos, saveHomeMode, updateHomePhoto } from "@/app/actions/home";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Homepage Media" };
 export default async function Page() {
@@ -32,13 +33,15 @@ export default async function Page() {
           {preview("static", <div className="flex size-full flex-col justify-center p-4 text-ivory">{m.poster
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={m.poster} alt="" className="absolute inset-0 size-full object-cover" /> : <><span className="text-lg font-bold">Your Society.</span><span className="text-lg font-bold">Always Within Reach.</span></>}</div>, "")}
-          {preview("photos", published.length ? <PhotoSequence slides={published.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause="Pause photographs" play="Play photographs" /> : null, "No published photographs.")}
+          {preview("photos", published.length ? <PhotoSequence seconds={m.seconds} slides={published.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause="Pause photographs" play="Play photographs" /> : null, "No published photographs.")}
           {preview("video", m.mp4 || m.webm ? <HomeVideo mp4={m.mp4} webm={m.webm} poster={m.poster} pause="Pause video" play="Play video" /> : null, "No video address saved.")}
         </div>
       </section>
+      <p className="mb-4"><Link className="btn-2" href="/admin/home-media/preview?show=all">Preview the full homepage hero</Link></p>
       {canPublish && <ActionForm action={saveHomeMode} className="card mb-4 space-y-3">
         <div className="grid gap-3 md:grid-cols-2">
           <Select label="Homepage shows" name="mode" defaultValue={m.mode} options={[["photos", "Animated photographs"], ["video", "Official video"], ["poster", "Static fallback"]]} />
+          <Field label="Seconds per photograph" name="seconds" type="number" min={3} max={15} defaultValue={m.seconds ?? 5} />
           <Field label="Poster image address (optional)" name="poster" defaultValue={m.poster} />
           <Field label="Official video, MP4 address" name="mp4" defaultValue={m.mp4} /><Field label="Official video, WebM address" name="webm" defaultValue={m.webm} />
         </div>
@@ -46,6 +49,9 @@ export default async function Page() {
       </ActionForm>}
       {canAdd && <div className="mb-4"><HomePhotoUploader /></div>}
       <h2 className="mb-2 text-lg font-bold">Library ({m.photos.length}) · {m.photos.filter((p) => p.shown).length} shown</h2>
+      {canPublish && m.photos.some((p) => !p.shown && !p.sensitive) && <ActionForm action={publishAllHomePhotos} className="card mb-3 flex flex-wrap items-center gap-3">
+        {tick("cleared", "These photographs are cleared for public display")}<Submit>Publish all that are not sensitive</Submit>
+      </ActionForm>}
       <ul className="grid gap-3 lg:grid-cols-2">
         {m.photos.map((p) => <li key={p.id} className="card space-y-2" data-testid="home-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}

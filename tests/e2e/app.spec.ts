@@ -866,8 +866,13 @@ test("homepage photographs are private until an officer chooses them, then play 
   const editor = await as(browser, "content");
   await editor.goto("/admin/home-media");
   const shot = async (colour: string) => { const p = await editor.context().newPage(); await p.setViewportSize({ width: 900, height: 600 }); await p.setContent(`<body style="background:${colour}">`); const b = await p.screenshot(); await p.close(); return b; };
-  await editor.getByLabel(/^Photographs/).setInputFiles([file("one.png", "image/png", await shot("#086b3b")), file("two.png", "image/png", await shot("#a96917"))]);
+  const one = await shot("#086b3b");
+  await editor.getByLabel(/^Photographs/).setInputFiles([file("one.png", "image/png", one), file("two.png", "image/png", await shot("#a96917"))]);
   await editor.getByRole("button", { name: "Upload" }).click();
+  await expect(editor.getByTestId("home-photo")).toHaveCount(2);
+  await editor.getByLabel(/^Photographs/).setInputFiles([file("again.png", "image/png", one)]);
+  await editor.getByRole("button", { name: "Upload" }).click();
+  await expect(editor.getByText("This photograph is already in the library.")).toBeVisible();
   await expect(editor.getByTestId("home-photo")).toHaveCount(2);
   await expect(editor.getByRole("button", { name: "Save photograph" })).toHaveCount(0);
   const visitor = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
@@ -880,12 +885,17 @@ test("homepage photographs are private until an officer chooses them, then play 
   await expect(editor.getByTestId("home-status")).toContainText("none is published");
   const officer = await as(browser, "manager");
   await officer.goto("/admin/home-media");
-  for (const i of [0, 1]) {
-    const card = officer.getByTestId("home-photo").nth(i);
-    await card.getByLabel("Show on homepage").check();
-    await card.getByRole("button", { name: "Save photograph" }).click();
-    await expect(card.getByText("Shown", { exact: true })).toBeVisible();
-  }
+  await officer.getByLabel("These photographs are cleared for public display").check();
+  await officer.getByRole("button", { name: "Publish all that are not sensitive" }).click();
+  await expect(officer.getByText("2 shown")).toBeVisible();
+  await officer.getByLabel("Seconds per photograph").fill("4");
+  const saved = officer.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/admin/home-media"));
+  await officer.getByRole("button", { name: "Save homepage mode" }).click();
+  await (await saved).finished();
+  await officer.goto("/admin/home-media");
+  await expect(officer.getByLabel("Seconds per photograph")).toHaveValue("4");
+  await officer.goto("/admin/home-media/preview");
+  await expect(officer.getByTestId("home-hero")).toHaveAttribute("data-media", "photos");
   await visitor.reload();
   const stage = visitor.getByTestId("photo-sequence");
   await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "0");
@@ -900,6 +910,14 @@ test("homepage photographs are private until an officer chooses them, then play 
     await visitor.goto("/");
     for (const name of ["Access My Account", "Explore Services"]) await expect(panel.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
     await expect(panel.locator("h1")).toBeInViewport({ ratio: 1 });
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await visitor.context().addCookies([{ name: "lang", value: "te", url: visitor.url() }]);
+  for (const width of [320, 1440]) {
+    await visitor.setViewportSize({ width, height: 800 });
+    await visitor.goto("/");
+    await expect(panel.getByTestId("hero-word")).toContainText("సొసైటీ");
+    await expect(panel.getByRole("link").first()).toBeInViewport({ ratio: 1 });
     expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
   await officer.goto("/admin/home-media");

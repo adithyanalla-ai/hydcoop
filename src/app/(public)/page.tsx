@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { Art, ShortcutCard } from "@/components/Art";
 import type { ArtName } from "@/lib/assets";
 import { getT } from "@/lib/i18n";
@@ -7,9 +7,8 @@ import { published, publicBundle, pageBlock, loc } from "@/data/public";
 import { BoardGrid } from "@/components/board";
 import { SectionHead } from "@/components/ui";
 import { NoticeList, ActivityCards, PageText } from "@/components/public";
-import { HeroWord } from "@/components/HeroWord";
-import { PhotoSequence, HomeVideo } from "@/components/HomeStage";
 import { homeMedia } from "@/data/home";
+import { Hero } from "@/components/Hero";
 import { formatINR } from "@/lib/money";
 
 const SERVICES: [ArtName, string, string][] = [
@@ -20,7 +19,6 @@ const SERVICES: [ArtName, string, string][] = [
   ["transparency", "Transparency & Governance", "/transparency"], ["notices", "Notices & Circulars", "/notices"], ["helpdesk", "Member Helpdesk", "/contact"],
   ["login", "Member Login", "/member/login"], ["digital", "Digital Society Services", "/member/id-card"], ["documents", "Forms & Downloads", "/downloads"],
 ];
-const WORDS = ["Society.", "Finances.", "Savings.", "Benefits.", "Future."];
 
 export default async function Home() {
   const { t, lang } = await getT();
@@ -29,28 +27,9 @@ export default async function Home() {
   const stats = ["Total members", "Serving members", "Retired members", "Years of service"].flatMap((k) => { const v = statistics.find((s) => s.title === k)?.body; return v ? [{ k, v }] : []; });
   const schemes = bundle.schemes;
   const wrap = "wrap section";
-  const shows = media.mode === "video" && (media.mp4 || media.webm) ? "video" : media.mode === "photos" && media.photos.length ? "photos" : media.poster ? "poster" : "none";
-  const stage = shows === "video" ? <HomeVideo mp4={media.mp4} webm={media.webm} poster={media.poster} pause={t("Pause video")} play={t("Play video")} />
-    : shows === "photos" ? <PhotoSequence slides={media.photos.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause={t("Pause photographs")} play={t("Play photographs")} />
-    // eslint-disable-next-line @next/next/no-img-element
-    : shows === "poster" ? <img src={media.poster} alt="" className="size-full object-cover" /> : null;
   return (
     <>
-      {/* The photographs are the background. A green shade lies only where the words are, so faces stay clear. */}
-      <section className={`hero on-dark ${stage ? "hero-with-media" : ""}`} data-testid="home-hero" data-media={shows}>
-        {stage && <div className="hero-media">{stage}<div aria-hidden className="hero-shade" /></div>}
-        <div className="hero-words wrap">
-          <div className="max-w-[34rem] xl:max-w-[38rem]">
-            <p className="eyebrow mb-2 !text-xs !text-gold sm:!text-sm max-[359px]:hidden">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
-            <HeroWord lead={t("Your")} words={WORDS.map((w) => t(w))} tail={t("Always Within Reach.")} pause={t("Pause animation")} play={t("Play animation")} />
-            <p className="max-w-xl text-sm text-ivory/90 sm:text-lg">{hero ? loc(hero, lang).body : t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-              <Link className="btn !bg-gold !px-3 !text-deep sm:!px-5" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden className="max-[420px]:hidden" /></Link>
-              <Link className="btn-2 !px-3 sm:!px-5" href="#services">{t("Explore Services")}</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Hero media={media} body={hero ? loc(hero, lang).body : undefined} />
 
       {stats.length > 0 && <section className="border-b border-line" aria-label={t("Society at a glance")}>
         <dl className="wrap auto-grid py-5 [--col:12rem]">{stats.map((s) => <div key={s.k}><dt className="text-sm text-muted">{t(s.k)}</dt><dd className="money text-3xl font-bold text-society">{s.v}</dd></div>)}</dl>
