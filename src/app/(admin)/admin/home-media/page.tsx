@@ -5,6 +5,7 @@ import { homeMediaAdmin } from "@/data/home";
 import { Badge, Field, PageHead, Select } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { HomePhotoUploader } from "@/components/HomePhotoUploader";
+import { HomeVideo, PhotoSequence } from "@/components/HomeStage";
 import { saveHomeMode, updateHomePhoto } from "@/app/actions/home";
 
 export const metadata: Metadata = { title: "Homepage Media" };
@@ -14,12 +15,30 @@ export default async function Page() {
   if (!canAdd && !canPublish) notFound();
   const m = await homeMediaAdmin();
   const tick = (name: string, label: string, on?: boolean) => <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name={name} defaultChecked={on} className="size-5 accent-society" />{label}</label>;
+  const published = m.photos.filter((p) => p.shown);
+  const live = m.mode === "video" && (m.mp4 || m.webm) ? "video" : m.mode === "photos" && published.length ? "photos" : "static";
+  const names = { static: "Static fallback", photos: "Animated photographs", video: "Official video" };
+  const why = live !== "static" || m.mode === "poster" ? "" : m.mode === "video" ? "Video is selected, but no video address is saved."
+    : m.photos.length ? "Photographs are selected, but none is published. A Manager must tick “Show on homepage”." : "Photographs are selected, but none has been uploaded. A Content user must upload them.";
+  const preview = (key: keyof typeof names, body: React.ReactNode, empty: string) => <figure className="space-y-1" data-testid={`preview-${key}`}>
+    <div className="relative aspect-video overflow-hidden rounded-xl bg-deep">{body ?? <p className="grid size-full place-items-center p-3 text-center text-sm text-ivory/80">{empty}</p>}</div>
+    <figcaption className="text-sm font-semibold">{names[key]}{key === live ? " · on the homepage now" : ""}</figcaption></figure>;
   return (
     <>
       <PageHead title="Homepage Media" intro="Choose what the public homepage shows. Publish only photographs the Society has approved; people in them can be recognised." />
+      <section className="card mb-4 space-y-3">
+        <p data-testid="home-status" role="status"><strong>The homepage currently shows: {names[live]}.</strong>{why && <span className="block text-bronze-ink">{why}</span>}</p>
+        <div className="grid gap-3 md:grid-cols-3">
+          {preview("static", <div className="flex size-full flex-col justify-center p-4 text-ivory">{m.poster
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={m.poster} alt="" className="absolute inset-0 size-full object-cover" /> : <><span className="text-lg font-bold">Your Society.</span><span className="text-lg font-bold">Always Within Reach.</span></>}</div>, "")}
+          {preview("photos", published.length ? <PhotoSequence slides={published.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause="Pause photographs" play="Play photographs" /> : null, "No published photographs.")}
+          {preview("video", m.mp4 || m.webm ? <HomeVideo mp4={m.mp4} webm={m.webm} poster={m.poster} pause="Pause video" play="Play video" /> : null, "No video address saved.")}
+        </div>
+      </section>
       {canPublish && <ActionForm action={saveHomeMode} className="card mb-4 space-y-3">
         <div className="grid gap-3 md:grid-cols-2">
-          <Select label="Homepage shows" name="mode" defaultValue={m.mode} options={[["photos", "Animated photographs"], ["video", "Official video"], ["poster", "Still poster"]]} />
+          <Select label="Homepage shows" name="mode" defaultValue={m.mode} options={[["photos", "Animated photographs"], ["video", "Official video"], ["poster", "Static fallback"]]} />
           <Field label="Poster image address (optional)" name="poster" defaultValue={m.poster} />
           <Field label="Official video, MP4 address" name="mp4" defaultValue={m.mp4} /><Field label="Official video, WebM address" name="webm" defaultValue={m.webm} />
         </div>

@@ -75,7 +75,7 @@ details[open]::details-content { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .roll-out { display: none; } }
 
 /* Homepage photograph sequence: slow, small camera moves and a one second crossfade. */
-.slide { position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1s ease-in-out; }
+.slide { position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s ease-in-out; }
 .slide-on { opacity: 1; z-index: 2; }
 .slide-was { z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -87,6 +87,21 @@ details[open]::details-content { opacity: 1; }
 @keyframes zoom-out { from { transform: scale(1.07); } to { transform: scale(1); } }
 @keyframes pan-across { from { transform: scale(1.05) translateX(1.6%); } to { transform: scale(1.05) translateX(-1.6%); } }
 @keyframes pan-up { from { transform: scale(1.05) translateY(1.4%); } to { transform: scale(1.05) translateY(-1.4%); } }
+
+/* Homepage hero. Without media it is a compact green panel. With media the picture fills the upper part on a
+   phone and the right two thirds on a wide screen, fading into the green behind the words. */
+.hero { position: relative; display: flex; flex-direction: column; justify-content: center; overflow: hidden; background: var(--color-deep); color: var(--color-ivory); }
+.hero-words { position: relative; z-index: 6; padding-block: 1.25rem; }
+.hero-with-media { min-height: min(40rem, calc(100svh - 10.5rem)); justify-content: flex-end; }
+.hero-media { position: absolute; inset: 0 0 auto 0; height: 56%; }
+.hero-shade { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(to bottom, transparent 45%, color-mix(in srgb, var(--color-deep) 82%, transparent) 75%, var(--color-deep)); }
+.hero-with-media .hero-words { padding-top: min(46vw, 34svh); }
+@media (min-width: 1024px) {
+  .hero-with-media { justify-content: center; min-height: min(42rem, calc(100svh - 11rem)); }
+  .hero-media { inset: 0 0 0 30%; height: auto; }
+  .hero-shade { background: linear-gradient(to right, var(--color-deep), color-mix(in srgb, var(--color-deep) 72%, transparent) 22%, transparent 48%); }
+  .hero-with-media .hero-words { padding-top: 1.25rem; }
+}
 
 /* Mobile navigation slides in from the right. */
 @media (prefers-reduced-motion: no-preference) { details[open] > .drawer { animation: drawer-in .22s ease-out; } }

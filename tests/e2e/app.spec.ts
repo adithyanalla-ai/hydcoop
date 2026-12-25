@@ -625,6 +625,19 @@ test("dashboard shows its data source, and only what the role may see", async ({
   expect((await sys.request.get("/api/dashboard-export?metric=bal_share")).status()).toBe(403);
 });
 
+test("dashboard lists download as PDF, and the dashboard reads in Telugu", async ({ browser }) => {
+  const admin = await as(browser, "manager");
+  const pdf = await admin.request.get("/api/dashboard-export?metric=transactions&range=all&format=pdf");
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+  await admin.context().addCookies([{ name: "lang", value: "te", url: admin.url() }]);
+  await admin.goto("/admin/dashboard?range=all");
+  await expect(admin.getByRole("heading", { name: "ఆర్థిక అవలోకనం" })).toBeVisible();
+  await expect(admin.getByText("వాటా మూలధనం").first()).toBeVisible();
+  await admin.getByTestId("stat-Share capital").click();
+  await expect(admin.getByRole("heading", { name: "వాటా మూలధనం" })).toBeVisible();
+});
+
 test("a request can be assigned, and new summaries download", async ({ browser }) => {
   const member = await as(browser, "DEMO-0004");
   const ref = await request(member, "General Grievance", "Please call me back");
@@ -859,7 +872,12 @@ test("homepage photographs are private until an officer chooses them, then play 
   await expect(editor.getByRole("button", { name: "Save photograph" })).toHaveCount(0);
   const visitor = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
   await visitor.goto("/");
-  await expect(visitor.getByTestId("home-poster")).toBeVisible();
+  const panel = visitor.getByTestId("home-hero");
+  await expect(panel).toHaveAttribute("data-media", "none");
+  await expect(panel.locator("img, svg.lucide-image")).toHaveCount(0);
+  await editor.goto("/admin/home-media");
+  await expect(editor.getByTestId("home-status")).toContainText("Static fallback");
+  await expect(editor.getByTestId("home-status")).toContainText("none is published");
   const officer = await as(browser, "manager");
   await officer.goto("/admin/home-media");
   for (const i of [0, 1]) {
@@ -876,4 +894,14 @@ test("homepage photographs are private until an officer chooses them, then play 
   await expect(stage).toHaveAttribute("data-paused", "true");
   const hidden = await visitor.request.get("/api/home-media/00000000-0000-0000-0000-000000000000");
   expect(hidden.status()).toBe(404);
+  // The headline and both buttons fit in the first screen at every supported width.
+  for (const [width, height] of [[320, 700], [390, 844], [768, 1024], [1024, 700], [1176, 700], [1280, 720], [1440, 900], [1920, 1080]]) {
+    await visitor.setViewportSize({ width, height });
+    await visitor.goto("/");
+    for (const name of ["Access My Account", "Explore Services"]) await expect(panel.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    await expect(panel.locator("h1")).toBeInViewport({ ratio: 1 });
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await officer.goto("/admin/home-media");
+  await expect(officer.getByTestId("home-status")).toContainText("Animated photographs");
 });
