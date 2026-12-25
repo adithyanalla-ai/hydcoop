@@ -93,6 +93,8 @@ export interface Database {
       admin_committees: { Args: Record<string, never>; Returns: Json };
       admin_content: { Args: Record<string, never>; Returns: Json };
       admin_correspondence: { Args: Record<string, never>; Returns: Json };
+      admin_dashboard: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_drill: { Args: { p_metric: string; p_from: string; p_to: string; p_q?: string; p_category?: string; p_account?: string; p_status?: string; p_sort?: string; p_dir?: string; p_page?: number; p_all?: boolean }; Returns: Json };
       admin_export: { Args: { p_kind: string }; Returns: Json };
       admin_grievances: { Args: { p_view?: string; p_q?: string; p_category?: string; p_sort?: string; p_page?: number }; Returns: Json };
       admin_imports: { Args: Record<string, never>; Returns: Json };

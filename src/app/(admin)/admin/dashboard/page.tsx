@@ -1,60 +1,97 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
-import { Field, PageHead, SectionHead, Empty } from "@/components/ui";
+import { publicExtras } from "@/data/public";
+import { PageHead, SectionHead, Empty, Badge } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { addTask, toggleTask } from "@/app/actions/admin";
+import { Figures, MonthBars, ShareBars } from "@/components/dashboard";
+import { DashboardRefresh } from "@/components/DashboardRefresh";
+import { PeriodFilter } from "@/components/PeriodFilter";
+import { periodQuery } from "@/lib/period";
+import { chosenPeriod } from "@/lib/chosen-period";
+import { RememberPeriod } from "@/components/RememberPeriod";
+import { isDemo, SUPABASE_URL } from "@/lib/config";
 import { formatINR } from "@/lib/money";
 import { fmtDate } from "@/lib/rules";
+import type { Card, Row } from "@/lib/metrics";
 
-interface Overview {
-  members: number; active: number; retired: number; withPhoto: number; withNominees: number; pendingGrievances: number; newRequests: number; underReview: number; resolved: number;
-  activeLoans: number; pendingContent: number; pendingNominations: number; lastImport: { file: string; status: string; at: string; kind: string } | null;
-  money: { share: number | null; thrift: number | null; loans: number | null; asOf: string } | null;
-  recent: { at: string; action: string; target: string | null; actor: string }[] | null; tasks: { id: string; title: string; due: string | null; done: boolean; assignee: string | null }[] | null;
+interface Dashboard {
+  from: string; to: string; today: string; generatedAt: string; importedAsOf: string | null; cards: Record<string, Card>;
+  charts: { monthly?: { month: string; disbursed: number; principal: number; interest: number; demand: number; recovered: number }[]; components?: Record<string, number>; units?: { unit: string; demand: number; recovered: number }[]; schemes?: { name: string; loans: number; outstanding: number }[]; joins?: [number, number][]; byUnit?: [string, number][] };
+  recent: Row[] | null; activity: { at: string; action: string; actor: string }[] | null;
 }
 export const metadata = { title: "Overview" };
-interface Analytics {
-  from: string; to: string; inactive: number; closed: number; withoutPhoto: number; withNominees: number; activated: number; awaitingFirstSignIn: number; suspended: number; noAccount: number;
-  received: number; resolvedInPeriod: number; failedRows: number; unreconciled: number; imports: { file: string; kind: string; status: string; at: string }[]; byStatus: [string, number][];
-}
-const day = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
-export default async function Page({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ range?: string; from?: string; to?: string }> }) {
   const me = await requireAdmin();
-  const sp = await searchParams;
-  const [o, a] = await Promise.all([rpc<Overview>("admin_overview"), rpc<Analytics>("admin_analytics", { p_from: day(sp.from), p_to: day(sp.to) })]);
-  const can = (p: string) => me.perms.includes(p);
-  const stats: [string, number, string?][] = [
-    ["Total members", o.members, "/admin/members"], ["Active members", o.active, "/admin/members?status=Active"], ["Retired members", o.retired, "/admin/members?service=Retired"],
-    ["Inactive members", a.inactive, "/admin/members?status=Inactive"], ["With photographs", o.members - a.withoutPhoto, "/admin/members?photo=with"], ["Without photographs", a.withoutPhoto, "/admin/members?photo=without"],
-    ["With nominee records", a.withNominees, "/admin/members?nominee=with"], ["Activated accounts", a.activated, "/admin/members?account=activated"], ["Awaiting first sign-in", a.awaitingFirstSignIn, "/admin/members?account=pending"],
-    ["Members without accounts", a.noAccount, "/admin/members?account=none"], ["Pending grievances", o.pendingGrievances, "/admin/grievances?view=pending"], ["New requests", o.newRequests, "/admin/grievances?view=new"],
-    ["Under review", o.underReview, "/admin/grievances?view=review"], ["Resolved requests", o.resolved, "/admin/grievances?view=resolved"], ["Active loans", o.activeLoans, "/admin/loans"],
-    ["Pending content approvals", o.pendingContent, "/admin/content"], ["Failed import rows", a.failedRows, "/admin/imports"], ["Unreconciled items", a.unreconciled, "/admin/imports"],
-  ];
-  const linkable = (h?: string) => h && (h.startsWith("/admin/grievances") ? can("grievances.manage") : h.startsWith("/admin/members") ? can("members.read") : h === "/admin/loans" ? can("loans.process") || can("loans.approve") : h === "/admin/imports" ? can("imports.stage") || can("imports.approve") : can("content.edit") || can("content.publish"));
-  const actions: [string, string, string][] = [["Add member", "/admin/members#add", "members.write"], ["Review requests", "/admin/grievances?view=new", "grievances.manage"], ["Upload Smart CBS file", "/admin/imports", "imports.stage"], ["Add a notice", "/admin/content/new", "content.edit"], ["Manage Board", "/admin/board", "content.edit"]];
-  return <div className="space-y-5"><PageHead title="Overview" intro="Counts come from the records in this system." />
-    <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">{stats.map(([k, v, h]) => {
-      const body = <><dt className="text-sm leading-snug text-muted">{k}</dt><dd className="money text-2xl font-bold text-society" data-testid={`stat-${k}`}>{v}</dd></>;
-      return linkable(h) ? <Link key={k} href={h!} className="card !p-3 hover:border-society">{body}</Link> : <div key={k} className="card !p-3">{body}</div>;
-    })}</dl>
-    {o.money && <section><SectionHead title="Financial position" /><p className="mb-2 text-sm text-muted">From imported records as of {fmtDate(o.money.asOf)}</p>
-      <dl className="grid gap-3 sm:grid-cols-3">{([["Share capital", o.money.share], ["Regular thrift", o.money.thrift], ["Loans outstanding", o.money.loans]] as const).map(([k, v]) => <div key={k} className="card !bg-ivory"><dt className="text-muted">{k}</dt><dd className="money text-2xl font-bold">{v === null ? "Not available" : formatINR(v)}</dd></div>)}</dl></section>}
-    <section><SectionHead title="Quick actions" /><div className="flex flex-wrap gap-2">{actions.filter(([, , p]) => can(p)).map(([l, h]) => <Link key={l} className="btn-2" href={h}>{l}</Link>)}</div></section>
-    <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-      <section className="card"><h2 className="mb-2 font-bold">Activity between two dates</h2>
-      <form method="get" className="mb-3 flex flex-wrap items-end gap-2"><Field label="From" name="from" type="date" defaultValue={a.from} /><Field label="To" name="to" type="date" defaultValue={a.to} /><button className="btn-2">Show</button></form>
-      <p>{a.received} request(s) received and {a.resolvedInPeriod} resolved.{a.byStatus.length > 0 && ` Received requests now stand at: ${a.byStatus.map(([k, v]) => `${k} ${v}`).join(", ")}.`}</p>
-      {a.imports.length > 0 && <ul className="mt-2 text-sm text-muted">{a.imports.map((i, n) => <li key={n}>{i.file} · {i.status} · {fmtDate(i.at)}</li>)}</ul>}</section>
-      <section className="card"><h2 className="mb-2 font-bold">Waiting for attention</h2><ul className="space-y-1">
-        <li>{o.newRequests} new request(s) to pick up</li><li>{o.pendingNominations} nomination change(s) awaiting approval</li><li>{o.pendingContent} website item(s) awaiting approval or publication</li>
-        <li>Last import: {o.lastImport ? `${o.lastImport.file} (${o.lastImport.status}, ${fmtDate(o.lastImport.at)})` : "no file has been imported"}</li></ul></section>
+  const p = await chosenPeriod(await searchParams), query = periodQuery(p);
+  const [d, extras, o] = await Promise.all([rpc<Dashboard>("admin_dashboard", { p_from: p.from, p_to: p.to }), publicExtras(), rpc<{ tasks: { id: string; title: string; due: string | null; done: boolean }[] | null }>("admin_overview")]);
+  const can = (x: string) => me.perms.includes(x), c = d.cards, ch = d.charts;
+  const source = isDemo ? "Demonstration data built into the site. Not connected to Supabase." : extras.fictional || process.env.VERCEL_ENV === "preview" ? `Supabase staging (${new URL(SUPABASE_URL).hostname.split(".")[0]}) · fictional data` : "Supabase · live society records";
+  const month = (m: string) => { const [y, mm] = m.split("-").map(Number); const end = new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); return `range=custom&from=${m}-01&to=${end > d.today ? d.today : end}`; };
+  const efficiency = c.demand && c.demand_recovered && c.demand.amount ? Math.round((c.demand_recovered.amount! / c.demand.amount) * 1000) / 10 : null;
+  const actions: [string, string, string][] = [["Add member", "/admin/members#add", "members.write"], ["Review requests", "/admin/grievances?view=new", "grievances.manage"], ["Digitise a form", "/admin/documents", "documents.process"], ["Upload Smart CBS file", "/admin/imports", "imports.stage"], ["Reports", "/admin/reports", "reports"], ["Add a notice", "/admin/content/new", "content.edit"], ["Manage Board", "/admin/board", "content.edit"]];
+  const money = !!c.bal_share;
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-start justify-between gap-2"><div><PageHead title="Overview" /><p className="flex flex-wrap items-center gap-2 text-sm"><span className={`size-2.5 rounded-full ${isDemo ? "bg-bronze" : "bg-society"}`} aria-hidden /><span data-testid="data-source" className="font-semibold">{source}</span><span className="text-muted">· Signed in as {me.name} ({me.roles.join(", ")}){d.importedAsOf ? ` · Records imported up to ${fmtDate(d.importedAsOf)}` : ""}</span></p></div>
+      <DashboardRefresh stamp={d.generatedAt} /></div>
+    <PeriodFilter p={p} action="/admin/dashboard" /><RememberPeriod query={query} />
+    {!money && <p className="card text-muted">Financial figures are shown to officers with financial access. Your role does not include it.</p>}
+
+    {money && <section id="financial" className="space-y-2.5"><SectionHead title="Financial overview" />
+      <h3 className="text-sm font-bold text-muted">Balances as of {fmtDate(d.to)}</h3>
+      <Figures big cards={c} query={query} ids={["bal_savings", "bal_share", "bal_thrift", "bal_voluntary", "bal_mbf", "loan_outstanding", "loan_interest_due"]} />
+      <h3 className="pt-1 text-sm font-bold text-muted">During the period</h3>
+      <Figures big cards={c} query={query} ids={["loans_sanctioned", "loans_disbursed", "principal_recovered", "interest_recovered", "recovery", "settlements"]} />
+      <Figures cards={c} query={query} ids={["loans_overdue", "loans_closed_period", "welfare_paid", "cash_bank", "income_expenditure"]} />
+    </section>}
+
+    <section id="membership" className="space-y-2.5"><SectionHead title="Membership" />
+      <Figures cards={c} query={query} ids={["members", "members_active", "members_inactive", "members_serving", "members_retired", "members_new", "members_closed", "photo_with", "photo_without", "nominee_with", "nominee_without", "acct_provisioned", "acct_activated", "acct_pending", "acct_none"]} />
+      <p className="text-xs text-muted">Categories overlap: a retired member can be active, and the photograph, nominee and account figures each cover all members.</p>
+      {ch.joins && <div className="grid gap-3 lg:grid-cols-2"><ShareBars title="Members admitted by year" rows={ch.joins.map(([y, n]) => ({ label: String(y), value: n, text: String(n), href: c.members_new?.open ? `/admin/dashboard/members_new?range=custom&from=${y}-01-01&to=${`${y}-12-31` > d.today ? d.today : `${y}-12-31`}` : undefined }))} />
+        <ShareBars title="Members by unit" rows={(ch.byUnit ?? []).slice(0, 8).map(([u, n]) => ({ label: u, value: n, text: String(n) }))} /></div>}
+    </section>
+
+    {money && <section id="recovery" className="space-y-2.5"><SectionHead title="Monthly demand and recovery" />
+      <Figures cards={c} query={query} ids={["demand", "demand_recovered", "demand_pending", "unreconciled"]} />
+      <p className="card !py-2">Recovery efficiency: <strong className="money">{efficiency === null ? "no demand in this period" : `${efficiency}%`}</strong> <span className="text-sm text-muted">(recovered against demand ÷ demand, for demand months in the period)</span></p>
+      <div className="grid items-start gap-3 lg:grid-cols-3">
+        <div className="lg:col-span-2"><MonthBars title="Demand and recovery, 12 months" series={["Demand", "Recovered"]} rows={(ch.monthly ?? []).map((m) => ({ month: m.month, values: [m.demand, m.recovered], hrefs: c.demand?.open ? [`/admin/dashboard/demand?${month(m.month)}`, `/admin/dashboard/demand_recovered?${month(m.month)}`] : [null, null] }))} /></div>
+        <ShareBars title="Demand by component" rows={Object.entries(ch.components ?? {}).filter(([, v]) => v).map(([k, v]) => ({ label: k, value: v, text: formatINR(v) }))} />
+      </div>
+      <details className="card"><summary className="cursor-pointer font-bold">By unit</summary><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Unit</th><th className="text-right">Demand</th><th className="text-right">Recovered</th></tr></thead>
+        <tbody>{(ch.units ?? []).map((u) => <tr key={u.unit}><td>{u.unit}</td><td className="money text-right">{formatINR(u.demand)}</td><td className="money text-right">{formatINR(u.recovered)}</td></tr>)}</tbody></table></div></details>
+      <p className="text-xs text-muted">Recoveries are recorded as one amount per demand, so they are not split into share, thrift or MBF. Loan principal and interest received are shown under Financial overview.</p>
+    </section>}
+
+    {(c.loans_all || money) && <section id="loans" className="space-y-2.5"><SectionHead title="Loan portfolio" />
+      <Figures cards={c} query={query} ids={["loans_all", "loans_active", "loans_closed", "loan_apps_pending", "loan_apps_approved", "loans_disbursed"]} />
+      {money && <div className="grid items-start gap-3 lg:grid-cols-3">
+        <div className="lg:col-span-2"><MonthBars title="Disbursed and recovered, 12 months" series={["Disbursed", "Principal", "Interest"]} rows={(ch.monthly ?? []).map((m) => ({ month: m.month, values: [m.disbursed, m.principal, m.interest], hrefs: c.loans_disbursed?.open ? [`/admin/dashboard/loans_disbursed?${month(m.month)}`, `/admin/dashboard/principal_recovered?${month(m.month)}`, `/admin/dashboard/interest_recovered?${month(m.month)}`] : [null, null, null] }))} /></div>
+        <ShareBars title="Outstanding by loan scheme (today)" rows={(ch.schemes ?? []).map((s) => ({ label: `${s.name} (${s.loans})`, value: s.outstanding, text: formatINR(s.outstanding), href: c.loans_active?.open ? `/admin/dashboard/loans_active?${query}&category=${encodeURIComponent(s.name)}` : undefined }))} />
+      </div>}
+    </section>}
+
+    {d.recent && <section id="transactions" className="space-y-2.5"><SectionHead title="Recent transactions" href={`/admin/dashboard/transactions?${query}`} link="Open register" />
+      {d.recent.length ? <div className="card overflow-x-auto !p-0"><table className="w-full text-sm"><thead><tr>{["Date", "Reference", "Member", "Type", "Account", "Money", "Amount", "Status"].map((h) => <th key={h} className="px-3 py-2 text-left">{h}</th>)}</tr></thead>
+        <tbody>{d.recent.map((r) => <tr key={r.id} className="border-t border-line"><td className="px-3 py-2 whitespace-nowrap">{r.on_date && fmtDate(r.on_date)}</td><td className="px-3 py-2"><Link className="link" href={r.link}>{r.ref}</Link></td><td className="px-3 py-2">{r.name} · {r.society_no}</td><td className="px-3 py-2">{r.category}</td><td className="px-3 py-2">{r.account}</td><td className="px-3 py-2">{r.direction}</td><td className="money px-3 py-2 text-right">{formatINR(r.amount ?? 0, { paise: true })}</td><td className="px-3 py-2"><Badge value={r.status ?? ""} /></td></tr>)}</tbody></table></div> : <Empty text="No posted transaction in this period." />}
+    </section>}
+
+    <section id="queues" className="space-y-2.5"><SectionHead title="Pending approvals and work queues" />
+      <Figures cards={c} query={query} ids={["loan_apps_pending", "loan_apps_approve", "loans_to_disburse", "nomination_pending", "corrections", "content_pending"]} /></section>
+    {c.app_open && <section className="space-y-2.5"><SectionHead title="Membership applications" /><Figures cards={c} query={query} ids={["app_new", "app_verified", "app_open", "app_period"]} /></section>}
+    {c.grv_pending && <section className="space-y-2.5"><SectionHead title="Grievances and service requests" /><Figures cards={c} query={query} ids={["grv_pending", "grv_unassigned", "grv_review", "grv_period"]} /></section>}
+    {c.docs_uploaded && <section className="space-y-2.5"><SectionHead title="Document digitisation" /><Figures cards={c} query={query} ids={["docs_uploaded", "docs_ocr_pending", "docs_extracted", "docs_review", "docs_verification", "docs_approved", "docs_failed"]} /></section>}
+    {(c.import_failed || c.unreconciled) && <section className="space-y-2.5"><SectionHead title="Data quality and reconciliation" /><Figures cards={c} query={query} ids={["import_failed", "unreconciled", "photo_without", "nominee_without"]} /></section>}
+
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      {d.activity && <section className="card"><h2 className="mb-2 font-bold">Recent administrative activity</h2>{d.activity.length ? <ul className="divide-y divide-line">{d.activity.map((r, i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-1.5"><span><strong>{r.action}</strong> <span className="text-muted">by {r.actor}</span></span><span className="text-sm text-muted">{fmtDate(r.at)}</span></li>)}</ul> : <p className="text-muted">No activity yet.</p>}<Link className="link" href="/admin/audit-logs">View all</Link></section>}
       {o.tasks && <section className="card"><h2 className="mb-2 font-bold">Tasks</h2>
         {o.tasks.length ? <ul>{o.tasks.map((t) => <li key={t.id} className="flex items-center justify-between gap-2 border-b border-line py-1.5"><span className={t.done ? "text-muted line-through" : ""}>{t.title}{t.due ? ` · due ${fmtDate(t.due)}` : ""}</span>
           <form action={toggleTask}><input type="hidden" name="id" value={t.id} /><button className="btn-2 !min-h-11 text-sm">{t.done ? "Reopen" : "Done"}</button></form></li>)}</ul> : <p className="text-muted">No tasks.</p>}
         <ActionForm action={addTask} className="mt-3 flex flex-wrap gap-2"><input className="input min-w-0 basis-full sm:basis-0 sm:flex-1" name="title" placeholder="New task" aria-label="New task" required /><input className="input w-44" type="date" name="due" aria-label="Due date" /><Submit className="btn-2">Add</Submit></ActionForm></section>}
     </div>
-    {o.recent && <section><SectionHead title="Recent activity" href="/admin/audit-logs" link="View all" />{o.recent.length ? <ul className="card divide-y divide-line !py-1">{o.recent.map((r, i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-2"><span><strong>{r.action}</strong> <span className="text-muted">by {r.actor}</span></span><span className="text-sm text-muted">{fmtDate(r.at)}</span></li>)}</ul> : <Empty text="No activity yet." />}</section>}
+    <section><SectionHead title="Reports and quick actions" /><div className="flex flex-wrap gap-2">{actions.filter(([, , x]) => can(x)).map(([l, h]) => <Link key={l} className="btn-2" href={h}>{l}</Link>)}</div></section>
   </div>;
 }

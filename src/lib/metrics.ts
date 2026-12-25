@@ -1,0 +1,35 @@
+/** Names and meanings of the dashboard figures. The rows behind each are defined once, in app.metric_rows. */
+export type Kind = "point" | "period" | "now";
+export const METRICS: Record<string, { label: string; kind: Kind; money?: boolean; note?: string }> = {
+  bal_share: { label: "Share capital", kind: "point", money: true }, bal_thrift: { label: "Thrift deposits", kind: "point", money: true },
+  bal_voluntary: { label: "Voluntary thrift", kind: "point", money: true }, bal_mbf: { label: "MBF balance", kind: "point", money: true },
+  bal_savings: { label: "Total member savings", kind: "point", money: true, note: "Share + thrift + voluntary; MBF is not included" },
+  loan_outstanding: { label: "Outstanding principal", kind: "point", money: true }, loan_interest_due: { label: "Outstanding interest", kind: "point", money: true },
+  loans_sanctioned: { label: "Loans sanctioned", kind: "period", money: true }, loans_disbursed: { label: "Loans disbursed", kind: "period", money: true },
+  principal_recovered: { label: "Principal recovered", kind: "period", money: true }, interest_recovered: { label: "Interest recovered", kind: "period", money: true },
+  demand: { label: "Monthly demand", kind: "period", money: true, note: "Demand for months in the period" },
+  recovery: { label: "Money recovered", kind: "period", money: true, note: "Recovery entries dated in the period" },
+  demand_recovered: { label: "Recovered against demand", kind: "period", money: true }, demand_pending: { label: "Pending recovery", kind: "period", money: true },
+  loans_overdue: { label: "Overdue loans", kind: "now" }, loans_closed_period: { label: "Loan closures", kind: "period" },
+  welfare_paid: { label: "Welfare disbursements", kind: "period" }, settlements: { label: "Retirement settlements", kind: "period", money: true },
+  cash_bank: { label: "Cash and bank balance", kind: "point" }, income_expenditure: { label: "Income and expenditure", kind: "period" },
+  members: { label: "Total members", kind: "now" }, members_active: { label: "Active members", kind: "now" }, members_inactive: { label: "Inactive members", kind: "now" },
+  members_serving: { label: "Serving members", kind: "now" }, members_retired: { label: "Retired members", kind: "now", note: "May also be active" },
+  members_new: { label: "New members", kind: "period" }, members_closed: { label: "Closed memberships", kind: "now" },
+  photo_with: { label: "With photographs", kind: "now" }, photo_without: { label: "Without photographs", kind: "now" },
+  nominee_with: { label: "With nominee records", kind: "now" }, nominee_without: { label: "Without nominee records", kind: "now" },
+  acct_provisioned: { label: "Accounts provisioned", kind: "now" }, acct_activated: { label: "Activated accounts", kind: "now" },
+  acct_pending: { label: "Awaiting first sign-in", kind: "now" }, acct_none: { label: "Members without accounts", kind: "now" },
+  loans_all: { label: "Loan accounts", kind: "now" }, loans_active: { label: "Active loans", kind: "now" }, loans_closed: { label: "Closed loans", kind: "now" },
+  loan_apps_pending: { label: "Pending loan applications", kind: "now" }, loan_apps_approve: { label: "Loans awaiting approval", kind: "now" },
+  loan_apps_approved: { label: "Approved applications", kind: "now" }, loans_to_disburse: { label: "Pending disbursements", kind: "now" },
+  app_new: { label: "New applications", kind: "now" }, app_verified: { label: "Awaiting approval", kind: "now" }, app_open: { label: "Open applications", kind: "now" },
+  app_period: { label: "Applications received", kind: "period" }, nomination_pending: { label: "Nominee change requests", kind: "now" }, corrections: { label: "Correction requests", kind: "now" },
+  grv_pending: { label: "Pending grievances", kind: "now" }, grv_unassigned: { label: "Awaiting assignment", kind: "now" }, grv_review: { label: "Under review", kind: "now" }, grv_period: { label: "Requests received", kind: "period" },
+  content_pending: { label: "Content awaiting approval", kind: "now" }, import_failed: { label: "Failed import rows", kind: "now" }, unreconciled: { label: "Unreconciled items", kind: "now", money: true },
+  docs_uploaded: { label: "Documents uploaded", kind: "period" }, docs_ocr_pending: { label: "Reading pending", kind: "now" }, docs_extracted: { label: "Extraction completed", kind: "now" },
+  docs_review: { label: "Need manual review", kind: "now" }, docs_verification: { label: "Awaiting verification", kind: "now" }, docs_approved: { label: "Documents approved", kind: "now" }, docs_failed: { label: "Failed extractions", kind: "now" },
+  transactions: { label: "Transactions", kind: "period" },
+};
+export interface Card { count?: number; amount?: number | null; unavailable?: string | null; open: boolean }
+export interface Row { id: string; name: string; society_no: string | null; employee_code: string | null; ref: string; category: string | null; account: string | null; direction: string | null; status: string | null; detail: string | null; on_date: string | null; amount: number | null; link: string }
