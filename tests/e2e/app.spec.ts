@@ -625,6 +625,19 @@ test("dashboard shows its data source, and only what the role may see", async ({
   expect((await sys.request.get("/api/dashboard-export?metric=bal_share")).status()).toBe(403);
 });
 
+test("dashboard lists download as PDF, and the dashboard reads in Telugu", async ({ browser }) => {
+  const admin = await as(browser, "manager");
+  const pdf = await admin.request.get("/api/dashboard-export?metric=transactions&range=all&format=pdf");
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+  await admin.context().addCookies([{ name: "lang", value: "te", url: admin.url() }]);
+  await admin.goto("/admin/dashboard?range=all");
+  await expect(admin.getByRole("heading", { name: "ఆర్థిక అవలోకనం" })).toBeVisible();
+  await expect(admin.getByText("వాటా మూలధనం").first()).toBeVisible();
+  await admin.getByTestId("stat-Share capital").click();
+  await expect(admin.getByRole("heading", { name: "వాటా మూలధనం" })).toBeVisible();
+});
+
 test("a request can be assigned, and new summaries download", async ({ browser }) => {
   const member = await as(browser, "DEMO-0004");
   const ref = await request(member, "General Grievance", "Please call me back");

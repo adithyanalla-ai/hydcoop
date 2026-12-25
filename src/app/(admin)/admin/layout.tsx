@@ -5,6 +5,7 @@ import { PortalShell, type NavItem } from "@/components/portal";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 /** One Admin Dashboard. Each section appears only for officers who hold its permission. */
+import { getT } from "@/lib/i18n";
 const ITEMS: [string, string, string, typeof Users, string[]][] = [
   ["", "/admin/dashboard", "Overview", LayoutDashboard, []],
   ["Membership", "/admin/members", "Members", Users, ["members.read"]], ["Membership", "/admin/applications", "Membership Applications", ClipboardCheck, ["members.read"]], ["Membership", "/admin/documents", "Document Digitisation", ScanLine, ["documents.read"]],
@@ -19,7 +20,8 @@ const ITEMS: [string, string, string, typeof Users, string[]][] = [
   ["System", "/admin/password", "My password", Lock, []], ["System", "/admin/mfa", "Two-step sign-in", ShieldCheck, []],
 ];
 export default async function Layout({ children }: { children: React.ReactNode }) {
+  const { t } = await getT();
   const me = await requireAdmin();
-  const items: NavItem[] = ITEMS.filter(([, , , , p]) => !p.length || p.some((x) => me.perms.includes(x))).map(([group, href, label, Icon]) => ({ group, href, label, icon: <Icon size={20} />, exact: href === "/admin/dashboard" }));
+  const items: NavItem[] = ITEMS.filter(([, , , , p]) => !p.length || p.some((x) => me.perms.includes(x))).map(([group, href, label, Icon]) => ({ group: group && t(group), href, label: t(label), icon: <Icon size={20} />, exact: href === "/admin/dashboard" }));
   return <PortalShell items={items} who={`${me.name} · ${me.roles.join(", ")}`} signOut="Sign out">{children}</PortalShell>;
 }
