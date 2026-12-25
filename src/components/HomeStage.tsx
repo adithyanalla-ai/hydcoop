@@ -17,7 +17,7 @@ const useStill = () => {
 };
 const Toggle = ({ paused, onClick, pause, play }: { paused: boolean; onClick: () => void; pause: string; play: string }) =>
   <button type="button" onClick={onClick} aria-pressed={paused} aria-label={paused ? play : pause} title={paused ? play : pause}
-    className="absolute bottom-3 right-3 z-10 grid size-11 place-items-center rounded-full bg-deep/75 text-ivory hover:bg-deep">{paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}</button>;
+    className="absolute right-3 top-3 z-10 lg:bottom-3 lg:top-auto grid size-11 place-items-center rounded-full bg-deep/75 text-ivory hover:bg-deep">{paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}</button>;
 
 export function PhotoSequence({ slides, pause, play }: { slides: Slide[]; pause: string; play: string }) {
   const [at, setAt] = useState({ now: 0, before: -1 });

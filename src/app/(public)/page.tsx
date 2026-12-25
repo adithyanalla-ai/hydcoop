@@ -29,27 +29,24 @@ export default async function Home() {
   const stats = ["Total members", "Serving members", "Retired members", "Years of service"].flatMap((k) => { const v = statistics.find((s) => s.title === k)?.body; return v ? [{ k, v }] : []; });
   const schemes = bundle.schemes;
   const wrap = "wrap section";
+  const shows = media.mode === "video" && (media.mp4 || media.webm) ? "video" : media.mode === "photos" && media.photos.length ? "photos" : media.poster ? "poster" : "none";
+  const stage = shows === "video" ? <HomeVideo mp4={media.mp4} webm={media.webm} poster={media.poster} pause={t("Pause video")} play={t("Play video")} />
+    : shows === "photos" ? <PhotoSequence slides={media.photos.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause={t("Pause photographs")} play={t("Play photographs")} />
+    // eslint-disable-next-line @next/next/no-img-element
+    : shows === "poster" ? <img src={media.poster} alt="" className="size-full object-cover" /> : null;
   return (
     <>
-      {/* Words sit beside the photograph (above it on a wide screen, never over a face); only the edge is softened. */}
-      <section className="on-dark bg-deep text-ivory">
-        <div className="mx-auto grid max-w-[1920px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
-          <div className="relative aspect-[3/2] w-full lg:order-2 lg:max-h-[42rem]">
-            {media.mode === "video" && (media.mp4 || media.webm) ? <HomeVideo mp4={media.mp4} webm={media.webm} poster={media.poster} pause={t("Pause video")} play={t("Play video")} />
-              : media.mode === "photos" && media.photos.length ? <PhotoSequence slides={media.photos.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause={t("Pause photographs")} play={t("Play photographs")} />
-              : media.poster ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={media.poster} alt="" className="size-full object-cover" />)
-              : <div className="grid size-full place-items-center bg-mint" data-testid="home-poster"><Art name="society" size={320} className="h-4/5 w-auto" /></div>}
-            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-16 bg-gradient-to-r from-deep to-transparent lg:block" />
-          </div>
-          <div className="px-4 py-6 sm:px-8 lg:order-1 lg:py-10 lg:pl-[max(2rem,calc((100vw-80rem)/2))]">
-            <p className="eyebrow mb-3 !text-gold">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
+      {/* The photographs are the background. A green shade lies only where the words are, so faces stay clear. */}
+      <section className={`hero on-dark ${stage ? "hero-with-media" : ""}`} data-testid="home-hero" data-media={shows}>
+        {stage && <div className="hero-media">{stage}<div aria-hidden className="hero-shade" /></div>}
+        <div className="hero-words wrap">
+          <div className="max-w-[34rem] xl:max-w-[38rem]">
+            <p className="eyebrow mb-2 !text-xs !text-gold sm:!text-sm max-[359px]:hidden">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
             <HeroWord lead={t("Your")} words={WORDS.map((w) => t(w))} tail={t("Always Within Reach.")} pause={t("Pause animation")} play={t("Play animation")} />
-            <p className="mt-2 max-w-xl text-ivory/85 sm:text-lg">{hero ? loc(hero, lang).body : t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <Link className="btn !bg-gold !text-deep" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden /></Link>
-              <Link className="btn-2" href="#services">{t("Explore Services")}</Link>
+            <p className="max-w-xl text-sm text-ivory/90 sm:text-lg">{hero ? loc(hero, lang).body : t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+              <Link className="btn !bg-gold !px-3 !text-deep sm:!px-5" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden className="max-[420px]:hidden" /></Link>
+              <Link className="btn-2 !px-3 sm:!px-5" href="#services">{t("Explore Services")}</Link>
             </div>
           </div>
         </div>

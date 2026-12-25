@@ -872,7 +872,12 @@ test("homepage photographs are private until an officer chooses them, then play 
   await expect(editor.getByRole("button", { name: "Save photograph" })).toHaveCount(0);
   const visitor = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
   await visitor.goto("/");
-  await expect(visitor.getByTestId("home-poster")).toBeVisible();
+  const panel = visitor.getByTestId("home-hero");
+  await expect(panel).toHaveAttribute("data-media", "none");
+  await expect(panel.locator("img, svg.lucide-image")).toHaveCount(0);
+  await editor.goto("/admin/home-media");
+  await expect(editor.getByTestId("home-status")).toContainText("Static fallback");
+  await expect(editor.getByTestId("home-status")).toContainText("none is published");
   const officer = await as(browser, "manager");
   await officer.goto("/admin/home-media");
   for (const i of [0, 1]) {
@@ -889,4 +894,14 @@ test("homepage photographs are private until an officer chooses them, then play 
   await expect(stage).toHaveAttribute("data-paused", "true");
   const hidden = await visitor.request.get("/api/home-media/00000000-0000-0000-0000-000000000000");
   expect(hidden.status()).toBe(404);
+  // The headline and both buttons fit in the first screen at every supported width.
+  for (const [width, height] of [[320, 700], [390, 844], [768, 1024], [1024, 700], [1176, 700], [1280, 720], [1440, 900], [1920, 1080]]) {
+    await visitor.setViewportSize({ width, height });
+    await visitor.goto("/");
+    for (const name of ["Access My Account", "Explore Services"]) await expect(panel.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    await expect(panel.locator("h1")).toBeInViewport({ ratio: 1 });
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await officer.goto("/admin/home-media");
+  await expect(officer.getByTestId("home-status")).toContainText("Animated photographs");
 });
