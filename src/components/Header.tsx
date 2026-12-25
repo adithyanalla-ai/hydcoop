@@ -46,9 +46,9 @@ export async function Header() {
             <Link href="/member/login" className="btn !hidden sm:!inline-flex"><LogIn size={18} aria-hidden />{t("Member Login")}</Link>
             <details data-menu className="min-[1200px]:hidden">
               <summary className="btn-2 !px-3 list-none" aria-label="Menu"><Menu aria-hidden /></summary>
-              <nav aria-label="Mobile" className="absolute inset-x-0 top-full max-h-[calc(100dvh-9rem)] overflow-y-auto border-b border-line bg-white p-4 shadow-lg">
-                <div className="mb-3 grid gap-2 sm:grid-cols-2"><Link href="/member/login" className="btn">{t("Member Login")}</Link><Link href="/admin/login" className="btn-2">{t("Staff portal")}</Link></div>
-                <div className="grid gap-x-6 sm:grid-cols-2">
+              <nav aria-label="Mobile" className="drawer absolute right-0 top-full h-[calc(100dvh-4rem)] w-[min(22rem,90vw)] overflow-y-auto overscroll-contain border-l border-line bg-white p-4 pb-32 shadow-[0_0_0_100vmax_rgb(24_54_43/0.45)]">
+                <div className="mb-3 grid gap-2"><Link href="/member/login" className="btn">{t("Member Login")}</Link><Link href="/admin/login" className="btn-2">{t("Staff portal")}</Link></div>
+                <div>
                   {NAV.map((n) => (
                     <div key={n.label}>
                       {n.href ? <Link className="flex min-h-11 items-center font-bold" href={n.href}>{t(n.label)}</Link>

@@ -117,3 +117,27 @@ Tick each on the preview. All must pass before production is considered.
 ## 8. Production (later, with written approval)
 A separate project, the same steps, Production-scoped variables, an independent security review, and only then real
 member data.
+
+## Document digitisation, online uploads and homepage media (migrations 0015 and 0016)
+
+1. Apply `supabase/migrations/0015_documents_applications.sql`, then `0016_home_media.sql`. Both only add objects; no row is changed or deleted.
+2. Text recognition is off unless configured. Forms are then typed in while viewing the scan.
+   - `OCR_PROVIDER=tesseract` with `OCR_LANGUAGES=eng` needs tesseract and pdftoppm on the server (not available on Vercel).
+   - `OCR_PROVIDER=http` with `OCR_ENDPOINT`, optional `OCR_API_KEY`, and `OCR_EXTERNAL_APPROVED=true`. Set the last only after the Society approves sending documents to that service.
+   - Telugu and handwriting recognition have not been verified with any provider.
+3. Homepage photographs: a user with the Content role uploads at Admin > Homepage Media; a user with the Manager role chooses which to show. Until then the homepage shows a still poster.
+4. Official video: enter its MP4/WebM address on the same page. A host other than this site or Supabase must also be set as `MEDIA_ORIGIN` at build time.
+5. Vercel Preview variables are scoped by branch: add them for each new branch, with its Supabase redirect URLs.
+
+Not built: scan crop and perspective correction, a malware scanner, retention and archival settings, automatic creation of records in other workflows from non-membership forms.
+
+## Management dashboard (migration 0017)
+
+Apply `supabase/migrations/0017_admin_dashboard.sql` after 0016. It adds indexes and functions only.
+
+- Every card and its list come from `app.metric_rows`, so their counts and totals use one definition.
+- Balances are as of the period's end date; other money figures are for entries dated within the period.
+- Shown as unavailable until the Society records and approves the underlying data: overdue loans (no repayment schedule), welfare disbursements (no amounts), cash and bank, income and expenditure (no accounting ledger), and retirement settlements while none has an amount.
+- Recoveries are one amount per demand, so recovery is not split by component.
+- Exports are CSV and Excel (no PDF) and are written to the audit log.
+- Roles are unchanged. The System Administrator sees no financial figures; the Manager role is the management overview.

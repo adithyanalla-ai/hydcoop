@@ -73,3 +73,21 @@ details[open]::details-content { opacity: 1; }
 @keyframes rollin { from { transform: translateY(100%); opacity: 0; } }
 @keyframes rollout { to { transform: translateY(-100%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .roll-out { display: none; } }
+
+/* Homepage photograph sequence: slow, small camera moves and a one second crossfade. */
+.slide { position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1s ease-in-out; }
+.slide-on { opacity: 1; z-index: 2; }
+.slide-was { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .slide-on, .slide-was { animation: 7s linear both; }
+  .move-0 { animation-name: zoom-in; } .move-1 { animation-name: pan-across; } .move-2 { animation-name: zoom-out; } .move-3 { animation-name: pan-up; }
+  [data-paused="true"] .slide { animation-play-state: paused; }
+}
+@keyframes zoom-in { from { transform: scale(1); } to { transform: scale(1.07); } }
+@keyframes zoom-out { from { transform: scale(1.07); } to { transform: scale(1); } }
+@keyframes pan-across { from { transform: scale(1.05) translateX(1.6%); } to { transform: scale(1.05) translateX(-1.6%); } }
+@keyframes pan-up { from { transform: scale(1.05) translateY(1.4%); } to { transform: scale(1.05) translateY(-1.4%); } }
+
+/* Mobile navigation slides in from the right. */
+@media (prefers-reduced-motion: no-preference) { details[open] > .drawer { animation: drawer-in .22s ease-out; } }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }

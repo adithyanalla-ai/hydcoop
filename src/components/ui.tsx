@@ -32,7 +32,7 @@ export function SectionHead({ title, href, link, eyebrow, art }: { title: string
 }
 const TONES: Record<string, string> = {
   Approved: "bg-[#e3f3e9] text-society", Resolved: "bg-[#e3f3e9] text-society", Active: "bg-[#e3f3e9] text-society", Verified: "bg-[#e3f3e9] text-society",
-  Published: "bg-[#e3f3e9] text-society", Disbursed: "bg-[#e3f3e9] text-society", Accepted: "bg-[#e3f3e9] text-society",
+  Published: "bg-[#e3f3e9] text-society", Routed: "bg-[#e3f3e9] text-society", "Account Provisioned": "bg-[#e3f3e9] text-society", Disbursed: "bg-[#e3f3e9] text-society", Accepted: "bg-[#e3f3e9] text-society",
   Rejected: "bg-[#fdeceb] text-[#9b1c14]", Inactive: "bg-sage text-muted", Closed: "bg-sage text-muted", Released: "bg-sage text-muted", Archived: "bg-sage text-muted",
 };
 export function Badge({ value, label }: { value: string; label?: string }) {

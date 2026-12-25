@@ -1,3 +1,4 @@
+export const UPLOAD_COOKIE = "apply_upload";
 export const MAX_UPLOAD = 4 * 1024 * 1024;
 export type Mime = "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
 
@@ -17,5 +18,20 @@ export function validateUpload(b: Uint8Array, allow: "image" | "document"): { mi
   const mime = sniff(b);
   if (!mime) return { error: "Only JPG, PNG, WebP or PDF files are accepted." };
   if (allow === "image" && mime === "application/pdf") return { error: "Please choose a JPG, PNG or WebP photograph." };
+  // A basic screen for scripted or file-carrying PDFs. It is not a virus scanner.
+  if (mime === "application/pdf" && /\/(JavaScript|JS|Launch|EmbeddedFile)\b/.test(Buffer.from(b).toString("latin1"))) return { error: "This PDF contains scripts or attached files. Scan the paper form again." };
   return { mime };
+}
+/** Pixel size from the file header, to warn about scans too small to read. */
+export function imageSize(b: Uint8Array): { width: number; height: number } | null {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (sniff(b) === "image/png" && b.length > 24) return { width: v.getUint32(16), height: v.getUint32(20) };
+  if (sniff(b) !== "image/jpeg") return null;
+  for (let i = 2; i + 9 < b.length; ) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: v.getUint16(i + 5), width: v.getUint16(i + 7) };
+    i += m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7) || m === 0xff ? 2 : 2 + v.getUint16(i + 2);
+  }
+  return null;
 }

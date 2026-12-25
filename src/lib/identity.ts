@@ -33,6 +33,12 @@ export async function privileged<T>(fn: string, args: Record<string, unknown>): 
   return (await (await demoDb()).query<{ r: T }>(sql, keys.map((k) => (args[k] !== null && typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k])))).rows[0].r;
 }
 
+/** Stores a file for someone with no account. Callers must have obtained the path from a database check. */
+export async function privilegedUpload(bucket: string, path: string, bytes: Uint8Array, contentType: string) {
+  const { error } = await service().storage.from(bucket).upload(path, bytes, { contentType, upsert: false });
+  if (error) throw new Error("The file could not be stored");
+}
+
 export async function createIdentity(password: string): Promise<string> {
   const email = `${randomUUID()}@members.invalid`;
   if (!isDemo) {

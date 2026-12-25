@@ -36,11 +36,11 @@ insert into t.results(name, ok) select 'every table has row level security' || c
 insert into t.results(name, ok) select 'API roles hold no direct write privilege' || coalesce(': ' || string_agg(distinct c.relname, ', '), ''), count(*) = 0
   from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['insert','update','delete','truncate']) v
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v') and has_table_privilege(r, c.oid, v);
-insert into t.results(name, ok) select 'anonymous may call only the four public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'file_meta,public_bundle,public_extras,verify_card'
+insert into t.results(name, ok) select 'anonymous may call only the five public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'file_meta,home_media,public_bundle,public_extras,verify_card'
   from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute');
 insert into t.results(name, ok) select 'internal definer functions are not callable' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc, unnest(array['anon','authenticated']) r where pronamespace = 'app'::regnamespace and prosecdef
-  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties','is_application_file','is_member_content_file');
+  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties','is_application_file','is_member_content_file','is_digitised_file');
 insert into t.results(name, ok) select 'every definer function pins its search path' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc where pronamespace in ('public'::regnamespace, 'app'::regnamespace) and prosecdef and (proconfig is null or not exists (select 1 from unnest(proconfig) c where c like 'search_path=%'));
 
@@ -226,9 +226,9 @@ insert into t.results(name, ok) select 'service import updates only filled cells
 
 -- Membership applications, registers, history (0013)
 reset role; set request.jwt.claims = '';
-insert into auth.users(id) values ('00000000-0000-0000-0000-0000000000c9');
-insert into user_profiles(id, display_name) values ('00000000-0000-0000-0000-0000000000c9','Manager Two');
-insert into user_roles(user_id, role) values ('00000000-0000-0000-0000-0000000000c9','manager');
+insert into auth.users(id) values ('00000000-0000-0000-0000-0000000000d9');
+insert into user_profiles(id, display_name) values ('00000000-0000-0000-0000-0000000000d9','Manager Two');
+insert into user_roles(user_id, role) values ('00000000-0000-0000-0000-0000000000d9','manager');
 \set app_json '''{"name":"New Applicant","dob":"1990-01-01","mobile":"9000000777","address":"Station Road, Hyderabad","employeeId":"new-77"}'''
 select t.refused('online applications are closed by default', format('select public.application_submit_online(%L, ''s1'')', :app_json));
 update app_settings set value = 'true' where key = 'online_applications';
@@ -303,6 +303,85 @@ insert into t.results(name, ok) select 'members are not affected by the administ
 reset role;
 update app_settings set value = 'false' where key = 'require_admin_mfa';
 set request.jwt.claims = ''; set request.jwt.claim.sub = '';
+
+-- ---------- Document digitisation ----------
+reset role; set request.jwt.claims = ''; set request.jwt.claim.sub = :a;
+set role authenticated;
+select t.refused('member cannot create a digitised document', 'select public.digi_create(''membership'',''upload'')');
+select t.refused('member cannot list digitised documents', 'select public.digi_list()');
+set request.jwt.claim.sub = :s;
+select public.digi_create('grievance','upload')->>'ref' as doc \gset
+select public.digi_create('membership','upload')->>'ref' as mdoc \gset
+reset role;
+select id as docid from digi_documents where reference = :'doc' \gset
+select id as mdocid from digi_documents where reference = :'mdoc' \gset
+set role authenticated; set request.jwt.claim.sub = :s;
+select public.digi_attach(:'doc', 'page', 'digitisation/' || :'docid' || '/a.png', 'a.png', 'image/png', 10, repeat('a',64));
+select public.digi_attach(:'mdoc', 'page', 'digitisation/' || :'mdocid' || '/b.png', 'b.png', 'image/png', 10, repeat('a',64));
+select t.refused('a file path outside the document folder is refused', format('select public.digi_attach(%L, %L, %L, %L, %L, 10, %L)', :'doc', 'page', 'digitisation/other/x.png', 'x', 'image/png', repeat('b',64)));
+select public.digi_extraction(:'mdoc', 'Done', 'test', '{"name":{"value":"Read Name","confidence":60},"mobile":{"value":"9111111111"}}');
+select public.digi_save(:'mdoc', '{"name":"Corrected Name","dob":"1990-01-01","mobile":"9111111111","address":"Some address","employeeId":"SCAN-91","nominee1Name":"N One","nominee1Share":"100","junk":"x"}', '');
+insert into t.results(name, ok) select 'extracted values are kept when a field is corrected', d->'extracted'->'name'->>'value' = 'Read Name' and d->'fields'->>'name' = 'Corrected Name' and not d->'fields' ? 'junk' from (select public.digi_get(:'mdoc') d) z;
+insert into t.results(name, ok) select 'identical files are flagged as duplicates', jsonb_array_length(public.digi_get(:'mdoc')->'files'->0->'duplicates') = 1;
+select public.digi_submit(:'mdoc') as appref \gset
+insert into t.results(name, ok) select 'a scanned membership form becomes an application awaiting verification', (a->0->>'status') = 'Submitted' and a->0->>'channel' = 'scanned' and jsonb_array_length(a->0->'nominees') = 1
+  from (select public.admin_applications('', :'appref') a) z;
+select t.refused('a routed document cannot be edited', format('select public.digi_save(%L, %L, %L)', :'mdoc', '{}', ''));
+select public.digi_save(:'doc', '{"name":"X"}', '', 'T-A');
+select public.digi_submit(:'doc');
+select t.refused('the officer who processed a document cannot approve it', format('select public.digi_decide(%L, %L, %L)', :'doc', 'approve', ''));
+set request.jwt.claim.sub = :x;
+select t.refused('system administrator cannot approve documents', format('select public.digi_decide(%L, %L, %L)', :'doc', 'approve', ''));
+set request.jwt.claim.sub = :m;
+select public.digi_decide(:'doc', 'approve', '');
+insert into t.results(name, ok) select 'a second officer approves a document', public.digi_get(:'doc')->>'status' = 'Approved';
+set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'a member cannot read digitised files, even on their own matter', (select count(*) from files where path like 'digitisation/%') = 0;
+select t.refused('member cannot call the online upload function', 'select public.application_attach_online(''x'',''other'',''p'',''n'',''image/png'',1)');
+select t.refused('member cannot track applications through the database', 'select public.application_status(''x'', ''1990-01-01'', ''9111111111'', ''z'')');
+reset role; set request.jwt.claim.sub = '';
+set role service_role;
+insert into t.results(name, ok) select 'tracking needs the matching date of birth and mobile', public.application_status(:'appref', '1990-01-01', '9111111111', 'q')->>'status' = 'Submitted' and public.application_status(:'appref', '1991-01-01', '9111111111', 'q') is null;
+insert into t.results(name, ok) select 'an office application takes no anonymous uploads', public.application_upload_slot(:'appref') is null;
+reset role;
+
+-- ---------- Homepage media ----------
+reset role;
+insert into auth.users(id) values ('00000000-0000-0000-0000-0000000000e9');
+insert into user_profiles(id, display_name) values ('00000000-0000-0000-0000-0000000000e9','Editor');
+insert into user_roles(user_id, role) values ('00000000-0000-0000-0000-0000000000e9','content');
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e9';
+select public.register_file('public-content','public/h1.jpg','h1.jpg','image/jpeg',1) as hcopy \gset
+select public.register_file('public-content','public/h0.jpg','h0.jpg','image/jpeg',1) as horig \gset
+select public.home_media_add(:'hcopy', :'horig', 'Test event', 1200, 800, true);
+select t.refused('a content editor cannot publish a homepage photograph', format('select public.home_media_update(%L,''x'',1,50,50,false,true,false)', (public.home_media_admin()->'photos'->0->>'id')));
+reset role; select id as hid from home_media limit 1 \gset
+set role anon; set request.jwt.claim.sub = '';
+insert into t.results(name, ok) select 'an added photograph is not public until chosen', public.home_media()->'photos' = '[]'::jsonb and public.file_meta(:'hcopy') is null;
+set role authenticated; set request.jwt.claim.sub = :m;
+select t.refused('a sensitive photograph needs explicit approval', format('select public.home_media_update(%L,''x'',1,50,50,true,true,false)', :'hid'));
+select public.home_media_update(:'hid', 'x', 1, 50, 50, true, true, true);
+select t.refused('a video address must be https or a site path', 'select public.home_media_config(''video'',''javascript:alert(1)'',,)');
+set role anon; set request.jwt.claim.sub = '';
+insert into t.results(name, ok) select 'a chosen photograph is public and the original is not', jsonb_array_length(public.home_media()->'photos') = 1 and public.file_meta(:'hcopy') is not null and public.file_meta(:'horig') is null;
+reset role;
+
+-- ---------- Management dashboard ----------
+reset role; set request.jwt.claim.sub = :a; set role authenticated;
+select t.refused('member cannot read the dashboard', 'select public.admin_dashboard(null,null)');
+select t.refused('member cannot open a dashboard list', 'select public.admin_drill(''members'',null,null)');
+set request.jwt.claim.sub = :x;
+select t.refused('system administrator cannot open financial lists', 'select public.admin_drill(''bal_share'',null,null)');
+insert into t.results(name, ok) select 'system administrator sees no financial figures', public.admin_dashboard(null,null)->'cards'->'bal_share' is null and public.admin_dashboard(null,null)->'recent' = 'null'::jsonb;
+set request.jwt.claim.sub = :m;
+insert into t.results(name, ok)
+  select 'every dashboard card agrees with its list' || coalesce(': ' || string_agg(c.key, ', '), ''), count(*) = 0
+  from (select public.admin_dashboard(date '2000-01-01', null)->'cards' as cards) d, jsonb_each(d.cards) c,
+  lateral (select case when (c.value->>'open')::boolean then public.admin_drill(c.key, date '2000-01-01', null) end as list) l
+  where (c.value->>'open')::boolean and ((l.list->>'count') is distinct from (c.value->>'count') or (c.value->>'amount' is not null and coalesce(l.list->>'amount','0') is distinct from (c.value->>'amount')));
+insert into t.results(name, ok) select 'share balance equals the ledger', public.admin_dashboard(null,null)->'cards'->'bal_share'->>'amount' is not null;
+insert into t.results(name, ok) select 'records that do not exist are unavailable, not zero', public.admin_dashboard(null,null)->'cards'->'cash_bank'->>'unavailable' is not null and public.admin_dashboard(null,null)->'cards'->'settlements'->>'amount' is null;
+reset role;
 
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;

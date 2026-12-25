@@ -340,4 +340,8 @@ export const te: Record<string, string> = {
   'Latest monthly deduction': 'తాజా నెలవారీ కోత',
   'Surety obligations': 'జామీను బాధ్యతలు',
   'Disbursement date': 'విడుదల తేదీ',
+  'Pause video': 'వీడియో ఆపు',
+  'Play video': 'వీడియో ప్లే చేయి',
+  'Pause photographs': 'ఛాయాచిత్రాలు ఆపు',
+  'Play photographs': 'ఛాయాచిత్రాలు ప్లే చేయి',
 };
