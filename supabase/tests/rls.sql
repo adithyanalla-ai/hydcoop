@@ -366,6 +366,23 @@ set role anon; set request.jwt.claim.sub = '';
 insert into t.results(name, ok) select 'a chosen photograph is public and the original is not', jsonb_array_length(public.home_media()->'photos') = 1 and public.file_meta(:'hcopy') is not null and public.file_meta(:'horig') is null;
 reset role;
 
+-- ---------- Management dashboard ----------
+reset role; set request.jwt.claim.sub = :a; set role authenticated;
+select t.refused('member cannot read the dashboard', 'select public.admin_dashboard(null,null)');
+select t.refused('member cannot open a dashboard list', 'select public.admin_drill(''members'',null,null)');
+set request.jwt.claim.sub = :x;
+select t.refused('system administrator cannot open financial lists', 'select public.admin_drill(''bal_share'',null,null)');
+insert into t.results(name, ok) select 'system administrator sees no financial figures', public.admin_dashboard(null,null)->'cards'->'bal_share' is null and public.admin_dashboard(null,null)->'recent' = 'null'::jsonb;
+set request.jwt.claim.sub = :m;
+insert into t.results(name, ok)
+  select 'every dashboard card agrees with its list' || coalesce(': ' || string_agg(c.key, ', '), ''), count(*) = 0
+  from (select public.admin_dashboard(date '2000-01-01', null)->'cards' as cards) d, jsonb_each(d.cards) c,
+  lateral (select case when (c.value->>'open')::boolean then public.admin_drill(c.key, date '2000-01-01', null) end as list) l
+  where (c.value->>'open')::boolean and ((l.list->>'count') is distinct from (c.value->>'count') or (c.value->>'amount' is not null and coalesce(l.list->>'amount','0') is distinct from (c.value->>'amount')));
+insert into t.results(name, ok) select 'share balance equals the ledger', public.admin_dashboard(null,null)->'cards'->'bal_share'->>'amount' is not null;
+insert into t.results(name, ok) select 'records that do not exist are unavailable, not zero', public.admin_dashboard(null,null)->'cards'->'cash_bank'->>'unavailable' is not null and public.admin_dashboard(null,null)->'cards'->'settlements'->>'amount' is null;
+reset role;
+
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;

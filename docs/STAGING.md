@@ -130,3 +130,14 @@ member data.
 5. Vercel Preview variables are scoped by branch: add them for each new branch, with its Supabase redirect URLs.
 
 Not built: scan crop and perspective correction, a malware scanner, retention and archival settings, automatic creation of records in other workflows from non-membership forms.
+
+## Management dashboard (migration 0017)
+
+Apply `supabase/migrations/0017_admin_dashboard.sql` after 0016. It adds indexes and functions only.
+
+- Every card and its list come from `app.metric_rows`, so their counts and totals use one definition.
+- Balances are as of the period's end date; other money figures are for entries dated within the period.
+- Shown as unavailable until the Society records and approves the underlying data: overdue loans (no repayment schedule), welfare disbursements (no amounts), cash and bank, income and expenditure (no accounting ledger), and retirement settlements while none has an amount.
+- Recoveries are one amount per demand, so recovery is not split by component.
+- Exports are CSV and Excel (no PDF) and are written to the audit log.
+- Roles are unchanged. The System Administrator sees no financial figures; the Manager role is the management overview.

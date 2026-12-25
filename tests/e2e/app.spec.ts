@@ -590,15 +590,39 @@ test("Excel templates and reports download, respecting permissions", async ({ br
   expect((await member.request.get("/api/templates/members")).status()).toBe(401);
 });
 
-test("dashboard counts open lists filtered the same way", async ({ browser }) => {
+test("dashboard figures open lists with the same count and total", async ({ browser }) => {
   const admin = await as(browser, "manager");
-  for (const label of ["Without photographs", "Inactive members", "Members without accounts", "Activated accounts"]) {
-    await admin.goto("/admin/dashboard");
-    const count = Number(await admin.getByTestId(`stat-${label}`).innerText());
-    await admin.getByTestId(`stat-${label}`).click();
-    await admin.waitForURL(/\/admin\/members\?/);
-    await expect(admin.locator("main tbody tr a")).toHaveCount(Math.min(count, 20));
+  for (const label of ["Without photographs", "Inactive members", "Activated accounts", "Share capital", "Loans disbursed", "Pending grievances"]) {
+    await admin.goto("/admin/dashboard?range=all");
+    const shown = await admin.getByTestId(`stat-${label}`).first().innerText();
+    await admin.getByTestId(`stat-${label}`).first().click();
+    await admin.waitForURL(/\/admin\/dashboard\/\w+\?range=all/);
+    const summary = await admin.getByTestId("drill-summary").innerText();
+    if (shown.startsWith("\u20b9")) expect(summary.replace(/\.00/g, "")).toContain(shown.replace(/\.00/g, ""));
+    else expect(summary.startsWith(`${shown} record`)).toBe(true);
   }
+  await expect(admin.getByRole("link", { name: "← Back to dashboard" })).toBeVisible();
+  // The chosen period follows the officer to pages opened without one.
+  await admin.goto("/admin/dashboard?range=last-month");
+  await admin.waitForLoadState("networkidle");
+  await admin.goto("/admin/dashboard");
+  await expect(admin.locator("select[name=range]")).toHaveValue("last-month");
+  await admin.goto("/admin/dashboard/transactions?range=all");
+  const csv = await admin.request.get("/api/dashboard-export?metric=transactions&range=all&format=csv");
+  expect(csv.status()).toBe(200);
+  const count = Number((await admin.getByTestId("drill-summary").innerText()).split(" ")[0]);
+  expect((await csv.text()).trim().split(/\r?\n/).length).toBe(count + 1);
+});
+
+test("dashboard shows its data source, and only what the role may see", async ({ browser }) => {
+  const sys = await as(browser, "admin");
+  await sys.goto("/admin/dashboard");
+  await expect(sys.getByTestId("data-source")).toContainText("Demonstration data");
+  await expect(sys.getByText("Financial figures are shown to officers with financial access")).toBeVisible();
+  await expect(sys.getByTestId("stat-Share capital")).toHaveCount(0);
+  await sys.goto("/admin/dashboard/bal_share");
+  await expect(sys.getByRole("heading", { name: "The dashboard could not be loaded" })).toBeVisible();
+  expect((await sys.request.get("/api/dashboard-export?metric=bal_share")).status()).toBe(403);
 });
 
 test("a request can be assigned, and new summaries download", async ({ browser }) => {
