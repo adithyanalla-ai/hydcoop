@@ -153,3 +153,7 @@ Preview variables are scoped to one Git branch, so each new feature branch start
 Do not set these for all Preview branches: any branch could then read the service-role key. The application uses no Supabase redirect flows (sign-in is by password), so new preview addresses need no redirect URL.
 
 PDF exports are Latin-script only and limited to 2,000 rows. Telugu covers the admin menu, dashboard and its lists; other admin screens are in English. The Telugu wording needs review by a native speaker.
+
+## Homepage photographs (migration 0018)
+
+Apply `0018_home_media_controls.sql` after 0017. It adds the time per photograph and refuses a photograph that is already in the library.

@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 
 export interface Slide { src: string; alt: string; width: number; height: number; x: number; y: number }
-/** Five seconds each, including a one second crossfade. The four camera moves are in globals.css. */
-const HOLD = 5000;
+/** Each photograph is held for the chosen time (five seconds unless changed). Crossfade and camera moves are in globals.css. */
 const useStill = () => {
   const [still, setStill] = useState(true);
   useEffect(() => {
@@ -19,7 +18,7 @@ const Toggle = ({ paused, onClick, pause, play }: { paused: boolean; onClick: ()
   <button type="button" onClick={onClick} aria-pressed={paused} aria-label={paused ? play : pause} title={paused ? play : pause}
     className="absolute right-3 top-3 z-10 lg:bottom-3 lg:top-auto grid size-11 place-items-center rounded-full bg-deep/75 text-ivory hover:bg-deep">{paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}</button>;
 
-export function PhotoSequence({ slides, pause, play }: { slides: Slide[]; pause: string; play: string }) {
+export function PhotoSequence({ slides, seconds = 5, pause, play }: { slides: Slide[]; seconds?: number; pause: string; play: string }) {
   const [at, setAt] = useState({ now: 0, before: -1 });
   const [paused, setPaused] = useState(false);
   const still = useStill(), box = useRef<HTMLDivElement>(null), n = slides.length;
@@ -29,11 +28,11 @@ export function PhotoSequence({ slides, pause, play }: { slides: Slide[]; pause:
       const to = (at.now + 1) % n, img = box.current?.querySelector<HTMLImageElement>(`[data-slide="${to}"]`);
       // Change only when the next photograph has arrived, so there is never an empty frame.
       if (img?.complete && img.naturalWidth) setAt({ now: to, before: at.now }); else setTimeout(next, 500);
-    }, HOLD);
+    }, seconds * 1000);
     return () => clearTimeout(id);
-  }, [at, paused, still, n]);
+  }, [at, paused, still, n, seconds]);
   return (
-    <div ref={box} className="relative size-full overflow-hidden bg-deep" data-testid="photo-sequence" data-paused={paused || still}>
+    <div ref={box} className="relative size-full overflow-hidden bg-deep" data-testid="photo-sequence" data-paused={paused || still} style={{ "--move": `${seconds + 2}s` } as React.CSSProperties}>
       {/* Only the previous, current and next photographs exist in the page. */}
       {slides.map((s, i) => (i === at.now || i === at.before || i === (at.now + 1) % n) && (
         // eslint-disable-next-line @next/next/no-img-element
