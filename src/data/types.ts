@@ -62,6 +62,7 @@ export interface RegisterRow { direction: string; reference: string; date: strin
 
 export interface DigiFile { id: string; name: string; mime: string; kind: "page" | "member-photo" | "nominee-photo" | "support"; width: number | null; height: number | null; current: boolean; added: string; duplicates: string[] }
 export interface DigiDocument {
+  recordRef: string | null; ocrError: string | null; ocrAttempts: number; vouchers: { id: string; reference: string; status: string }[];
   id: string; ref: string; status: string; category: string; ocrStatus: string; ocrProvider: string | null; notes: string | null; decisionNote: string | null; societyNo: string | null; application: string | null; canDecide: boolean;
   extracted: Record<string, { value: string; confidence: number | null; page: number; box?: [number, number, number, number] }>; fields: Record<string, string>;
   template: { title: string; route: string; fields: import("@/lib/ocr/fields").TemplateField[] };

@@ -22,7 +22,7 @@ export interface Database {
       content_items: { Row: { id: string; type: string; title: string; body: string; category: string; audience: string; audience_group: string | null; pinned: boolean; priority: boolean; publish_date: string | null; expires_on: string | null; venue: string | null; attachment_path: string | null; cover_path: string | null; state: Database["public"]["Enums"]["content_state"]; author: string; approved_by: string | null; meta: Json; attachment_file: string | null; image_file: string | null; sort_order: number } };
       content_translations: { Row: { content_id: string; language: string; title: string; body: string; approved: boolean } };
       correspondence: { Row: { id: string; direction: string; reference: string; party: string; subject: string; on_date: string; mode: string | null; their_reference: string | null; handled_by: string | null; remarks: string | null; created_by: string | null; created_at: string; cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null } };
-      digi_documents: { Row: { id: string; reference: string; category: string; status: string; source: string; member_id: string | null; application_id: string | null; ocr_status: string; ocr_provider: string | null; extracted: Json; fields: Json; notes: string | null; uploaded_by: string; uploaded_at: string; submitted_by: string | null; decided_by: string | null; decided_at: string | null; decision_note: string | null } };
+      digi_documents: { Row: { id: string; reference: string; category: string; status: string; source: string; member_id: string | null; application_id: string | null; ocr_status: string; ocr_provider: string | null; extracted: Json; fields: Json; notes: string | null; uploaded_by: string; uploaded_at: string; submitted_by: string | null; decided_by: string | null; decided_at: string | null; decision_note: string | null; record_ref: string | null; ocr_attempts: number; ocr_error: string | null } };
       digi_events: { Row: { id: number; document_id: string; at: string; actor: string; action: string; detail: Json | null } };
       digi_files: { Row: { id: string; document_id: string; file_id: string; kind: string; sha256: string; width: number | null; height: number | null; added_by: string; added_at: string; superseded_at: string | null } };
       document_templates: { Row: { category: string; title: string; route: string | null; fields: Json; updated_by: string | null; updated_at: string | null } };
@@ -83,7 +83,7 @@ export interface Database {
       user_profiles: { Row: { id: string; display_name: string; preferred_language: string; created_at: string; login: string | null } };
       user_roles: { Row: { user_id: string; role: Database["public"]["Enums"]["app_role"]; granted_by: string | null; granted_at: string } };
       voucher_lines: { Row: { id: number; voucher_id: string; line: number; member_id: string; component: string; amount_paise: number; account_id: string | null; loan_id: string | null; ledger_id: number | null; loan_txn_id: number | null; interest_due_applied_paise: number } };
-      vouchers: { Row: { id: string; reference: string; kind: string; status: string; effective_date: string; narration: string; source_ref: string; recovery_month: string | null; idempotency_key: string; reverses_id: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null; application_id: string | null; payment_mode: string | null; claim_id: string | null } };
+      vouchers: { Row: { id: string; reference: string; kind: string; status: string; effective_date: string; narration: string; source_ref: string; recovery_month: string | null; idempotency_key: string; reverses_id: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null; application_id: string | null; payment_mode: string | null; claim_id: string | null; document_id: string | null } };
       welfare_applications: { Row: { request_id: string; scheme_id: string; member_id: string } };
       welfare_schemes: { Row: { id: string; name: string; kind: string; eligibility: string | null; documents: string | null; opens_on: string | null; closes_on: string | null; benefit: string | null; published: boolean } };
     };
@@ -158,10 +158,13 @@ export interface Database {
       digi_extraction: { Args: { p_ref: string; p_status: string; p_provider: string; p_values: Json }; Returns: undefined };
       digi_get: { Args: { p_ref: string }; Returns: Json };
       digi_list: { Args: { p_status?: string; p_category?: string; p_q?: string }; Returns: Json };
+      digi_ocr_error: { Args: { p_ref: string; p_error: string }; Returns: undefined };
       digi_save: { Args: { p_ref: string; p_fields: Json; p_notes: string; p_society_no?: string }; Returns: undefined };
       digi_submit: { Args: { p_ref: string }; Returns: string };
       digi_template_save: { Args: { p_category: string; p_fields: Json }; Returns: undefined };
       digi_templates: { Args: Record<string, never>; Returns: Json };
+      digi_to_record: { Args: { p_ref: string }; Returns: string };
+      digi_voucher_prepare: { Args: { p_ref: string; p_doc: Json; p_dry_run?: boolean }; Returns: Json };
       disbursement_list: { Args: Record<string, never>; Returns: Json };
       disbursement_prepare: { Args: { p_application: string; p_paid_on: string; p_mode: string; p_reference: string; p_key: string }; Returns: string };
       event_photos: { Args: { p_content: string }; Returns: Json };

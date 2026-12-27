@@ -610,6 +610,42 @@ insert into t.results(name, ok) select 'only the selected field changed', addres
 
 reset role;
 
+-- ---------- Documents to proposed records ----------
+reset role; set request.jwt.claims = ''; set request.jwt.claim.sub = :s;
+set role authenticated;
+select public.digi_create('financial','upload')->>'ref' as fdoc \gset
+select public.digi_create('financial','upload')->>'ref' as fdoc2 \gset
+reset role;
+select id as fid from digi_documents where reference = :'fdoc' \gset
+select id as fid2 from digi_documents where reference = :'fdoc2' \gset
+set role authenticated; set request.jwt.claim.sub = :s;
+select public.digi_attach(:'fdoc', 'page', 'digitisation/' || :'fid' || '/v.png', 'v.png', 'image/png', 10, repeat('c',64));
+select public.digi_attach(:'fdoc2', 'page', 'digitisation/' || :'fid2' || '/v.png', 'v.png', 'image/png', 10, repeat('c',64));
+select jsonb_build_object('kind','contribution','date', current_date - 1, 'narration','From a scanned voucher','sourceRef','SCAN-V1','key','key-scan-voucher-1',
+  'lines', jsonb_build_array(jsonb_build_object('societyNo','T-A','component','share','amount',5000))) as vdoc \gset
+select t.refused('staff cannot turn a document into a voucher', format('select public.digi_voucher_prepare(%L, %L)', :'fdoc', :'vdoc'));
+set request.jwt.claim.sub = :acc;
+select public.digi_voucher_prepare(:'fdoc', :'vdoc'::jsonb, true) as dry \gset
+insert into t.results(name, ok) select 'a dry run saves nothing', jsonb_array_length(public.digi_get(:'fdoc')->'vouchers') = 0;
+select public.digi_voucher_prepare(:'fdoc', :'vdoc'::jsonb) as made \gset
+insert into t.results(name, ok) select 'the proposed voucher is linked and awaits approval', public.digi_get(:'fdoc')->'vouchers'->0->>'status' = 'Pending approval';
+insert into t.results(name, ok) select 'a repeated request creates nothing new', (public.digi_voucher_prepare(:'fdoc', :'vdoc'::jsonb)->>'repeated')::boolean and jsonb_array_length(public.digi_get(:'fdoc')->'vouchers') = 1;
+select t.refused('the same scan cannot produce a second transaction', format('select public.digi_voucher_prepare(%L, %L)', :'fdoc2', :'vdoc'::jsonb || '{"sourceRef":"SCAN-V2","key":"key-scan-voucher-2"}'));
+select t.refused('the preparer cannot post it', format('select public.voucher_decide(%L, true, %L)', :'made'::jsonb->>'id', ''));
+reset role; set request.jwt.claim.sub = :s; set role authenticated;
+select public.digi_create('welfare','upload')->>'ref' as wdoc \gset
+reset role;
+select id as wid from digi_documents where reference = :'wdoc' \gset
+set role authenticated; set request.jwt.claim.sub = :s;
+select public.digi_attach(:'wdoc', 'page', 'digitisation/' || :'wid' || '/w.png', 'w.png', 'image/png', 10, repeat('d',64));
+select public.digi_save(:'wdoc', '{"details":"Medical assistance request","amount":"2,500"}', '', 'T-A');
+select public.digi_to_record(:'wdoc') as claimref \gset
+select t.refused('a document creates its record only once', format('select public.digi_to_record(%L)', :'wdoc'));
+reset role;
+insert into t.results(name, ok) select 'the claim is only submitted, with the amount read in paise', status = 'Submitted' and requested_paise = 250000 and sanctioned_paise is null from benefit_claims where reference = :'claimref';
+
+reset role;
+
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;

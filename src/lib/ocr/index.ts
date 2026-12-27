@@ -6,6 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { parseTsv } from "./tsv";
 import type { Line } from "./fields";
+import { azureRead, googleRead } from "./cloud";
 
 /**
  * Which reader turns a scan into text is a server setting (OCR_PROVIDER). Nothing is set by default:
@@ -46,9 +47,25 @@ const http: Provider = {
     return (data.lines ?? []).slice(0, 2000).map((l) => ({ text: String(l.text ?? ""), confidence: typeof l.confidence === "number" ? l.confidence : null, page: page + ((l.page ?? 1) - 1), box: l.box }));
   },
 };
+/** Settings each hosted provider needs. All of them also need OCR_EXTERNAL_APPROVED=true. */
+const HOSTED: Record<string, { needs: string[]; read: Provider["read"] }> = {
+  azure: { needs: ["AZURE_DI_ENDPOINT", "AZURE_DI_KEY"], read: (f, p) => azureRead(f, p) },
+  google: { needs: ["GOOGLE_DOCAI_PROCESSOR", "GOOGLE_SERVICE_ACCOUNT_JSON"], read: (f, p) => googleRead(f, p) },
+  http: { needs: ["OCR_ENDPOINT"], read: (f, p) => http.read(f, p) },
+};
+/** What the administrator is told about the setting, without showing any value. */
+export function ocrStatus(env = process.env): { provider: string | null; ready: boolean; missing: string[] } {
+  const name = env.OCR_PROVIDER || null;
+  if (!name) return { provider: null, ready: false, missing: ["OCR_PROVIDER"] };
+  if (name === "tesseract") return { provider: name, ready: true, missing: [] };
+  const h = HOSTED[name];
+  if (!h) return { provider: name, ready: false, missing: ["OCR_PROVIDER (tesseract, azure, google or http)"] };
+  const missing = [...h.needs.filter((k) => !env[k]), ...(env.OCR_EXTERNAL_APPROVED === "true" ? [] : ["OCR_EXTERNAL_APPROVED=true"])];
+  return { provider: name, ready: !missing.length, missing };
+}
 export function ocrProvider(): Provider | null {
   const name = process.env.OCR_PROVIDER;
   if (name === "tesseract") return tesseract;
-  if (name === "http" && process.env.OCR_ENDPOINT && process.env.OCR_EXTERNAL_APPROVED === "true") return http;
+  if (name && HOSTED[name] && ocrStatus().ready) return { name, read: HOSTED[name].read };
   return null;
 }
