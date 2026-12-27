@@ -89,7 +89,7 @@ export const GLOSSARY = {
   unreconciled: g(e("Unreconciled Items", "Bank statement lines not yet matched to a posted transaction.", "Matching never changes a balance. Old unmatched lines need attention."),
     e("సరిపోలని అంశాలు", "నమోదైన లావాదేవీతో ఇంకా సరిపోల్చని బ్యాంక్ స్టేట్‌మెంట్ వరుసలు.", "సరిపోల్చడం నిల్వను మార్చదు. పాత సరిపోలని వరుసలను పరిశీలించాలి."),
     e("असमाशोधित मदें", "बैंक विवरण की वे पंक्तियाँ जिनका किसी दर्ज लेनदेन से मिलान नहीं हुआ।", "मिलान से कोई शेष नहीं बदलता। पुरानी बिना मिलान पंक्तियों पर ध्यान दें।")),
-  awaitingApproval: g(e("Awaiting Approval", "Entries prepared by one officer and not yet approved by another.", "Nothing changes in any balance until the final approval."),
+  awaitingApproval: g(e("Pending Approval", "Entries prepared by one officer and not yet approved by another.", "Nothing changes in any balance until the final approval."),
     e("ఆమోదం కోసం వేచి ఉన్నవి", "ఒక అధికారి సిద్ధం చేసి, మరొకరు ఇంకా ఆమోదించని నమోదులు.", "తుది ఆమోదం వరకు ఏ నిల్వా మారదు."),
     e("अनुमोदन लंबित", "एक अधिकारी द्वारा तैयार और दूसरे द्वारा अभी अनुमोदित न की गई प्रविष्टियाँ।", "अंतिम अनुमोदन तक कोई शेष नहीं बदलता।")),
   claimsPaid: g(e("Benefit Payments", "Welfare or retirement amounts paid after approval.", "Only payments posted in the books are counted."),

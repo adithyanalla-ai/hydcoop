@@ -80,7 +80,7 @@
 "Financial explanation","unreconciled.name","Unreconciled Items","సరిపోలని అంశాలు","असमाशोधित मदें",""
 "Financial explanation","unreconciled.means","Bank statement lines not yet matched to a posted transaction.","నమోదైన లావాదేవీతో ఇంకా సరిపోల్చని బ్యాంక్ స్టేట్‌మెంట్ వరుసలు.","बैंक विवरण की वे पंक्तियाँ जिनका किसी दर्ज लेनदेन से मिलान नहीं हुआ।",""
 "Financial explanation","unreconciled.know","Matching never changes a balance. Old unmatched lines need attention.","సరిపోల్చడం నిల్వను మార్చదు. పాత సరిపోలని వరుసలను పరిశీలించాలి.","मिलान से कोई शेष नहीं बदलता। पुरानी बिना मिलान पंक्तियों पर ध्यान दें।",""
-"Financial explanation","awaitingApproval.name","Awaiting Approval","ఆమోదం కోసం వేచి ఉన్నవి","अनुमोदन लंबित",""
+"Financial explanation","awaitingApproval.name","Pending Approval","ఆమోదం కోసం వేచి ఉన్నవి","अनुमोदन लंबित",""
 "Financial explanation","awaitingApproval.means","Entries prepared by one officer and not yet approved by another.","ఒక అధికారి సిద్ధం చేసి, మరొకరు ఇంకా ఆమోదించని నమోదులు.","एक अधिकारी द्वारा तैयार और दूसरे द्वारा अभी अनुमोदित न की गई प्रविष्टियाँ।",""
 "Financial explanation","awaitingApproval.know","Nothing changes in any balance until the final approval.","తుది ఆమోదం వరకు ఏ నిల్వా మారదు.","अंतिम अनुमोदन तक कोई शेष नहीं बदलता।",""
 "Financial explanation","claimsPaid.name","Benefit Payments","ప్రయోజన చెల్లింపులు","हितलाभ भुगतान",""
