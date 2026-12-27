@@ -941,6 +941,45 @@ test("a scanned form is read, checked beside the original, and becomes an applic
   await expect(content.getByRole("heading", { name: /not found/i })).toBeVisible();
 });
 
+test("a scanned recovery sheet becomes a proposed voucher that a second officer posts", async ({ browser }) => {
+  test.skip(!process.env.E2E_OCR, "Needs the local reader");
+  const paper = await (await browser.newContext({ viewport: { width: 1500, height: 700 }, deviceScaleFactor: 2 })).newPage();
+  await paper.setContent(`<body style="background:#fff;color:#000;font:30px Arial;padding:50px"><h2>SAMPLE CONTRIBUTION SHEET - FICTIONAL</h2><p>Reference number: E2E-SHEET-1</p>
+    <table style="border-collapse:separate;border-spacing:40px 14px"><tr><td>Membership Number</td><td>Share Capital</td><td>Regular Thrift</td><td>Total</td></tr><tr><td>DEMO-0004</td><td>450</td><td>2250</td><td>2700</td></tr></table></body>`);
+  const accounts = await as(browser, "accounts");
+  await accounts.goto("/admin/documents");
+  await accounts.getByLabel("Document category").selectOption("financial");
+  await accounts.getByLabel(/Scans \(PDF/).setInputFiles(file("fictional-sheet.png", "image/png", await paper.screenshot()));
+  await accounts.getByRole("button", { name: "Upload" }).click();
+  await accounts.getByRole("listitem").filter({ hasText: "fictional-sheet.png" }).getByRole("link").click();
+  await accounts.waitForURL(/documents\/DOC-/);
+  const url = accounts.url();
+  const panel = accounts.getByTestId("document-voucher");
+  await expect(panel.getByLabel(/^Rows/)).toHaveValue(/,DEMO-0004,,450,2250,,,,,2700/);
+  await panel.getByLabel("Transaction type").selectOption("contribution");
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  await panel.getByLabel("Transaction date").fill(yesterday);
+  await panel.getByLabel("Source reference").fill("E2E-SHEET-1");
+  await panel.getByRole("button", { name: "Send for approval" }).click();
+  await expect(accounts.getByRole("alert").filter({ hasText: /compared every row/ })).toBeVisible();
+  await panel.getByRole("checkbox").check();
+  await panel.getByLabel("Transaction date").fill(yesterday);
+  await panel.getByLabel("Source reference").fill("E2E-SHEET-1");
+  await panel.getByLabel("Transaction type").selectOption("contribution");
+  await panel.getByRole("button", { name: "Send for approval" }).click();
+  await accounts.waitForURL(/admin\/posting\//);
+  const voucher = accounts.url();
+  const officer = await as(browser, "manager");
+  await officer.goto(voucher);
+  await officer.getByRole("button", { name: /Approve/ }).click();
+  await expect(officer.locator("main")).toContainText("Posted");
+  const owner = await as(browser, "DEMO-0004");
+  await owner.goto("/member/transactions");
+  await expect(owner.locator("main")).toContainText("₹2,250");
+  await accounts.goto(url);
+  await expect(accounts.getByTestId("document-voucher")).toContainText("Posted");
+});
+
 test("homepage photographs are private until an officer chooses them, then play with a pause control", async ({ browser }) => {
   const editor = await as(browser, "content");
   await editor.goto("/admin/home-media");
