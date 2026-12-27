@@ -16,9 +16,9 @@ export async function GET(req: Request) {
   catch { return new Response("Forbidden", { status: 403 }); }
   const found = filterHistory(rows, q);
   const notice = (await showsFictional()) ? "DEMONSTRATION DATA - not an official record." : "Smart CBS remains the authoritative record.";
-  if (q.format === "pdf") return pdfResponse(await tablePdf("Transaction history", [notice, `${found.length} entries`], ["Date", "Transaction", "Account", "Credit/Debit", "Amount", "Closing"],
-    found.map((r) => [r.date, r.id, r.account, r.type, formatINR(r.amount), r.closing === null ? "-" : formatINR(r.closing)]), `Generated ${new Date().toISOString().slice(0, 10)}`), "transactions.pdf");
-  const out = [[notice], ["Date", "Transaction", "Category", "Account", "Details", "Source reference", "Credit/Debit", "Amount (Rs)", "Opening (Rs)", "Closing (Rs)", "Status"],
-    ...found.map((r) => [r.date, r.id, r.source, r.account, r.detail, r.ref ?? "", r.type, r.amount / 100, r.opening === null ? "" : r.opening / 100, r.closing === null ? "" : r.closing / 100, r.status])];
+  if (q.format === "pdf") return pdfResponse(await tablePdf("Transaction history", [notice, `${found.length} entries`], ["Reference", "Recorded", "Effective", "Category", "Account", "Description", "Debit/Credit", "Amount", "Balance", "Status"],
+    found.map((r) => [r.id, r.recorded ?? "-", r.date, r.source, r.account, r.detail, r.type, formatINR(r.amount), r.closing === null ? "-" : formatINR(r.closing), r.status]), `Generated ${new Date().toISOString().slice(0, 10)}`, { landscape: true, widths: [1.3, 1, 1, 1.4, 1.3, 2.2, 0.9, 1.2, 1.2, 0.8] }), "transactions.pdf");
+  const out = [[notice], ["Effective date", "Recorded on", "Reference", "Category", "Account", "Description", "Source reference", "Credit/Debit", "Amount (Rs)", "Opening (Rs)", "Closing (Rs)", "Status"],
+    ...found.map((r) => [r.date, r.recorded ?? "", r.id, r.source, r.account, r.detail, r.ref ?? "", r.type, r.amount / 100, r.opening === null ? "" : r.opening / 100, r.closing === null ? "" : r.closing / 100, r.status])];
   return new Response("\uFEFF" + toCsv(out), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="transactions.csv"', "Cache-Control": "private, no-store" } });
 }

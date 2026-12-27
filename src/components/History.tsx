@@ -33,11 +33,11 @@ export function History({ rows, query, member }: { rows: HistoryRow[]; query: Hi
     </form>
     <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{found.length} of {rows.length} entries</p>
       <div className="flex gap-2"><a className="btn-2" href={`/api/history?${link({})}`}>Download CSV</a><a className="btn-2" href={`/api/history?${link({ format: "pdf" })}`}>Download PDF</a></div></div>
-    <Table head={["Date", "Transaction", "Account", "Details", "Credit / Debit", "Amount", "Opening", "Closing", "Status"]} empty="No transactions match these filters."
-      rows={slice.map((r) => [fmtDate(r.date), r.id, `${r.source} · ${r.account}`, r.ref ? `${r.detail} · ${r.ref}` : r.detail, r.type, formatINR(r.amount), money(r.opening), money(r.closing), r.status])} />
+    <Table head={["Reference", "Recorded on", "Effective date", "Category", "Account", "Description", "Debit / Credit", "Amount", "Opening balance", "Closing balance", "Status"]} empty="No transactions match these filters."
+      rows={slice.map((r) => [r.id, r.recorded ? fmtDate(r.recorded) : "—", fmtDate(r.date), r.source, r.account, r.ref ? `${r.detail} · ${r.ref}` : r.detail, r.type, formatINR(r.amount), money(r.opening), money(r.closing), r.status])} />
     {pages > 1 && <nav aria-label="Pages" className="flex items-center justify-between gap-3">
       {at > 1 ? <Link className="btn-2" href={`?${link({ page: String(at - 1) })}`}>Previous</Link> : <span />}
       <span className="text-sm">Page {at} of {pages}</span>
       {at < pages ? <Link className="btn-2" href={`?${link({ page: String(at + 1) })}`}>Next</Link> : <span />}</nav>}
-    <p className="text-sm text-muted">A salary recovery and the account entries it pays for both appear, so amounts are not added together. Transactions from before data was imported are not included.</p></div>;
+    <p className="text-sm text-muted">A salary recovery and the account entries it pays for both appear, so amounts are not added together. Balances run separately for each account. Imported entries have no recording date. Transactions from before data was imported are not included.</p></div>;
 }

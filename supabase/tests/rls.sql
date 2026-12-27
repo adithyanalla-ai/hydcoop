@@ -476,6 +476,7 @@ insert into ledger_entries(account_id, member_id, entry_date, kind, amount_paise
 set role authenticated; set request.jwt.claim.sub = :a;
 insert into t.results(name, ok) select 'the statement shows a withdrawal as money out',
   exists (select 1 from jsonb_array_elements(public.member_history()) h where h->>'detail' = 'w (withdrawal)' and h->>'type' = 'Debit' and (h->>'amount')::int = -40 and (h->>'closing')::int = 60);
+insert into t.results(name, ok) select 'posted entries show the date they were recorded', exists (select 1 from jsonb_array_elements(public.member_history()) h where h->>'detail' = 'w (withdrawal)' and h->>'recorded' is not null);
 
 -- ---------- Loan disbursement ----------
 reset role;

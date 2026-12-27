@@ -51,7 +51,7 @@ export interface Database {
       loan_application_history: { Row: { id: number; application_id: string; member_id: string; stage: Database["public"]["Enums"]["loan_stage"]; actor: string | null; actor_name: string; at: string } };
       loan_applications: { Row: { id: string; reference: string; member_id: string; scheme_id: string; amount_paise: number; months: number; purpose: string; stage: Database["public"]["Enums"]["loan_stage"]; created_at: string; sureties: string[]; files: string[] } };
       loan_schemes: { Row: { id: string; name: string; annual_rate_bps: number; max_months: number; max_amount_paise: number; eligibility: string | null; required_documents: string[]; surety_count: number; approved_by: string | null; active: boolean; slug: string | null } };
-      loan_transactions: { Row: { id: number; loan_id: string; member_id: string; txn_date: string; principal_paise: number; interest_paise: number; reverses_id: number | null; source_ref: string | null } };
+      loan_transactions: { Row: { id: number; loan_id: string; member_id: string; txn_date: string; principal_paise: number; interest_paise: number; reverses_id: number | null; source_ref: string | null; created_at: string | null } };
       management_committees: { Row: { id: string; name: string; starts_on: string | null; ends_on: string | null; is_current: boolean; photo_path: string | null; state: Database["public"]["Enums"]["content_state"]; photo_file: string | null; author: string | null; approved_by: string | null } };
       member_account_links: { Row: { member_id: string; user_id: string; linked_at: string } };
       member_bank_accounts: { Row: { id: string; member_id: string; bank_name: string; account_last4: string; ifsc: string; verified: boolean; active: boolean } };
@@ -72,7 +72,7 @@ export interface Database {
       reconciliation_records: { Row: { id: number; batch_id: string; member_id: string | null; field: string; ledger_paise: number | null; source_paise: number | null; resolved_by: string | null; resolution: string | null } };
       record_changes: { Row: { id: string; document_id: string; member_id: string; changes: Json; status: string; proposed_by: string; proposed_at: string; decided_by: string | null; decided_at: string | null; reason: string | null } };
       record_corrections: { Row: { id: number; member_id: string; grievance_id: string | null; field: string; old_value: string | null; new_value: string | null; reason: string; made_by: string | null; made_by_name: string; approved_by: string | null; approved_by_name: string | null; at: string } };
-      recovery_transactions: { Row: { id: number; demand_id: string; member_id: string; recovered_on: string; amount_paise: number; exceptional: boolean; source_ref: string | null } };
+      recovery_transactions: { Row: { id: number; demand_id: string; member_id: string; recovered_on: string; amount_paise: number; exceptional: boolean; source_ref: string | null; created_at: string | null } };
       register_counters: { Row: { direction: string; year: number; last: number } };
       repayment_schedules: { Row: { loan_id: string; instalment: number; due_month: string; principal_paise: number; interest_paise: number } };
       role_permissions: { Row: { role: Database["public"]["Enums"]["app_role"]; permission: string } };
