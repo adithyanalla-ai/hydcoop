@@ -514,6 +514,83 @@ set role authenticated; set request.jwt.claim.sub = :acc;
 insert into t.results(name, ok) select 'a corrected payment can then be recorded', public.disbursement_prepare(:app, (now() at time zone 'Asia/Kolkata')::date, 'Bank transfer', 'UTR-9', 'key-disburse-0003') is not null;
 reset role;
 
+-- ---------- Books, claims, rules, bank ----------
+reset role;
+set role authenticated; set request.jwt.claim.sub = :s;
+select t.refused('staff cannot create ledger accounts', 'select public.gl_account_save(''{"code":"X1","name":"Test","type":"asset"}'')');
+set request.jwt.claim.sub = :m;
+select public.gl_account_save('{"code":"T-BANK","name":"Test bank","type":"asset","money":"bank"}') as gbank \gset
+select public.gl_account_save('{"code":"T-EXP","name":"Test welfare expense","type":"expense"}') as gexp \gset
+select public.gl_account_save('{"code":"T-SURP","name":"Test surplus","type":"equity"}');
+set request.jwt.claim.sub = :acc;
+select public.gl_mapping_propose(jsonb_build_object('kind','benefit_payment','component','benefit','debit',:'gexp','credit',:'gbank','from','2020-01-01')) as gmap \gset
+select t.refused('the proposer cannot approve a mapping', format('select public.gl_mapping_decide(%L, true)', :'gmap'));
+set request.jwt.claim.sub = :m;
+select public.gl_mapping_decide(:'gmap', true);
+set request.jwt.claim.sub = :acc;
+select t.refused('an unbalanced journal is refused', 'select public.journal_prepare(''{"kind":"journal","date":"2026-01-05","narration":"bad entry","key":"key-journal-bad1","lines":[{"account":"T-BANK","debit":100},{"account":"T-EXP","credit":99}]}'')');
+select public.journal_prepare('{"kind":"payment","date":"2026-01-05","narration":"Test payment","key":"key-journal-0001","lines":[{"account":"T-EXP","debit":500},{"account":"T-BANK","credit":500}]}') as jref \gset
+set request.jwt.claim.sub = :a;
+select public.claim_submit('welfare', 'Medical help requested', 5000) as cref \gset
+reset role; select id as cid from benefit_claims where reference = :'cref' \gset
+select id as jid from journals where reference = :'jref' \gset
+set role authenticated; set request.jwt.claim.sub = :a;
+select t.refused('a member cannot sanction a claim', format('select public.claim_act(%L, ''approve'', 5000)', :'cid'));
+select t.refused('a member cannot read the books', 'select public.books_overview()');
+set request.jwt.claim.sub = :m;
+select public.journal_decide(:'jid', true);
+set request.jwt.claim.sub = :s;
+select public.claim_act(:'cid', 'verify');
+set request.jwt.claim.sub = :m;
+select public.claim_act(:'cid', 'approve', 4000);
+set request.jwt.claim.sub = :acc;
+select public.claim_pay(:'cid', (now() at time zone 'Asia/Kolkata')::date, 'Cheque', 'CLM-CHQ-1', 'key-claim-pay-01') as cv \gset
+select t.refused('a claim cannot be paid twice', format('select public.claim_pay(%L, current_date - 1, ''Cheque'', ''CLM-CHQ-2'', ''key-claim-pay-02'')', :'cid'));
+select t.refused('accounts cannot approve its own claim payment', format('select public.voucher_decide(%L, true)', :'cv'));
+select public.rule_propose('approval.payment', '{"max_paise":100}', 'Test-only limit', date '2020-01-01') as rl \gset
+select t.refused('the proposer cannot approve a rule', format('select public.rule_decide(%L, true)', :'rl'));
+set request.jwt.claim.sub = :m;
+select public.rule_decide(:'rl', true);
+select t.refused('a payment above the approval limit is refused', format('select public.voucher_decide(%L, true)', :'cv'));
+select public.rule_decide(:'rl', false);
+select public.voucher_decide(:'cv', true);
+reset role;
+insert into t.results(name, ok) select 'claim payment marks the claim paid and reaches the books', (select status from benefit_claims where id = :'cid') = 'Paid'
+  and (select sum(debit_paise) = 4000 and sum(credit_paise) = 4000 from journal_lines l join journals j on j.id = l.journal_id where j.voucher_id = :'cv');
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'the claim payment is on the member statement', public.member_history()::text like '%Claim payment%';
+set request.jwt.claim.sub = :m;
+insert into t.results(name, ok) select 'trial balance totals agree', (r->-1->>3)::bigint = (r->-1->>4)::bigint from (select public.books_report('trial_balance')->'rows' r) q;
+set request.jwt.claim.sub = :acc;
+select public.bank_import('Test statement', repeat('a', 64), jsonb_build_array(jsonb_build_object('date', current_date, 'reference', 'CLM-CHQ-1', 'amount', -4000)));
+select t.refused('the same statement cannot be imported twice', 'select public.bank_import(''Again'', repeat(''a'', 64), ''[{"date":"2026-01-01","amount":1}]'')');
+select (public.bank_open()->0->>'id') as bl \gset
+insert into t.results(name, ok) select 'the payment is suggested by its reference', public.bank_open()->0->'suggestions'->0->>'sourceRef' = 'CLM-CHQ-1';
+select reference as cvref from (select public.voucher_detail(:'cv')->>'reference' reference) q \gset
+select public.bank_match(:'bl', :'cvref', 1000);
+select t.refused('a match cannot exceed what remains', format('select public.bank_match(%L, %L, 4000)', :'bl', :'cvref'));
+select public.bank_match(:'bl', :'cvref');
+insert into t.results(name, ok) select 'a fully matched line leaves the open list', public.bank_open() = '[]';
+select public.voucher_reverse(:'cv', 'Cheque cancelled', 'key-claim-rev-01') as crev \gset
+reset role; select id as crid from vouchers where reference = :'crev' \gset
+set role authenticated; set request.jwt.claim.sub = :m;
+select public.voucher_decide(:'crid', true);
+reset role;
+insert into t.results(name, ok) select 'reversing a claim payment reopens the claim and the books', (select status from benefit_claims where id = :'cid') = 'Approved'
+  and (select coalesce(sum(debit_paise - credit_paise),0) = 0 from journal_lines l join journals j on j.id = l.journal_id where l.account_id = :'gexp' and j.voucher_id in (:'cv', :'crid'));
+-- A schedule appears only under an approved repayment rule.
+set role authenticated; set request.jwt.claim.sub = :acc;
+select public.rule_propose('loan.repayment', '{"method":"reducing_balance"}', 'Test-only method', date '2020-01-01') as rl2 \gset
+set request.jwt.claim.sub = :m;
+select public.rule_decide(:'rl2', true);
+reset role;
+insert into loan_accounts(reference, member_id, scheme_id, application_id, sanctioned_on, disbursed_on, sanctioned_paise, rate_bps, months, outstanding_principal_paise)
+  select 'LN-SCHED', :ma, scheme_id, id, current_date - 200, current_date - 200, 120000, 1200, 12, 120000 from loan_applications where reference = 'LA-DISB-1';
+insert into t.results(name, ok) select 'the schedule repays exactly the principal', count(*) = 12 and sum(principal_paise) = 120000 from repayment_schedules s join loan_accounts l on l.id = s.loan_id where l.reference = 'LN-SCHED';
+set role authenticated; set request.jwt.claim.sub = :m;
+insert into t.results(name, ok) select 'overdue instalments are listed', public.books_report('overdue')::text like '%LN-SCHED%';
+reset role;
+
 reset role;
 
 \o
