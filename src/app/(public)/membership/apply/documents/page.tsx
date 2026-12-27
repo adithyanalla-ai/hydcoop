@@ -1,3 +1,6 @@
+import { getT } from "@/lib/i18n";
+import { hasBackend } from "@/lib/config";
+import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -12,6 +15,7 @@ import { isDemo, sessionSecret } from "@/lib/config";
 export const metadata: Metadata = { title: "Application received", robots: { index: false } };
 export const dynamic = "force-dynamic";
 export default async function Page() {
+  if (!hasBackend) return <Unavailable title={(await getT()).t("Apply for Membership")} />;
   const slot = verify<{ ref: string }>((await cookies()).get(UPLOAD_COOKIE)?.value, sessionSecret());
   return <Prose><PageHead title={slot ? "Application received" : "Upload time ended"} />
     {slot ? <><p role="status" className="card mx-auto max-w-3xl">Application received. Your reference is <strong>{slot.ref}</strong>. Keep it. Visit the Society office with your original identity and service documents: membership cannot be approved without this.</p>

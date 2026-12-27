@@ -70,13 +70,13 @@ export default async function Dashboard() {
         <div className="mb-2 flex flex-wrap justify-between gap-2"><h3 className="eyebrow">{t("Your balances")}</h3><p className="text-sm text-muted">{t("Thrift savings in total")} <Term id="totalSavings" lang={lang} />: <strong className="money text-ink">{formatINR(savings)}</strong></p></div>
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {balances.map(([k, key, v, term, note]) => <div key={key} className="card-navy art-card relative !p-3 sm:!p-4" data-testid="balance"><p className="text-sm text-white/80">{t(k)} <span className="[&>button]:text-white [&>button:hover]:bg-white/15"><Term id={term} lang={lang} /></span></p>
-            <Link href={`/member/accounts/${key}`} aria-label={t(k)} className="text-xl font-bold after:absolute after:inset-0 after:rounded-xl sm:text-3xl">{v === null ? <span className="text-base text-white/80">{t(UNAVAILABLE)}</span> : <Counter paise={v} />}</Link>{note && <p className="text-xs text-white/75">{t(note)}{key === "mbf" && m.mbfDue > 0 ? ` · ${t("MBF dues")} ${formatINR(m.mbfDue)}` : ""}</p>}</div>)}
+            <Link href={`/member/accounts/${key}`} aria-label={`${t(k)}: ${v === null ? t(UNAVAILABLE) : formatINR(v)}`} className="text-xl font-bold after:absolute after:inset-0 after:rounded-xl sm:text-3xl">{v === null ? <span className="text-base text-white/80">{t(UNAVAILABLE)}</span> : <Counter paise={v} />}</Link>{note && <p className="text-xs text-white/75">{t(note)}{key === "mbf" && m.mbfDue > 0 ? ` · ${t("MBF dues")} ${formatINR(m.mbfDue)}` : ""}</p>}</div>)}
         </div>
         <h3 className="eyebrow mb-2 mt-4">{t("What you owe")}</h3>
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {([["Outstanding principal", formatINR(sum(loans.map((l) => l.outstanding))), "/member/loans", "outstandingLoan"], ["Interest due", formatINR(sum(loans.map((l) => l.interestDue))), "/member/loans", "interestDue"],
             ["Latest monthly deduction", demand ? formatINR(demandTotal(demand)) : t(UNAVAILABLE), "/member/deductions", "deductions"], ["Surety obligations", String(sureties), "/member/sureties", "surety"]] as const).map(([k, v, href, term]) =>
-            <div key={k} className="card art-card relative !p-3 sm:!p-4"><p className="text-sm text-muted">{t(k)} <Term id={term} lang={lang} /></p><Link href={href} aria-label={t(k)} className="money text-xl font-bold text-navy after:absolute after:inset-0 after:rounded-xl sm:text-3xl">{v}</Link></div>)}
+            <div key={k} className="card art-card relative !p-3 sm:!p-4"><p className="text-sm text-muted">{t(k)} <Term id={term} lang={lang} /></p><Link href={href} aria-label={`${t(k)}: ${v}`} className="money text-xl font-bold text-navy after:absolute after:inset-0 after:rounded-xl sm:text-3xl">{v}</Link></div>)}
         </div>
       </section>
 

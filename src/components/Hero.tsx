@@ -20,7 +20,7 @@ export async function Hero({ media, body, src = (p) => `/api/home-media/${p.id}`
     <section className={`hero on-dark ${stage ? "hero-with-media" : ""}`} data-testid="home-hero" data-media={shows}>
       {stage && <div className="hero-media">{stage}<div aria-hidden className="hero-shade" /></div>}
       <div className="hero-words wrap">
-        <div className="max-w-[34rem] xl:max-w-[38rem]">
+        <div className="max-w-[34rem] xl:max-w-[42rem]">
           <p className="eyebrow mb-3 flex items-center gap-2 !text-white/85 max-[359px]:hidden"><span aria-hidden className="h-3.5 w-1 shrink-0 rounded bg-crimson" />{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
           <HeroWord lead={t("Your")} words={WORDS.map((w) => t(w))} tail={t("Always Within Reach.")} pause={t("Pause animation")} play={t("Play animation")} />
           <p className="max-w-xl text-sm text-white/90 sm:text-lg">{body ?? t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>

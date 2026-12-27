@@ -5,6 +5,7 @@ export interface Database {
   public: {
     Tables: {
       account_types: { Row: { code: string; name: string; withdrawable: boolean; is_welfare: boolean } };
+      accounting_periods: { Row: { month: string; locked: boolean; reason: string; changed_by: string; changed_at: string } };
       app_settings: { Row: { key: string; value: Json } };
       application_documents: { Row: { id: string; application_id: string; file_id: string; kind: string; added_at: string } };
       approval_workflows: { Row: { id: string; subject_table: string; subject_id: string; initiated_by: string; verified_by: string | null; approved_by: string | null; decided_at: string | null } };
@@ -70,6 +71,8 @@ export interface Database {
       tasks: { Row: { id: string; title: string; assignee: string | null; due_on: string | null; done: boolean } };
       user_profiles: { Row: { id: string; display_name: string; preferred_language: string; created_at: string; login: string | null } };
       user_roles: { Row: { user_id: string; role: Database["public"]["Enums"]["app_role"]; granted_by: string | null; granted_at: string } };
+      voucher_lines: { Row: { id: number; voucher_id: string; line: number; member_id: string; component: string; amount_paise: number; account_id: string | null; loan_id: string | null; ledger_id: number | null; loan_txn_id: number | null; interest_due_applied_paise: number } };
+      vouchers: { Row: { id: string; reference: string; kind: string; status: string; effective_date: string; narration: string; source_ref: string; recovery_month: string | null; idempotency_key: string; reverses_id: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null } };
       welfare_applications: { Row: { request_id: string; scheme_id: string; member_id: string } };
       welfare_schemes: { Row: { id: string; name: string; kind: string; eligibility: string | null; documents: string | null; opens_on: string | null; closes_on: string | null; benefit: string | null; published: boolean } };
     };
@@ -173,6 +176,7 @@ export interface Database {
       nomination_decide: { Args: { p_version: string; p_approve: boolean }; Returns: undefined };
       nomination_propose: { Args: { p_member: string; p_nominees: Json; p_reason: string }; Returns: string };
       password_replaced: { Args: { p_user: string }; Returns: number };
+      period_set: { Args: { p_month: string; p_lock: boolean; p_reason: string }; Returns: undefined };
       public_bundle: { Args: Record<string, never>; Returns: Json };
       public_extras: { Args: Record<string, never>; Returns: Json };
       reconciliation_resolve: { Args: { p_id: number; p_note: string }; Returns: undefined };
@@ -189,6 +193,11 @@ export interface Database {
       status_save: { Args: { p_code: string; p_label: string }; Returns: undefined };
       toggle_task: { Args: { p_id: string }; Returns: undefined };
       verify_card: { Args: { p_member: string }; Returns: Json };
+      voucher_decide: { Args: { p_id: string; p_approve: boolean; p_reason?: string }; Returns: string };
+      voucher_detail: { Args: { p_id: string }; Returns: Json };
+      voucher_list: { Args: { p_status?: string; p_offset?: number }; Returns: Json };
+      voucher_prepare: { Args: { p_doc: Json; p_dry_run?: boolean }; Returns: Json };
+      voucher_reverse: { Args: { p_id: string; p_reason: string; p_key: string }; Returns: string };
       whoami: { Args: Record<string, never>; Returns: Json };
     };
     Enums: {

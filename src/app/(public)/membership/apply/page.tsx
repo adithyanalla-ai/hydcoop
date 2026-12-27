@@ -1,3 +1,6 @@
+import { getT } from "@/lib/i18n";
+import { hasBackend } from "@/lib/config";
+import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
 import { PageHead } from "@/components/ui";
 import { Prose } from "@/components/public";
@@ -11,6 +14,7 @@ import { isDemo } from "@/lib/config";
 export const metadata: Metadata = { title: "Apply for Membership" };
 export const dynamic = "force-dynamic";
 export default async function Page() {
+  if (!hasBackend) return <Unavailable title={(await getT()).t("Apply for Membership")} />;
   const open = (await publicExtras()).applicationsOpen;
   const tick = (name: string, label: string) => <label className="flex min-h-11 items-start gap-2"><input type="checkbox" name={name} required className="mt-1 size-5 accent-blue" />{label}</label>;
   return <Prose><PageHead art="membership" title="Apply for Membership" intro="This is the first step only. You must then visit the Society office with original documents. Membership starts after that verification and approval." />

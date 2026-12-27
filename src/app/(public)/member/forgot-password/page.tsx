@@ -1,3 +1,5 @@
+import { hasBackend } from "@/lib/config";
+import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
@@ -6,6 +8,7 @@ import { Art } from "@/components/Art";
 export const metadata: Metadata = { title: "Password recovery and account activation", robots: { index: false } };
 
 export default async function Page() {
+  if (!hasBackend) return <Unavailable title={(await getT()).t("Forgot Password")} />;
   const { t } = await getT();
   const block = (id: string, title: string, steps: string[]) => (
     <section id={id} className="card scroll-mt-28">

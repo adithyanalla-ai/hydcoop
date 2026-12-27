@@ -48,7 +48,7 @@ html:is([lang="te"],[lang="hi"]) :is(h1,h2,h3) { line-height: 1.4; letter-spacin
 .art { transition: translate .25s; }
 .art-card:hover .art { translate: 0 -3px; }
 .fade-in { animation: fadein .35s ease-out both; }
-@keyframes fadein { from { opacity: 0; translate: 0 6px; } }
+@keyframes fadein { from { opacity: .01; translate: 0 6px; } }
 details::details-content { transition: opacity .2s, content-visibility .2s allow-discrete; opacity: 0; }
 details[open]::details-content { opacity: 1; }
 .skeleton { background: linear-gradient(90deg,#eef1f6 25%,#f8f9fc 50%,#eef1f6 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: .75rem; }
@@ -61,7 +61,7 @@ details[open]::details-content { opacity: 1; }
 }
 /* opacity only: a transform here would break position:fixed descendants */
 .page-in { animation: pagein .25s ease-out; }
-@keyframes pagein { from { opacity: 0; } }
+@keyframes pagein { from { opacity: .01; } }  /* not 0: Chrome then never records first paint */
 @media (min-width: 1024px) {
   .portal:has(#collapse:checked) .sidebar { width: 4.75rem; }
   .portal:has(#collapse:checked) .sidebar .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -98,7 +98,8 @@ details[open]::details-content { opacity: 1; }
 /* Homepage hero. Without media it is a compact navy panel. With media the picture fills the upper part on a
    phone and the right two thirds on a wide screen, fading into the navy behind the words. */
 .hero { position: relative; display: flex; flex-direction: column; justify-content: center; overflow: hidden; background: var(--color-navy); color: #fff; }
-.hero-words { position: relative; z-index: 6; padding-block: 1.25rem; }
+.hero-words { position: relative; z-index: 6; padding-block: 1.75rem; }
+@media (min-width: 1024px) { .hero-words { padding-block: 3rem; } }
 .hero-with-media { min-height: min(40rem, calc(100svh - 10.5rem)); justify-content: flex-end; }
 .hero-media { position: absolute; inset: 0 0 auto 0; height: 56%; }
 .hero-shade { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(to bottom, transparent 45%, color-mix(in srgb, var(--color-navy) 82%, transparent) 75%, var(--color-navy)); }
@@ -124,3 +125,5 @@ details[open]::details-content { opacity: 1; }
   .tip::backdrop { background: rgb(19 43 80 / .45); }
   html:has(.tip:popover-open) { overflow: hidden; }
 }
+/* Closed menus use system fonts, so English pages do not download the Telugu and Hindi web fonts. */
+details:not([open]) button[lang] { font-family: system-ui, sans-serif; }

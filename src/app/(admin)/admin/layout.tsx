@@ -12,6 +12,7 @@ const ITEMS: [string, string, string, typeof Users, string[]][] = [
   ["Member management", "/admin/accounts", "Member Accounts", UserCheck, ["accounts.manage"]],
   ["Member management", "/admin/nominees", "Nominees", UsersRound, ["nominees.write", "nominees.approve"]],
   ["Membership applications", "/admin/applications", "Membership Applications", ClipboardCheck, ["members.read"]],
+  ["Financial operations", "/admin/posting", "Posting and approvals", ClipboardCheck, ["finance.prepare", "finance.approve"]],
   ["Financial operations", "/admin/dashboard/transactions", "Transactions", ArrowLeftRight, ["financial.read"]],
   ["Financial operations", "/admin/dashboard/bal_share", "Shares", PieChart, ["financial.read"]],
   ["Financial operations", "/admin/dashboard/bal_thrift", "Thrift", PiggyBank, ["financial.read"]],
