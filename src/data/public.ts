@@ -5,9 +5,13 @@ import { hasBackend, isDemo } from "@/lib/config";
 import type { Content, BoardMember, LoanScheme } from "./types";
 
 /** Public content only. With no data source the site is empty; demonstration content is never substituted. */
-export const publicBundle = cache(async () => (hasBackend
-  ? rpc<{ content: Content[]; board: BoardMember[]; schemes: LoanScheme[] }>("public_bundle")
-  : { content: [] as Content[], board: [] as BoardMember[], schemes: [] as LoanScheme[] }));
+export const publicBundle = cache(async () => {
+  if (!hasBackend) return { content: [] as Content[], board: [] as BoardMember[], schemes: [] as LoanScheme[] };
+  const [bundle, hindi] = await Promise.all([rpc<{ content: Content[]; board: BoardMember[]; schemes: LoanScheme[] }>("public_bundle"), hindiContent()]);
+  return { ...bundle, content: bundle.content.map((c) => ({ ...c, ...hindi[c.id] })) };
+});
+/** Approved Hindi text by content id. Empty until migration 0019 is applied. */
+export const hindiContent = async () => rpc<Record<string, { titleHi: string; bodyHi: string }>>("content_hindi").catch(() => ({} as Record<string, { titleHi: string; bodyHi: string }>));
 
 /** Priority notices that have started and not expired, in the administrator's display order. */
 export async function announcements() {
@@ -29,7 +33,7 @@ export const publishedById = async (id: string, type: Content["type"], members =
 /** Editable page blocks (history, contact and so on) are published content of type "page", keyed by category. */
 export const pageBlock = async (slot: string) => (await published("page")).find((c) => c.category === slot);
 export const board = async () => (await publicBundle()).board;
-export const loc = (c: Content, lang: string) => ({ title: (lang === "te" && c.titleTe) || c.title, body: (lang === "te" && c.bodyTe) || c.body });
+export const loc = (c: Content, lang: string) => ({ title: (lang === "te" && c.titleTe) || (lang === "hi" && c.titleHi) || c.title, body: (lang === "te" && c.bodyTe) || (lang === "hi" && c.bodyHi) || c.body });
 
 export interface Committee { id: string; name: string; startsOn: string; endsOn: string | null; photoId: string | null; state: string; author: string | null; members: { name: string; designation: string }[] }
 export interface Extras { applicationsOpen: boolean; fictional: boolean; committees: Committee[]; photos: { contentId: string; fileId: string; alt: string }[] }

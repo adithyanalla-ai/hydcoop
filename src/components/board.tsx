@@ -13,14 +13,14 @@ export async function BoardGrid({ members, detail }: { members: BoardMember[]; d
   const card = (m: BoardMember, big: boolean) => {
     const name = (lang === "te" && m.nameTe) || m.name;
     return (
-      <li key={m.id} data-testid={big ? "board-lead" : "board-member"} className={`flex overflow-hidden rounded-2xl border border-line bg-white transition hover:border-gold hover:shadow-md ${big ? "flex-row" : "flex-col"}`}>
+      <li key={m.id} data-testid={big ? "board-lead" : "board-member"} className={`flex overflow-hidden rounded-2xl border border-line bg-white transition hover:border-blue hover:shadow-raised ${big ? "flex-row" : "flex-col"}`}>
         <div className={big ? "w-28 shrink-0 self-stretch sm:w-36 [&>*]:h-full" : ""}><PhotoSlot id={m.photoId ?? undefined} alt={name} /></div>
-        <div className={`min-w-0 flex-1 border-gold ${big ? "border-l-4 p-4 sm:p-5" : "border-t-4 p-3 sm:p-4"}`}>
+        <div className={`min-w-0 flex-1 border-navy ${big ? "border-l-4 p-4 sm:p-5" : "border-t-4 p-3 sm:p-4"}`}>
           <p className="eyebrow">{t(m.designation)}</p>
           <h3 className={`mt-1 font-bold ${big ? "text-lg sm:text-xl" : "text-base sm:text-lg"}`}>{name}</h3>
           {m.policeDesignation && <p className="text-sm text-muted">{m.policeDesignation}</p>}
           {(m.tenureStart || m.tenureEnd) && <p className="text-sm text-muted">{m.tenureStart ? fmtDate(m.tenureStart) : "—"} – {m.tenureEnd ? fmtDate(m.tenureEnd) : t("present")}</p>}
-          {detail && (m.biography || m.responsibilities) && <details className="mt-2"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-society">{t("View profile")}</summary>
+          {detail && (m.biography || m.responsibilities) && <details className="mt-2"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-blue">{t("View profile")}</summary>
             {m.biography && <p className="whitespace-pre-line">{m.biography}</p>}
             {m.responsibilities && <><h4 className="mt-2 font-bold">{t("Responsibilities")}</h4><p className="whitespace-pre-line">{m.responsibilities}</p></>}</details>}
         </div>

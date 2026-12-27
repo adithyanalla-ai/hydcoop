@@ -16,7 +16,7 @@ export function IssueForm({ id, action, children }: { id?: string; action: (s: I
       {state.error && <p role="alert" className="rounded-xl bg-[#fdeceb] p-3 font-semibold text-[#9b1c14]">{state.error}</p>}
       {!!state.failed?.length && <ul role="alert" className="rounded-xl bg-[#fdeceb] p-3 text-[#9b1c14]">{state.failed.map((x) => <li key={x}>{x}</li>)}</ul>}
       {!!state.issued?.length && (
-        <div role="status" className="rounded-2xl border border-bronze bg-ivory p-4" data-testid="issued">
+        <div role="status" className="rounded-2xl border border-blue bg-cloud p-4" data-testid="issued">
           <p className="font-bold">Temporary passwords: shown only now</p>
           <p className="text-sm">Hand each one to the verified member privately. It expires in 72 hours and must be replaced at first sign-in.</p>
           <ul className="my-2 space-y-1">{state.issued.map((i) => <li key={i.code} className="break-all">{i.name} · <strong>{i.code}</strong> · <code className="font-bold" data-testid={`temp-${i.code}`}>{i.password}</code></li>)}</ul>

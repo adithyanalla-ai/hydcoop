@@ -20,11 +20,11 @@ export function ApplySteps({ steps, children }: { steps: string[]; children: Rea
   }
   return (
     <div ref={root} onKeyDown={(e) => { if (ready && at < last && e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); next(); } }}>
-      {ready && <ol className="mb-4 grid grid-flow-col auto-cols-fr gap-2" aria-label="Progress">{steps.map((s, i) => <li key={s} aria-current={i === at ? "step" : undefined} className={`min-w-0 break-words border-t-4 pt-1 text-[11px] font-semibold sm:text-sm ${i <= at ? "border-society text-deep" : "border-line text-muted"}`}>{i + 1}. {s}</li>)}</ol>}
+      {ready && <ol className="mb-4 grid grid-flow-col auto-cols-fr gap-2" aria-label="Progress">{steps.map((s, i) => <li key={s} aria-current={i === at ? "step" : undefined} className={`min-w-0 break-words border-t-4 pt-1 text-[11px] font-semibold sm:text-sm ${i <= at ? "border-blue text-ink" : "border-line text-muted"}`}>{i + 1}. {s}</li>)}</ol>}
       {children.map((c, i) => (
         <fieldset key={i} data-step={i} hidden={ready && i !== at} className="min-w-0">
           <legend tabIndex={-1} className="mb-3 text-lg font-bold">{steps[i]}</legend>
-          {i === last && ready && <dl className="mb-4 grid gap-3 rounded-xl bg-sage p-4 sm:grid-cols-2" data-testid="review">{review.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-muted">{k}</dt><dd className="break-words font-semibold">{v}</dd></div>)}</dl>}
+          {i === last && ready && <dl className="mb-4 grid gap-3 rounded-xl bg-cloud p-4 sm:grid-cols-2" data-testid="review">{review.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-muted">{k}</dt><dd className="break-words font-semibold">{v}</dd></div>)}</dl>}
           {c}
         </fieldset>))}
       {ready && <div className="mt-4 flex gap-2">{at > 0 && <button type="button" className="btn-2" onClick={() => setAt(at - 1)}>Back</button>}{at < last && <button type="button" className="btn" onClick={next}>Continue</button>}</div>}

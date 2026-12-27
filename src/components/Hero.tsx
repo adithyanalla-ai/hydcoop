@@ -5,9 +5,9 @@ import { HeroWord } from "@/components/HeroWord";
 import { PhotoSequence, HomeVideo, type Slide } from "@/components/HomeStage";
 import type { HomeMedia, HomePhoto } from "@/data/home";
 
-const WORDS = ["Society.", "Finances.", "Future."];
+const WORDS = ["Society.", "Finances.", "Benefits.", "Future."];
 
-/** The homepage opening, also used for the administrator's preview. The green shade lies only where the words are. */
+/** The homepage opening, also used for the administrator's preview. The navy shade lies only where the words are. */
 export async function Hero({ media, body, src = (p) => `/api/home-media/${p.id}` }: { media: HomeMedia; body?: string; src?: (p: HomePhoto) => string }) {
   const { t } = await getT();
   const shows = media.mode === "video" && (media.mp4 || media.webm) ? "video" : media.mode === "photos" && media.photos.length ? "photos" : media.poster ? "poster" : "none";
@@ -21,12 +21,12 @@ export async function Hero({ media, body, src = (p) => `/api/home-media/${p.id}`
       {stage && <div className="hero-media">{stage}<div aria-hidden className="hero-shade" /></div>}
       <div className="hero-words wrap">
         <div className="max-w-[34rem] xl:max-w-[38rem]">
-          <p className="eyebrow mb-2 !text-xs !text-gold sm:!text-sm max-[359px]:hidden">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
+          <p className="eyebrow mb-3 flex items-center gap-2 !text-white/85 max-[359px]:hidden"><span aria-hidden className="h-3.5 w-1 shrink-0 rounded bg-crimson" />{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
           <HeroWord lead={t("Your")} words={WORDS.map((w) => t(w))} tail={t("Always Within Reach.")} pause={t("Pause animation")} play={t("Play animation")} />
-          <p className="max-w-xl text-sm text-ivory/90 sm:text-lg">{body ?? t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
+          <p className="max-w-xl text-sm text-white/90 sm:text-lg">{body ?? t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-            <Link className="btn !bg-gold !px-3 !text-deep sm:!px-5" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden className="max-[420px]:hidden" /></Link>
-            <Link className="btn-2 !px-3 sm:!px-5" href="/#services">{t("Explore Services")}</Link>
+            <Link className="btn !bg-white !px-3 !text-navy hover:!bg-pale sm:!px-5" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden className="max-[420px]:hidden" /></Link>
+            <Link className="btn-2 !border-white/50 !bg-transparent !px-3 !text-white hover:!bg-white/10 sm:!px-5" href="/#services">{t("Explore Services")}</Link>
           </div>
         </div>
       </div>

@@ -36,7 +36,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
   return <div className="space-y-4">
     <PageHead title={m.name} intro={`${m.societyNo} · ${m.rank || "Rank not recorded"}`}><Badge value={m.status} label={`${m.status} · ${m.service}`} /></PageHead>
-    <nav aria-label="Member sections" className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1">{TABS.map((t) => <Link key={t} href={`?tab=${encodeURIComponent(t)}`} aria-current={t === tab ? "page" : undefined} className={`flex min-h-11 shrink-0 items-center rounded-xl px-3 font-semibold ${t === tab ? "bg-society text-white" : "hover:bg-sage"}`}>{t}</Link>)}</nav>
+    <nav aria-label="Member sections" className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1">{TABS.map((t) => <Link key={t} href={`?tab=${encodeURIComponent(t)}`} aria-current={t === tab ? "page" : undefined} className={`flex min-h-11 shrink-0 items-center rounded-xl px-3 font-semibold ${t === tab ? "bg-navy text-white" : "hover:bg-cloud"}`}>{t}</Link>)}</nav>
 
     {tab === "Overview" && <>
       <section className="card flex flex-col gap-4 sm:flex-row"><Avatar name={m.name} src={fileUrl(m.photoId)} className="h-40 w-32 text-3xl" />

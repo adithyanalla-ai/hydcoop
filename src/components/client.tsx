@@ -43,7 +43,7 @@ export function ActionForm({ action, children, className = "space-y-4" }: { acti
     <Pending.Provider value={pending}>
       <form action={run} onSubmit={submit} className={className}>
         {state.error && <p role="alert" className="w-full rounded-xl bg-[#fdeceb] p-3 font-semibold text-[#9b1c14]">{state.error}</p>}
-        {state.ok && <p role="status" className="w-full rounded-xl bg-[#e3f3e9] p-3 font-semibold text-society">{state.ok}</p>}
+        {state.ok && <p role="status" className="w-full rounded-xl bg-[#e3f3e9] p-3 font-semibold text-green">{state.ok}</p>}
         {children}
       </form>
     </Pending.Provider>
@@ -62,7 +62,7 @@ export function MenuCloser() {
     const close = () => document.querySelectorAll("details[data-menu][open]").forEach((d) => d.removeAttribute("open"));
     close(); set((n) => n + 1);
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const click = (e: MouseEvent) => document.querySelectorAll("details[data-menu][open]").forEach((d) => { if (!d.contains(e.target as Node)) d.removeAttribute("open"); });
+    const click = (e: MouseEvent) => document.querySelectorAll("details[data-menu][open]").forEach((d) => { const t = e.target as Element; if (!d.contains(t)) d.removeAttribute("open"); else if (t.closest("form button")) setTimeout(() => d.removeAttribute("open")); });
     document.addEventListener("keydown", key); document.addEventListener("click", click);
     return () => { document.removeEventListener("keydown", key); document.removeEventListener("click", click); };
   }, [p]);

@@ -15,22 +15,22 @@ export default async function Page() {
   const canAdd = me.perms.includes("content.edit"), canPublish = me.perms.includes("content.publish");
   if (!canAdd && !canPublish) notFound();
   const m = await homeMediaAdmin();
-  const tick = (name: string, label: string, on?: boolean) => <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name={name} defaultChecked={on} className="size-5 accent-society" />{label}</label>;
+  const tick = (name: string, label: string, on?: boolean) => <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name={name} defaultChecked={on} className="size-5 accent-blue" />{label}</label>;
   const published = m.photos.filter((p) => p.shown);
   const live = m.mode === "video" && (m.mp4 || m.webm) ? "video" : m.mode === "photos" && published.length ? "photos" : "static";
   const names = { static: "Static fallback", photos: "Animated photographs", video: "Official video" };
   const why = live !== "static" || m.mode === "poster" ? "" : m.mode === "video" ? "Video is selected, but no video address is saved."
     : m.photos.length ? "Photographs are selected, but none is published. A Manager must tick “Show on homepage”." : "Photographs are selected, but none has been uploaded. A Content user must upload them.";
   const preview = (key: keyof typeof names, body: React.ReactNode, empty: string) => <figure className="space-y-1" data-testid={`preview-${key}`}>
-    <div className="relative aspect-video overflow-hidden rounded-xl bg-deep">{body ?? <p className="grid size-full place-items-center p-3 text-center text-sm text-ivory/80">{empty}</p>}</div>
+    <div className="relative aspect-video overflow-hidden rounded-xl bg-navy">{body ?? <p className="grid size-full place-items-center p-3 text-center text-sm text-white/80">{empty}</p>}</div>
     <figcaption className="text-sm font-semibold">{names[key]}{key === live ? " · on the homepage now" : ""}</figcaption></figure>;
   return (
     <>
       <PageHead title="Homepage Media" intro="Choose what the public homepage shows. Publish only photographs the Society has approved; people in them can be recognised." />
       <section className="card mb-4 space-y-3">
-        <p data-testid="home-status" role="status"><strong>The homepage currently shows: {names[live]}.</strong>{why && <span className="block text-bronze-ink">{why}</span>}</p>
+        <p data-testid="home-status" role="status"><strong>The homepage currently shows: {names[live]}.</strong>{why && <span className="block text-navy">{why}</span>}</p>
         <div className="grid gap-3 md:grid-cols-3">
-          {preview("static", <div className="flex size-full flex-col justify-center p-4 text-ivory">{m.poster
+          {preview("static", <div className="flex size-full flex-col justify-center p-4 text-white">{m.poster
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={m.poster} alt="" className="absolute inset-0 size-full object-cover" /> : <><span className="text-lg font-bold">Your Society.</span><span className="text-lg font-bold">Always Within Reach.</span></>}</div>, "")}
           {preview("photos", published.length ? <PhotoSequence seconds={m.seconds} slides={published.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause="Pause photographs" play="Play photographs" /> : null, "No published photographs.")}
@@ -55,7 +55,7 @@ export default async function Page() {
       <ul className="grid gap-3 lg:grid-cols-2">
         {m.photos.map((p) => <li key={p.id} className="card space-y-2" data-testid="home-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/files/${p.fileId}`} alt={p.alt} width={p.width} height={p.height} loading="lazy" className="aspect-[3/2] w-full rounded-xl bg-sage object-contain" />
+          <img src={`/api/files/${p.fileId}`} alt={p.alt} width={p.width} height={p.height} loading="lazy" className="aspect-[3/2] w-full rounded-xl bg-cloud object-contain" />
           <p className="flex flex-wrap gap-2"><Badge value={p.shown ? "Shown" : "Hidden"} />{p.sensitive && <Badge value={p.approved ? "Sensitive: approved" : "Sensitive"} />}</p>
           {canPublish && <ActionForm action={updateHomePhoto} className="space-y-2">
             <input type="hidden" name="id" value={p.id} />

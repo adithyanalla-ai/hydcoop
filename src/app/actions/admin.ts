@@ -63,6 +63,7 @@ export async function saveContent(_: FormState, f: FormData): Promise<FormState>
     const id = await rpc<string>("content_save", { p: {
       ...Object.fromEntries(["id", "type", "title", "titleTe", "body", "bodyTe", "category", "date", "expires", "audience", "order"].map((k) => [k, s(f, k, 5000)])),
       pinned: f.get("pinned") === "on", priority: f.get("priority") === "on", meta, attachmentId: attachment ?? "" } });
+    await rpc("content_translate", { p_id: id, p_lang: "hi", p_title: s(f, "titleHi", 5000), p_body: s(f, "bodyHi", 5000) });
     if (!s(f, "id")) redirect(`/admin/content/${id}`);
     return "Saved as Draft. Send it for review when ready.";
   });

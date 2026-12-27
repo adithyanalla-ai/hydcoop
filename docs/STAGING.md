@@ -157,3 +157,7 @@ PDF exports are Latin-script only and limited to 2,000 rows. Telugu covers the a
 ## Homepage photographs (migration 0018)
 
 Apply `0018_home_media_controls.sql` after 0017. It adds the time per photograph and refuses a photograph that is already in the library.
+
+## Hindi (migration 0019)
+
+Apply `0019_hindi.sql` after 0018. It is additive: it allows `hi` as a language and adds Hindi translations for notices and other published content. Hindi wording needs review by a native speaker before production use.

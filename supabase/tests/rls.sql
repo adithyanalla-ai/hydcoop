@@ -36,7 +36,7 @@ insert into t.results(name, ok) select 'every table has row level security' || c
 insert into t.results(name, ok) select 'API roles hold no direct write privilege' || coalesce(': ' || string_agg(distinct c.relname, ', '), ''), count(*) = 0
   from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['insert','update','delete','truncate']) v
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v') and has_table_privilege(r, c.oid, v);
-insert into t.results(name, ok) select 'anonymous may call only the five public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'file_meta,home_media,public_bundle,public_extras,verify_card'
+insert into t.results(name, ok) select 'anonymous may call only the six public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'content_hindi,file_meta,home_media,public_bundle,public_extras,verify_card'
   from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute');
 insert into t.results(name, ok) select 'internal definer functions are not callable' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc, unnest(array['anon','authenticated']) r where pronamespace = 'app'::regnamespace and prosecdef
