@@ -10,12 +10,10 @@ Public, owned by a personal account, no forks or stars, default branch not prote
   and Google keys, database URLs with passwords and Supabase access tokens: **none found**. No personal mail addresses
   were found in added lines. A pattern search can miss things; also turn on GitHub secret scanning.
 - The screenshots in `docs/screenshots` were looked at: fictional demonstration data only.
-- **Visible to anyone now:** the database design and access rules, the staging project reference, the demonstration
-  password pattern (`Password@<employee code>`) and the approved homepage photographs.
+- **Visible to anyone now:** the database design and access rules, staging setup details and the approved homepage
+  photographs.
 
-The pattern matters: staging demonstration members use it, and the staging sign-in service is reachable from the
-internet to anyone holding the project's public key. The data there is fictional. Do not reuse the pattern anywhere
-else, and suspend those sign-ins when testing is over.
+After testing, suspend the staging demonstration sign-ins.
 
 ## Check Vercel first
 Vercel's documentation says that on a Hobby team, deployments of a **private** repository are blocked when the commit
