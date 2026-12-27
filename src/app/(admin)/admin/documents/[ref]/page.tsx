@@ -29,7 +29,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <p className="flex flex-wrap items-center gap-2"><Badge value={d.status} /><span className="text-sm text-muted"><T s="Reading:" />{" "}{d.ocrStatus}{d.ocrProvider && d.ocrProvider !== "none" ? ` (${d.ocrProvider})` : ""}</span>
       {d.application && <Link className="link" href={`/admin/applications/${d.application}`}><T s="Application" />{" "}{d.application}</Link>}
       {d.status === "Approved" && <Link className="link" href={d.template.route}><T s="Continue in the related screen" /></Link>}</p>
-    {d.ocrError && <p role="alert" className="card !py-3"><T s="Reading failed after" />{" "}{d.ocrAttempts}{" "}<T s="attempt" />{d.ocrAttempts === 1 ? "" : "s"}: {d.ocrError}{" "}<T s="You can retry or type the fields." /></p>}
+    {d.ocrError && <p role="alert" className="card !py-3"><T s="Reading failed after" />{" "}{d.ocrAttempts}{" "}<T s={d.ocrAttempts === 1 ? "attempt" : "attempts"} />: {d.ocrError}{" "}<T s="You can retry or type the fields." /></p>}
     {d.recordRef && <p className="card !py-3"><T s="Record created from this document:" />{" "}<strong>{d.recordRef}</strong></p>}
     {d.decisionNote && <p className="card !py-3"><T s="Decision note:" />{" "}{d.decisionNote}</p>}
     {d.matches.map((m) => <p key={m} role="alert" className="rounded-xl bg-[#fdeceb] p-3 font-semibold text-[#9b1c14]">{m}</p>)}
@@ -56,7 +56,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           })}</div>
           {!membership && !financial && <Field label="Member's society number" name="societyNo" defaultValue={d.societyNo ?? ""} readOnly={!open} />}
           <Area label="Review notes" name="notes" defaultValue={d.notes ?? ""} readOnly={!open} />
-          {open && <><div className="flex flex-wrap gap-2"><Submit className="btn-2" name="action" value="save"><T s="Save draft" /></Submit>{!financial && <Submit name="action" value="submit">{membership ? "Submit for verification" : "Submit for approval"}</Submit>}</div>
+          {open && <><div className="flex flex-wrap gap-2"><Submit className="btn-2" name="action" value="save"><T s="Save draft" /></Submit>{!financial && <Submit name="action" value="submit"><T s={membership ? "Submit for verification" : "Submit for approval"} /></Submit>}</div>
             <details><summary className="link cursor-pointer"><T s="Reject this document" /></summary><div className="mt-2 space-y-2"><Field label="Reason for rejecting" name="note" /><Submit className="btn-2" name="action" value="reject"><T s="Reject document" /></Submit></div></details></>}
         </ActionForm>
         {makesRecord && d.status === "Review" && d.societyNo && <ActionForm action={recordFromDocument} className="card space-y-2"><input type="hidden" name="ref" value={d.ref} />

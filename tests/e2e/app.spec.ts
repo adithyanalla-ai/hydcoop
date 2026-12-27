@@ -669,6 +669,40 @@ test("dashboard figures open lists with the same count and total", async ({ brow
   expect((await csv.text()).trim().split(/\r?\n/).length).toBe(count + 1);
 });
 
+test("dashboard detail: search, sort and paging agree with the record count", async ({ browser }) => {
+  const admin = await as(browser, "manager");
+  await admin.goto("/admin/dashboard/transactions?range=all");
+  const total = async () => Number((await admin.getByTestId("drill-summary").innerText()).split(" ")[0]);
+  const rows = admin.locator("main tbody tr");
+  const all = await total();
+  expect(all).toBeGreaterThan(25);
+  await expect(rows).toHaveCount(25);
+  const firstPage = await rows.allInnerTexts();
+  await admin.getByRole("link", { name: "Next", exact: true }).click();
+  await expect(admin).toHaveURL(/page=2/);
+  await expect(rows).toHaveCount(Math.min(25, all - 25));
+  expect(await rows.allInnerTexts()).not.toEqual(firstPage);
+
+  await admin.getByRole("link", { name: /^Amount/ }).click();
+  await expect(admin.locator('th[aria-sort="descending"]')).toContainText("Amount");
+  const amounts = async () => (await admin.locator("main tbody td.money").allInnerTexts()).map((x) => Number(x.replace(/[^0-9.-]/g, "")));
+  const down = await amounts();
+  expect(down).toEqual([...down].sort((a, b) => b - a));
+  await admin.getByRole("link", { name: /^Amount/ }).click();
+  await expect(admin.locator('th[aria-sort="ascending"]')).toContainText("Amount");
+  const up = await amounts();
+  expect(up).toEqual([...up].sort((a, b) => a - b));
+
+  const name = (await rows.first().locator("td a").innerText()).trim();
+  await admin.getByLabel("Search name, number or reference").fill(name);
+  await admin.getByRole("button", { name: "Filter", exact: true }).click();
+  await expect(admin).toHaveURL(/q=/);
+  const found = await total();
+  expect(found).toBeGreaterThan(0);
+  expect(found).toBeLessThan(all);
+  for (const link of await rows.locator("td:first-child a").allInnerTexts()) expect(link.trim()).toBe(name);
+});
+
 test("dashboard shows its data source, and only what the role may see", async ({ browser }) => {
   const sys = await as(browser, "admin");
   await sys.goto("/admin/dashboard");

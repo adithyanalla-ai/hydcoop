@@ -43,10 +43,10 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
       <div><label className="label" htmlFor="internal"><T s="Internal remarks (not visible to the member)" /></label><textarea id="internal" name="internal" className="input min-h-20" maxLength={1000} /></div>
       {financial && <><p className="rounded-xl bg-cloud p-3"><T s="Financial discrepancy: reconcile it in Smart CBS first. Approving or resolving needs the reconciliation reference, and no balance is changed from this screen." /></p>
         <div><label className="label" htmlFor="cbs"><T s="Smart CBS reconciliation reference" /></label><input id="cbs" name="cbs" className="input" maxLength={80} /></div></>}
-      <div className="flex flex-wrap gap-2">{actions.filter((a) => a[2]).map(([a, l, , c]) => <Submit key={a} name="action" value={a} className={c ?? "btn"}>{l}</Submit>)}<Submit name="action" value="note" className="btn-2"><T s="Add remarks only" /></Submit></div>
+      <div className="flex flex-wrap gap-2">{actions.filter((a) => a[2]).map(([a, l, , c]) => <Submit key={a} name="action" value={a} className={c ?? "btn"}><T s={l} /></Submit>)}<Submit name="action" value="note" className="btn-2"><T s="Add remarks only" /></Submit></div>
       {g.status === "Under Review" && g.reviewedBy === me.uid && me.perms.includes("grievances.approve") && <p className="text-sm text-muted"><T s="You reviewed this request, so a different officer must approve it." /></p>}
     </ActionForm>}
-    {m && m.history.length > 0 && <section><h2 className="mb-2 font-bold">Changes made to this member&apos;s records</h2><Table head={["Date", "Field", "Previous", "New", "By", "Approved by", "Reason"]}
+    {m && m.history.length > 0 && <section><h2 className="mb-2 font-bold"><T s="Changes made to this member's records" /></h2><Table head={["Date", "Field", "Previous", "New", "By", "Approved by", "Reason"]}
       rows={[...m.history].reverse().slice(0, 15).map((h) => [fmtDate(h.date), h.field, h.old ?? "—", h.new ?? "—", h.by, h.approver ?? "—", h.reason])} /></section>}
   </div>;
 }

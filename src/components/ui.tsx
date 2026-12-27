@@ -51,7 +51,7 @@ export function Empty({ text }: { text: string }) {
 export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [React.ReactNode, React.ReactNode][]; cols?: string }) {
   return (
     <dl className={`grid grid-cols-2 gap-x-5 gap-y-4 ${cols}`}>
-      {items.map(([k, v], i) => <div key={i} className="min-w-0"><dt className="text-sm text-muted">{k}</dt><dd className="money font-semibold">{v}</dd></div>)}
+      {items.map(([k, v], i) => <div key={i} className="min-w-0"><dt className="text-sm text-muted">{typeof k === "string" ? <T s={k} /> : k}</dt><dd className="money font-semibold">{v}</dd></div>)}
     </dl>
   );
 }

@@ -16,6 +16,9 @@ import { toLines } from "@/lib/posting";
 import { hi } from "@/lib/hi";
 import { LAUNCH_STRINGS } from "@/lib/launch-strings";
 import type { Demand } from "@/data/types";
+import { UI_STRINGS } from "@/lib/ui-strings";
+import { ADMIN_STRINGS } from "@/lib/admin-strings";
+import { DETAIL_STRINGS } from "@/lib/detail-strings";
 
 describe("EMI", () => {
   it("matches the standard reducing-balance figure", () => expect(computeEmi(100_000_00, 1200, 12).emi).toBe(8885_00));
@@ -94,7 +97,9 @@ describe("illustrations", () => {
 describe("translation coverage", () => {
   it("has Telugu and Hindi for every literal passed to t()", () => {
     const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"));
-    const launch = { te: new Set(LAUNCH_STRINGS.map((r) => r[0])), hi: new Set(LAUNCH_STRINGS.filter((r) => r[2]).map((r) => r[0])) };
+    // Mirrors the phrase lists that src/lib/i18n.ts loads.
+    const rows = [...LAUNCH_STRINGS, ...UI_STRINGS, ...ADMIN_STRINGS, ...DETAIL_STRINGS];
+    const launch = { te: new Set(rows.filter((r) => r[1]).map((r) => r[0])), hi: new Set(rows.filter((r) => r[2]).map((r) => r[0])) };
     const missing = new Set<string>();
     for (const f of files) for (const m of readFileSync(`src/${f}`, "utf8").matchAll(/\bt\("((?:[^"\\]|\\.)*)"\)/g)) if (!(te[m[1]] ?? launch.te.has(m[1])) || !(hi[m[1]] ?? launch.hi.has(m[1]))) missing.add(m[1]);
     expect([...missing]).toEqual([]);
