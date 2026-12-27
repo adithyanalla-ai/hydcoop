@@ -1,8 +1,10 @@
 # HydCoop V1.2 report, 28 December 2026 (third update)
 
 ## Readiness
-- **Public information site:** live at hydccs.vercel.app, from the production branch, **not** this pull request.
-- **Financial operation with real members: not ready.** Keep this pull request in draft.
+- **Public information site:** live at hydccs.vercel.app. PR #17 (through commit c6d4d42) was merged by the repository
+  owner on 28 December 2026 and deployed. After deployment, member and administrator sign-in both showed "not open
+  yet". The translation and report-test changes made after that commit are in a follow-up pull request.
+- **Financial operation with real members: not ready.**
 - **Staging database is up to date.** Migrations 0031 to 0035 were applied on 28 December 2026. Member and financial
   table row counts and content hashes were identical before and after; the only changes are three new permissions,
   two new role grants and one setting (email off). The new functions match a local build of the same code.
@@ -66,4 +68,4 @@ privacy and legal review.
 3. Configure SMTP; decide on the scanner and the document reader.
 4. Decide on repository visibility after checking the Vercel plan.
 5. Supply the official inputs and arrange translation and independent review.
-6. Authorise merge and production separately. Neither has been done.
+6. Review the follow-up pull request. Production financial operation needs separate authorisation.

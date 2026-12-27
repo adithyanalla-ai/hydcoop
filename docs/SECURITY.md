@@ -45,4 +45,4 @@ This is the developer's own testing. It is **not** an independent review, certif
 | A bank account needs a second officer; statements match only transactions of the same account | database tests |
 | Queued mail holds no amounts or passwords and is closed to browser roles | database tests |
 
-The Accounts restriction was also checked on staging in a rolled-back transaction. Production has not been changed.
+The Accounts restriction was also checked on staging in a rolled-back transaction. The production database has not been changed.
