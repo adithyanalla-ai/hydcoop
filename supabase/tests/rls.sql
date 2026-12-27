@@ -646,6 +646,17 @@ insert into t.results(name, ok) select 'the claim is only submitted, with the am
 
 reset role;
 
+-- ---------- Administrator password recovery ----------
+select id as recid from auth.users u where exists (select 1 from user_roles x where x.user_id = u.id and x.role <> 'member') limit 1 \gset
+update auth.users set email = 'recover.me@example.org' where id = :'recid';
+insert into t.results(name, ok) select 'visitors and members cannot call password recovery',
+  not has_function_privilege('anon','public.recovery_begin(text,text)','execute') and not has_function_privilege('authenticated','public.recovery_begin(text,text)','execute')
+  and not has_function_privilege('authenticated','public.recovery_allowed(uuid)','execute');
+insert into t.results(name, ok) select 'an unknown address is not sent a link', not public.recovery_begin('nobody@example.org','T-R');
+insert into t.results(name, ok) select 'an administrator address is accepted', public.recovery_begin('Recover.Me@example.org','T-R') and public.recovery_allowed(:'recid');
+select public.recovery_begin('recover.me@example.org','T-R'), public.recovery_begin('recover.me@example.org','T-R');
+insert into t.results(name, ok) select 'repeated requests are limited', not public.recovery_begin('recover.me@example.org','T-R');
+
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;

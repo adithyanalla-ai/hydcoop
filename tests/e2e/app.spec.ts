@@ -1195,3 +1195,35 @@ test("claim to payment to member history, with books, reconciliation and exports
   await expect(manager.getByTestId("finance-metrics")).toContainText("1,500");
   for (const path of ["/admin/rules", "/admin/sureties"]) { await manager.goto(path); await expect(manager.locator("main h1")).toBeVisible(); }
 });
+
+test("an administrator can reset a forgotten password once, without revealing which addresses exist", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/admin/login");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  const answer = page.getByRole("status");
+  await page.getByLabel("Registered email").fill("nobody@example.org");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  const unknown = await answer.innerText();
+  const { readFileSync, rmSync } = await import("node:fs");
+  rmSync("/tmp/hydcoop-outbox.txt", { force: true });
+  await page.goto("/admin/forgot");
+  await page.getByLabel("Registered email").fill("content@demo.invalid");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(answer).toHaveText(unknown);
+  const link = readFileSync("/tmp/hydcoop-outbox.txt", "utf8").trim().split(" ")[1];
+  await page.goto(link);
+  await page.getByLabel("New password", { exact: true }).fill("Changed@Recovery1");
+  await page.getByLabel("Confirm new password").fill("Changed@Recovery1");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page).toHaveURL(/admin\/login\?reset=done/);
+  await page.getByLabel("Email or username").fill("content");
+  await page.getByLabel("Password", { exact: true }).fill("Changed@Recovery1");
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect(page).toHaveURL(/admin\/(dashboard|mfa)/);
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(link);
+  await again.getByLabel("New password", { exact: true }).fill("Changed@Recovery2");
+  await again.getByLabel("Confirm new password").fill("Changed@Recovery2");
+  await again.getByRole("button", { name: "Change password" }).click();
+  await expect(again.getByRole("alert").first()).toContainText("not valid or has expired");
+});

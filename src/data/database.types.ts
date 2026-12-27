@@ -217,6 +217,8 @@ export interface Database {
       record_decide: { Args: { p_id: string; p_approve: boolean; p_reason?: string }; Returns: undefined };
       record_match: { Args: { p_ref: string; p_member_no?: string }; Returns: Json };
       record_propose: { Args: { p_ref: string; p_member: string; p_fields: Json }; Returns: string };
+      recovery_allowed: { Args: { p_user: string }; Returns: boolean };
+      recovery_begin: { Args: { p_email: string; p_source: string }; Returns: boolean };
       register_add: { Args: { p: Json }; Returns: string };
       register_cancel: { Args: { p_ref: string; p_reason: string }; Returns: undefined };
       register_file: { Args: { p_bucket: string; p_path: string; p_name: string; p_mime: string; p_size: number; p_owner?: string }; Returns: string };
