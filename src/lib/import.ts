@@ -23,6 +23,13 @@ export const IMPORT_KINDS = {
   demands: { label: "Monthly demands", columns: [society, col("month", "Month", "month", "2026-12"), money("share", "Share"), money("thrift", "Thrift"), money("voluntary", "Voluntary"), money("mbf", "MBF"), money("principal", "Loan Principal"), money("interest", "Loan Interest"), money("other", "Other")] },
   recoveries: { label: "Recovery records", columns: [society, col("month", "Month", "month", "2026-11"), col("date", "Recovery Date", "date", "2026-11-28"), money("amount", "Amount Recovered", true, "5000"), col("reference", "Recovery Reference", "text", "RCV-0001")] },
   sureties: { label: "Surety information", columns: [society, col("loanRef", "Loan Reference", "text", "LN-0001"), col("startDate", "Start Date", "date", "2025-01-15")] },
+  accounts: { label: "Chart of accounts", columns: [col("code", "Account Code", "text", "TEST-1001"), col("name", "Account Name", "text", "Sample Cash"), col("type", "Account Type", "text", "asset"), col("money", "Cash Or Bank", "text", "cash", false), col("test", "Test Account", "text", "yes", false)] },
+  claims: { label: "Welfare and retirement applications", columns: [society, col("type", "Claim Type", "text", "welfare"), col("details", "Details", "text", "Sample request"), money("amount", "Amount Requested", false, "2500")] },
+  payments: { label: "Welfare disbursements and retirement settlements", columns: [society, col("claimRef", "Claim Reference", "text", "CLM-000001"), col("date", "Payment Date", "date", "2026-11-28"), money("amount", "Amount Paid", true, "2500"), col("reference", "Payment Reference", "text", "PAY-0001")] },
+  history: { label: "Historical account transactions", columns: [society, col("account", "Account", "text", "thrift"), col("date", "Transaction Date", "date", "2025-04-30"), money("amount", "Amount", true, "1000"), col("reference", "Transaction Reference", "text", "OLD-0001")] },
+  schedules: { label: "Repayment schedules", columns: [society, col("loanRef", "Loan Reference", "text", "LN-0001"), col("instalment", "Instalment Number", "int", "1"), col("date", "Due Date", "date", "2026-12-28"), money("principal", "Principal Due", true, "1500"), money("interest", "Interest Due", true, "625")] },
+  openings: { label: "Accounting opening balances", columns: [col("code", "Account Code", "text", "TEST-1001"), money("debit", "Debit"), money("credit", "Credit")] },
+  documents: { label: "Member photographs and document references", columns: [society, col("fileName", "File Name", "text", "DEMO-0001-photo.jpg"), col("documentType", "Document Type", "text", "Photograph")] },
 } satisfies Record<string, { label: string; columns: Column[] }>;
 export type ImportKind = keyof typeof IMPORT_KINDS;
 
@@ -41,6 +48,13 @@ export const IMPORT_RULES: Record<ImportKind, string> = {
   demands: "Inserts a month's demand. A demand that already exists for the month is rejected.",
   recoveries: "Checking only. Recoveries are posted under Posting and approvals, so balances and receipts change together.",
   sureties: "Links a surety to a loan. An existing link is left as it is.",
+  accounts: "Adds new ledger accounts. An existing code is rejected, never overwritten. Test unless the Test Account column says no.",
+  claims: "Records applications as Submitted. Each is then verified, approved and paid in the usual way.",
+  payments: "Checking only. The file is validated and reported; nothing is loaded. Payments are made under Claims and settlements.",
+  history: "Checking only. The file is validated and reported; nothing is loaded. Loading past transactions needs a Society decision on balances.",
+  schedules: "Checking only. The file is validated and reported; nothing is loaded. The system calculates schedules from the loan terms.",
+  openings: "Checking only. The file is validated and reported; nothing is loaded. Debits and credits are compared. Opening entries are posted under Accounting.",
+  documents: "Checking only. The file is validated and reported; nothing is loaded. Upload the files themselves under Document Digitisation.",
 };
 /** Suggests a column for each field; the officer confirms or changes it. */
 export function suggestMapping(kind: ImportKind, headers: string[]): Record<string, number> {

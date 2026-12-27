@@ -657,6 +657,19 @@ insert into t.results(name, ok) select 'an administrator address is accepted', p
 select public.recovery_begin('recover.me@example.org','T-R'), public.recovery_begin('recover.me@example.org','T-R');
 insert into t.results(name, ok) select 'repeated requests are limited', not public.recovery_begin('recover.me@example.org','T-R');
 
+-- ---------- Further import types ----------
+reset role; set request.jwt.claim.sub = :acc; set role authenticated;
+select public.import_create('claims', 'claims.csv', '["a"]', '[["x"]]') as cimp \gset
+select public.import_stage(:'cimp', '{}', '[{"line":2,"errors":[],"data":{"societyNo":"T-A","type":"welfare","details":"Imported medical request","amount":"100000"}},{"line":3,"errors":[],"data":{"societyNo":"NOPE","type":"gift","details":"x"}}]');
+insert into t.results(name, ok) select 'imported applications are validated row by row', (public.admin_imports()->0->>'failed')::int = 1;
+select public.import_create('openings', 'open.csv', '["a"]', '[["x"]]') as oimp \gset
+select public.import_stage(:'oimp', '{}', '[{"line":2,"errors":[],"data":{"code":"NOPE","debit":"100"}}]');
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+select public.import_decide(:'cimp', true);
+select t.refused('a checking-only file is never loaded', format('select public.import_decide(%L, true)', :'oimp'));
+reset role;
+insert into t.results(name, ok) select 'an imported application is only Submitted', status = 'Submitted' and requested_paise = 100000 and sanctioned_paise is null from benefit_claims where details = 'Imported medical request';
+
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;
