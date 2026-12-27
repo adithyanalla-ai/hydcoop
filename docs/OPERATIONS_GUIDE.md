@@ -1,0 +1,26 @@
+# Staff and administrator operating guide
+
+Every change to money or to a member's record is prepared by one officer and approved by a second. No password
+is ever shown again after it is issued, and nobody can view an existing password.
+
+| Task | Who | Steps |
+|---|---|---|
+| 1. Sign in | All officers | `/admin/login`, username or email and password; then the two-step code if required |
+| 2. Forgot administrator password | The officer | **Forgot your password?** on the sign-in page. Needs email set up |
+| 3. Give a member access | Staff, manager | Member Accounts → verify identity → **Create access for selected** → hand over each temporary password privately |
+| 4. Reset a member's password | Staff, manager | Member Accounts → record how identity was checked → **Reset password** |
+| 5. Create an officer | Holder of the server key | `scripts/create-admin.mjs`; the password is typed at a hidden prompt |
+| 6. Change officer roles | System administrator | User Management → **Save roles** |
+| 7. New membership | Staff, then manager | Membership Applications → **Record application** → verify → approve |
+| 8. Change a member's record | Staff, then manager | Members → open the member → **Save changes**; sensitive changes wait for approval |
+| 9. Nominees | Staff, then manager | Nominees → **Approve** or **Decline** |
+| 10. Scan a form or voucher | Staff, accounts | Document Digitisation → upload → compare every field with the scan → **Save draft**, then create the record or propose the voucher |
+| 11. Post salary recoveries | Accounts, then manager | Posting and approvals → **Check without saving** → **Send for approval** → manager approves |
+| 12. Disburse a sanctioned loan | Accounts, then manager | Loans → enter payment mode and reference → **Send for approval**. The sanctioning officer cannot disburse |
+| 13. Welfare or retirement claim | Staff, manager, accounts | Claims and settlements → verify → sanction → **Record payment** → approve the voucher |
+| 14. Reverse a wrong entry | Accounts, then manager | Posting and approvals → open the posted entry → request reversal with a reason. Entries are never deleted |
+| 15. Import a file | Accounts, then manager | Data Imports (see MIGRATION_GUIDE.md) |
+| 16. Reconcile the bank | Accounts | Reconciliation → **Import** → **Match** or **Record exception**. Never post a balancing entry to force agreement |
+| 17. Books and year end | Accounts, manager | Accounting → journals and mappings; Books and registers → export; **Close year** only after sign-off |
+
+Publishing photographs and notices: Homepage Media and Website Management. Publish nothing showing private data.

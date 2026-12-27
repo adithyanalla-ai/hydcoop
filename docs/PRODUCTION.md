@@ -3,13 +3,14 @@
 Start with `STAGING.md` and `SETUP.md`. See also `BACKUP-AND-RECOVERY.md`, `SECURITY.md` and `DEPENDENCIES.md`.
 
 ## Verification status
-The application code calls Supabase (Auth, database functions, private storage with 60-second signed links).
-**None of this has been run against a real Supabase project.** The migrations and security tests run on a local
-PostgreSQL 16 with a small stand-in for Supabase's `auth` and `storage` schemas. Use a separate test project first.
+Migrations are applied to the Supabase staging project (fictional data). Database rules, concurrency and browser
+tests run locally (TEST_EVIDENCE.md, TESTING.md). Signed-in journeys on the hosted preview, hosted email recovery
+and hosted document reading are **not verified**. Also see CONFIGURATION_GUIDE.md, OPERATIONS_GUIDE.md,
+MIGRATION_GUIDE.md and LAUNCH_CHECKLISTS.md.
 
 ## Supabase setup
 1. Create a new project.
-2. In the SQL editor or CLI, run `supabase/migrations/0001` to `0013` in order, then `supabase/seed/reference.sql`.
+2. In the SQL editor or CLI, run every file in `supabase/migrations` in number order, then `supabase/seed/reference.sql`.
    Never run `supabase/tests/*` there.
 3. Run migrations as the `postgres` role: the permission-checked functions assume their owner bypasses row level security.
 4. Check in the dashboard that every bucket is private and that only the `public` schema is exposed by the API.
@@ -32,8 +33,8 @@ Supabase Auth. The database counts attempts: 5 per code and 100 per source addre
 3. Hand over each temporary password privately. It is random, shown once, expires in 72 hours, and opens nothing until
    the member has replaced it. The database enforces this on every data path.
 
-**Recovery** is office-assisted: record how identity was checked, then reset. There is no self-service recovery,
-because nothing has been verified that could safely receive it.
+**Member recovery** is office-assisted: record how identity was checked, then reset. **Officers** can reset by
+email once SMTP is configured (EMAIL_AND_RECOVERY.md).
 
 **Idle sessions** end after 20 minutes.
 
@@ -90,16 +91,8 @@ recoveries and sureties; the meaning of each column; sign-on to who executes imp
 The current templates are assumptions until checked against those samples.
 
 ## Remaining before real use
-1. Run the whole flow on a test Supabase project: sign-in, provisioning, reset, session ending and storage policies.
-2. Administrator two-step sign-in is built but has never been run against real Supabase (see `SETUP.md`).
-3. Malware scanning of uploads; shared rate limiting (limits are currently per server instance); monitoring and backups.
-4. Official content: names, photographs, history, address, schemes, rates, welfare rules.
-5. Telugu: only the public site and part of the member area are translated, the Admin Dashboard is English only,
-   PDFs are English only. A native speaker should review all of it.
-6. Independent security review, privacy and legal review, accessibility audit, load testing.
-7. SMS, e-mail or WhatsApp notifications are not implemented (notifications are in-app only).
-
-No regulatory compliance, certification or financial readiness is claimed.
+See LAUNCH_CHECKLISTS.md. In brief: official rules and data, email, hosted verification, malware scanning, shared
+rate limiting, monitoring, native-speaker review (several officer screens are English only), independent review.
 
 ## Note on the logo
 The supplied emblem reads "SOCIETY LTTD.". It is used unaltered; supply a corrected master if that is a mistake.

@@ -1,7 +1,7 @@
 # Backup and recovery
 
-**Recovery has not been tested.** No backup or restore has been performed for this system. The procedures below must be
-rehearsed on a test project before they are relied on. Check your Supabase plan's current backup terms in its dashboard.
+**Hosted recovery has not been tested.** A database dump and restore was rehearsed locally with fictional data
+(TEST_EVIDENCE.md, `npm run test:performance`). The procedures below must still be rehearsed on a hosted test project. Check your Supabase plan's current backup terms in its dashboard.
 
 ## What must be backed up
 | Item | Holds |
