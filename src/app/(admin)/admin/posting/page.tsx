@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireAdmin } from "@/lib/session";
@@ -36,8 +37,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             <div className="md:col-span-2"><Area label="Or type rows (comma separated, first line is the headings)" name="rows" rows={4} placeholder={"Employee Code,Membership Number,Share Capital,Regular Thrift\n,DEMO-0001,500,1000"} /></div>
             <p className="text-sm text-muted md:col-span-2">Columns: {TEMPLATE_HEADERS.join(", ")}. Amounts are in rupees. Row Total is optional and is checked when given.</p>
             <div className="flex flex-wrap gap-2 md:col-span-2">
-              <Submit className="btn-2" name="mode" value="check">Check without saving</Submit>
-              <Submit name="mode" value="submit">Send for approval</Submit>
+              <Submit className="btn-2" name="mode" value="check"><T s="Check without saving" /></Submit>
+              <Submit name="mode" value="submit"><T s="Send for approval" /></Submit>
             </div>
           </ActionForm>
         </details>
@@ -56,7 +57,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             <Field label="Month" name="month" type="month" required />
             <Select label="Action" name="lock" options={[["lock", "Lock"], ["reopen", "Reopen"]]} />
             <Field label="Reason" name="reason" required minLength={5} />
-            <div className="md:col-span-3"><Submit>Apply</Submit></div>
+            <div className="md:col-span-3"><Submit><T s="Apply" /></Submit></div>
           </ActionForm>
         </details>
       )}

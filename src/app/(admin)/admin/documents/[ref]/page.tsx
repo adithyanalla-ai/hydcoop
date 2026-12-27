@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
@@ -38,10 +39,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <ActionForm action={addDocumentFile}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="ref" value={d.ref} />
             <Select label="Kind" name="kind" options={KINDS} />
             <Select label="Replaces" name="replaces" options={[["", "Nothing: add as a new file"], ...d.files.filter((f) => f.current).map((f) => [f.id, f.name] as [string, string])]} />
-            <Field label="File (under 4 MB)" name="file" type="file" accept="application/pdf,image/*" required /><Submit className="btn-2">Add file</Submit></ActionForm></details>}
+            <Field label="File (under 4 MB)" name="file" type="file" accept="application/pdf,image/*" required /><Submit className="btn-2"><T s="Add file" /></Submit></ActionForm></details>}
       </section>
       <section aria-label="Digital form" className="min-w-0 space-y-3">
-        {open && <ActionForm action={retryExtraction} className="flex flex-wrap items-center gap-2"><input type="hidden" name="ref" value={d.ref} /><Submit className="btn-2">Retry extraction</Submit></ActionForm>}
+        {open && <ActionForm action={retryExtraction} className="flex flex-wrap items-center gap-2"><input type="hidden" name="ref" value={d.ref} /><Submit className="btn-2"><T s="Retry extraction" /></Submit></ActionForm>}
         <ActionForm action={reviewDocument} className="card space-y-3">
           <input type="hidden" name="ref" value={d.ref} />
           <div className="grid gap-3 sm:grid-cols-2">{d.template.fields.map((f) => {
@@ -54,15 +55,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           })}</div>
           {!membership && !financial && <Field label="Member's society number" name="societyNo" defaultValue={d.societyNo ?? ""} readOnly={!open} />}
           <Area label="Review notes" name="notes" defaultValue={d.notes ?? ""} readOnly={!open} />
-          {open && <><div className="flex flex-wrap gap-2"><Submit className="btn-2" name="action" value="save">Save draft</Submit>{!financial && <Submit name="action" value="submit">{membership ? "Submit for verification" : "Submit for approval"}</Submit>}</div>
-            <details><summary className="link cursor-pointer">Reject this document</summary><div className="mt-2 space-y-2"><Field label="Reason for rejecting" name="note" /><Submit className="btn-2" name="action" value="reject">Reject document</Submit></div></details></>}
+          {open && <><div className="flex flex-wrap gap-2"><Submit className="btn-2" name="action" value="save"><T s="Save draft" /></Submit>{!financial && <Submit name="action" value="submit">{membership ? "Submit for verification" : "Submit for approval"}</Submit>}</div>
+            <details><summary className="link cursor-pointer">Reject this document</summary><div className="mt-2 space-y-2"><Field label="Reason for rejecting" name="note" /><Submit className="btn-2" name="action" value="reject"><T s="Reject document" /></Submit></div></details></>}
         </ActionForm>
         {makesRecord && d.status === "Review" && d.societyNo && <ActionForm action={recordFromDocument} className="card space-y-2"><input type="hidden" name="ref" value={d.ref} />
-          <h2 className="text-lg font-bold">Create the record</h2><p className="text-sm text-muted">Creates a draft from the saved fields. It still needs the usual verification and approval. Save your corrections first.</p><Submit className="btn-2">Create from saved fields</Submit></ActionForm>}
+          <h2 className="text-lg font-bold">Create the record</h2><p className="text-sm text-muted">Creates a draft from the saved fields. It still needs the usual verification and approval. Save your corrections first.</p><Submit className="btn-2"><T s="Create from saved fields" /></Submit></ActionForm>}
         {me.perms.includes("documents.approve") && d.status === "Pending Approval" && <section className="card"><h2 className="mb-2 text-lg font-bold">Decision</h2>
           {!d.canDecide ? <p className="text-muted">You worked on this document, so another officer must decide.</p>
             : <ActionForm action={decideDocument}><input type="hidden" name="ref" value={d.ref} /><Field label="Note (required to return or reject)" name="note" />
-              <div className="flex flex-wrap gap-2"><Submit name="action" value="approve">Approve document</Submit><Submit className="btn-2" name="action" value="return">Return for correction</Submit><Submit className="btn-2" name="action" value="reject">Reject</Submit></div></ActionForm>}
+              <div className="flex flex-wrap gap-2"><Submit name="action" value="approve"><T s="Approve document" /></Submit><Submit className="btn-2" name="action" value="return"><T s="Return for correction" /></Submit><Submit className="btn-2" name="action" value="reject"><T s="Reject" /></Submit></div></ActionForm>}
           <p className="mt-2 text-sm text-muted">Approval files the document against the member. It changes no balance, loan or settlement.</p></section>}
       </section>
     </div>

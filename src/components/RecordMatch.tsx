@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { rpc } from "@/data/rpc";
 import { Badge, Field } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
@@ -35,7 +36,7 @@ export async function RecordMatch({ docRef, memberNo, fields, extracted, labels,
                   <tr key={k} className="border-t border-line"><th scope="row" className="py-2 pr-2 font-semibold">{labels[k] ?? k}</th><td>{c.current[k] ?? "blank"}</td><td>{fields[k]}</td><td>{confidence(k)}</td>
                     <td>{same ? "Same" : canPropose ? <input type="checkbox" name="field" value={k} aria-label={`Update ${labels[k] ?? k}`} className="size-5" /> : "Differs"}</td></tr>); })}</tbody>
               </table></div>
-              {canPropose && keys.some((k) => (c.current[k] ?? "") !== fields[k]) && <Submit>Send selected changes for approval</Submit>}
+              {canPropose && keys.some((k) => (c.current[k] ?? "") !== fields[k]) && <Submit><T s="Send selected changes for approval" /></Submit>}
             </ActionForm>
           </div>
         );
@@ -46,7 +47,7 @@ export async function RecordMatch({ docRef, memberNo, fields, extracted, labels,
           <ul className="text-sm">{c.changes.map((x) => <li key={x.field}>{labels[x.field] ?? x.field}: {x.from ?? "blank"} → {x.to}</li>)}</ul>
           {c.reason && <p className="text-sm text-muted">{c.reason}</p>}
           {c.status === "Proposed" && canDecide && !c.mine && <ActionForm action={decideRecordUpdate} className="space-y-2"><input type="hidden" name="id" value={c.id} /><Field label="Reason (to reject)" name="reason" />
-            <div className="flex gap-2"><Submit name="decision" value="approve">Apply to the record</Submit><Submit className="btn-2" name="decision" value="reject">Reject update</Submit></div></ActionForm>}
+            <div className="flex gap-2"><Submit name="decision" value="approve"><T s="Apply to the record" /></Submit><Submit className="btn-2" name="decision" value="reject"><T s="Reject update" /></Submit></div></ActionForm>}
         </div>
       ))}
     </section>

@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { requireAdmin } from "@/lib/session";
@@ -32,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       <IssueForm id="provision" action={provisionAccounts}>
         <div className="card flex flex-wrap items-center justify-between gap-3">
           <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="verified" value="yes" className="size-5" />I have verified the identity of every selected member.</label>
-          <Submit>Create access for selected</Submit>
+          <Submit><T s="Create access for selected" /></Submit>
         </div>
       </IssueForm>
       <Table head={["Member", "Employee code", "Status", "Last sign-in", "Actions"]} empty="No members match." rows={data.rows.map((r) => [
@@ -48,7 +49,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
             <Link className="link" href={`${link({ reset: r.employeeId ?? "" })}#reset`}>Reset password</Link>
             <details key={r.state}><summary className="link cursor-pointer">{r.state === "suspended" ? "Reactivate" : "Suspend"}</summary>
               <ActionForm action={setAccountStatus} className="w-56 space-y-2 py-2 text-left"><input type="hidden" name="member" value={r.memberId} /><input type="hidden" name="active" value={r.state === "suspended" ? "yes" : "no"} />
-                <Field label="Reason" name="reason" required minLength={5} /><Submit className="btn-2">Confirm</Submit></ActionForm></details>
+                <Field label="Reason" name="reason" required minLength={5} /><Submit className="btn-2"><T s="Confirm" /></Submit></ActionForm></details>
           </div>,
       ])} />
       {data.total > 25 && <nav aria-label="Pages" className="flex items-center justify-between">{n > 1 ? <Link className="btn-2" href={link({ page: String(n - 1) })}>Previous</Link> : <span />}<span>Page {n} of {Math.ceil(data.total / 25)}</span>{n * 25 < data.total ? <Link className="btn-2" href={link({ page: String(n + 1) })}>Next</Link> : <span />}</nav>}
@@ -59,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       <p className="mb-3 text-muted">The member is signed out everywhere and receives a new temporary password.</p>
       <IssueForm action={resetAccountPassword}>
         <div className="grid gap-3 md:grid-cols-2"><Field key={reset} label="Employee code" name="code" defaultValue={reset} required /><Field label="How identity was verified" name="verification" required minLength={10} hint="For example: in person, police identity card checked." /></div>
-        <Submit>Reset password</Submit>
+        <Submit><T s="Reset password" /></Submit>
       </IssueForm>
     </section>
 

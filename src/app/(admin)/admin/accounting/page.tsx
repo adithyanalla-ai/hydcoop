@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
@@ -28,7 +29,7 @@ export default async function Page() {
   return (
     <div className="space-y-6">
       <PageHead title="Accounting" intro="Double-entry books. The Society's chart of accounts and mappings have not been confirmed, so none are built in."><Link className="btn-2" href="/admin/books">Books and registers</Link></PageHead>
-      {b.unbooked > 0 && <div className="card flex flex-wrap items-center justify-between gap-3"><p>{b.unbooked} posted transaction(s) are not yet in the books because a mapping was missing when they were approved.</p>{approve && <ActionForm action={backfillBooks}><Submit className="btn-2">Add them now</Submit></ActionForm>}</div>}
+      {b.unbooked > 0 && <div className="card flex flex-wrap items-center justify-between gap-3"><p>{b.unbooked} posted transaction(s) are not yet in the books because a mapping was missing when they were approved.</p>{approve && <ActionForm action={backfillBooks}><Submit className="btn-2"><T s="Add them now" /></Submit></ActionForm>}</div>}
       <section><SectionHead title="Journals" />
         {prepare && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">New receipt, payment, contra or adjustment voucher</summary>
           <ActionForm action={prepareJournal} className="mt-4 grid gap-3 sm:grid-cols-4">
@@ -41,12 +42,12 @@ export default async function Page() {
               <div className="sm:col-span-2"><Field label={`Line ${i + 1} account code`} name={`account${i}`} list="gl-codes" /></div>
               <Field label={`Line ${i + 1} debit (₹)`} name={`debit${i}`} inputMode="decimal" /><Field label={`Line ${i + 1} credit (₹)`} name={`credit${i}`} inputMode="decimal" /></div>)}
             <datalist id="gl-codes">{b.accounts.map((a) => <option key={a.id} value={a.code}>{a.name}</option>)}</datalist>
-            <div className="sm:col-span-4"><Submit>Send for approval</Submit></div>
+            <div className="sm:col-span-4"><Submit><T s="Send for approval" /></Submit></div>
           </ActionForm></details>}
         <Table head={["Journal", "Date", "Type", "Narration", "Entries", "Amount", "Status", "Action"]} empty="No journals yet."
           rows={b.journals.map((j) => [j.reference, j.date, j.kind, j.narration, <ul key="l" className="text-sm">{j.lines.map((l, i) => <li key={i}>{l.debit ? "Dr" : "Cr"} {l.account} {formatINR(l.debit || l.credit)}</li>)}</ul>, formatINR(j.total), <Badge key="s" value={j.status} />,
-            j.status === "Pending approval" && approve && !j.mine ? <ActionForm key="a" action={actJournal} className="space-y-2"><input type="hidden" name="id" value={j.id} /><Field label="Reason (to reject)" name="reason" /><div className="flex gap-2"><Submit name="decision" value="approve">Approve</Submit><Submit className="btn-2" name="decision" value="reject">Reject</Submit></div></ActionForm>
-              : j.status === "Posted" && prepare && !j.fromVoucher && j.kind !== "reversal" && j.kind !== "closing" ? <ActionForm key="a" action={actJournal} className="space-y-2"><input type="hidden" name="id" value={j.id} /><Field label="Reason" name="reason" required minLength={5} /><Submit className="btn-2" name="decision" value="reverse">Reverse</Submit></ActionForm> : ""])} />
+            j.status === "Pending approval" && approve && !j.mine ? <ActionForm key="a" action={actJournal} className="space-y-2"><input type="hidden" name="id" value={j.id} /><Field label="Reason (to reject)" name="reason" /><div className="flex gap-2"><Submit name="decision" value="approve"><T s="Approve" /></Submit><Submit className="btn-2" name="decision" value="reject"><T s="Reject" /></Submit></div></ActionForm>
+              : j.status === "Posted" && prepare && !j.fromVoucher && j.kind !== "reversal" && j.kind !== "closing" ? <ActionForm key="a" action={actJournal} className="space-y-2"><input type="hidden" name="id" value={j.id} /><Field label="Reason" name="reason" required minLength={5} /><Submit className="btn-2" name="decision" value="reverse"><T s="Reverse" /></Submit></ActionForm> : ""])} />
       </section>
       <section><SectionHead title="Chart of accounts" />
         {approve && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Add a ledger account</summary>
@@ -55,21 +56,21 @@ export default async function Page() {
             <Select label="Type" name="type" options={[["asset", "Asset"], ["liability", "Liability"], ["equity", "Equity"], ["income", "Income"], ["expense", "Expense"]]} />
             <Select label="Cash or bank" name="money" options={[["", "Neither"], ["cash", "Cash"], ["bank", "Bank"]]} />
             <label className="flex items-center gap-2 sm:col-span-4"><input type="checkbox" name="official" /> This is the Society&apos;s confirmed classification (leave unticked for test entries)</label>
-            <div><Submit>Save</Submit></div></ActionForm></details>}
+            <div><Submit><T s="Save" /></Submit></div></ActionForm></details>}
         <Table head={["Code", "Name", "Type", "Cash or bank", "Basis"]} empty="No ledger accounts. They must be entered from the Society's own chart." rows={b.accounts.map((a) => [a.code, a.name, a.type, a.money ?? "", a.test ? "Test only" : "Confirmed"])} />
       </section>
       <section><SectionHead title="Posting mappings" />
         {prepare && options.length > 1 && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Propose a mapping</summary>
           <ActionForm action={proposeMapping} className="mt-4 grid gap-3 sm:grid-cols-4">
             <Select label="Transaction" name="what" options={WHAT} /><Select label="Debit account" name="debit" options={options} /><Select label="Credit account" name="credit" options={options} />
-            <Field label="Effective from" name="from" type="date" defaultValue={today()} required /><div><Submit>Propose</Submit></div></ActionForm></details>}
+            <Field label="Effective from" name="from" type="date" defaultValue={today()} required /><div><Submit><T s="Propose" /></Submit></div></ActionForm></details>}
         <Table head={["Transaction", "Debit", "Credit", "From", "Status", "Action"]} empty="No mappings. Posted transactions stay out of the books until one is approved."
           rows={b.mappings.map((m) => [`${m.kind.replace("_", " ")} — ${m.component.replace("_", " ")}`, m.debit, m.credit, m.from, <Badge key="s" value={m.status} />,
-            approve ? <ActionForm key="a" action={decideMapping} className="flex gap-2"><input type="hidden" name="id" value={m.id} />{m.status === "Draft" && !m.mine && <Submit name="decision" value="approve">Approve</Submit>}<Submit className="btn-2" name="decision" value="retire">Retire</Submit></ActionForm> : ""])} />
+            approve ? <ActionForm key="a" action={decideMapping} className="flex gap-2"><input type="hidden" name="id" value={m.id} />{m.status === "Draft" && !m.mine && <Submit name="decision" value="approve"><T s="Approve" /></Submit>}<Submit className="btn-2" name="decision" value="retire"><T s="Retire" /></Submit></ActionForm> : ""])} />
       </section>
       {approve && <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Close a financial year</summary>
         <ActionForm action={closeYear} className="mt-4 grid gap-3 sm:grid-cols-2"><Field label="First day of the financial year" name="start" type="date" required /><Field label="Equity account code for surplus or deficit" name="surplus" required />
-          <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="confirm" /> I understand that all twelve months will be locked</label><div><Submit>Close year</Submit></div></ActionForm></details>}
+          <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="confirm" /> I understand that all twelve months will be locked</label><div><Submit><T s="Close year" /></Submit></div></ActionForm></details>}
     </div>
   );
 }

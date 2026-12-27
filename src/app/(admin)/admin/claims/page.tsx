@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireAdmin } from "@/lib/session";
@@ -25,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       {can("claims.process") && <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Record a claim received on paper</summary>
         <ActionForm action={submitClaim} className="mt-4 grid gap-3 sm:grid-cols-3">
           <Field label="Membership number" name="memberNo" required /><Select label="Type" name="kind" options={CLAIM_KINDS} /><Field label="Amount requested (₹)" name="requested" inputMode="decimal" />
-          <div className="sm:col-span-3"><Area label="Details" name="details" rows={3} required /></div><div><Submit>Submit claim</Submit></div></ActionForm></details>}
+          <div className="sm:col-span-3"><Area label="Details" name="details" rows={3} required /></div><div><Submit><T s="Submit claim" /></Submit></div></ActionForm></details>}
       <Table head={["Claim", "Member", "Type", "Details", "Requested", "Sanctioned", "Status", "Next step"]} empty="No claims."
         rows={rows.map((c) => [
           <span key="r">{c.reference}<br /><span className="text-sm text-muted">{c.date}</span></span>, c.member, CLAIM_KINDS.find(([k]) => k === c.kind)?.[1] ?? c.kind,
@@ -33,10 +34,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           c.requested ? formatINR(c.requested) : "—", c.sanctioned ? formatINR(c.sanctioned) : "—", <Badge key="s" value={c.status} />,
           c.payment ? <Link key="p" className="link" href={`/admin/posting/${c.payment.id}`}>{c.payment.reference}: {c.payment.status}</Link>
             : c.status === "Approved" && can("finance.prepare") ? <ActionForm key="a" action={payClaim} className="space-y-2"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="key" value={randomUUID()} />
-                <Field label="Paid on" name="paidOn" type="date" max={today()} defaultValue={today()} required /><Select label="Mode" name="mode" options={[["Bank transfer", "Bank transfer"], ["Cheque", "Cheque"], ["Cash", "Cash"]]} /><Field label="Payment reference" name="reference" required /><Submit>Record payment</Submit></ActionForm>
+                <Field label="Paid on" name="paidOn" type="date" max={today()} defaultValue={today()} required /><Select label="Mode" name="mode" options={[["Bank transfer", "Bank transfer"], ["Cheque", "Cheque"], ["Cash", "Cash"]]} /><Field label="Payment reference" name="reference" required /><Submit><T s="Record payment" /></Submit></ActionForm>
             : (c.status === "Submitted" && can("claims.process")) || (c.status === "Verified" && can("claims.approve")) ? <ActionForm key="a" action={actClaim} className="space-y-2"><input type="hidden" name="id" value={c.id} />
                 {c.status === "Verified" && <Field label="Sanctioned amount (₹)" name="amount" inputMode="decimal" />}<Field label="Remark" name="remark" />
-                <div className="flex gap-2"><Submit name="decision" value={c.status === "Submitted" ? "verify" : "approve"}>{c.status === "Submitted" ? "Verify" : "Sanction"}</Submit><Submit className="btn-2" name="decision" value="reject">Reject</Submit></div></ActionForm> : "—",
+                <div className="flex gap-2"><Submit name="decision" value={c.status === "Submitted" ? "verify" : "approve"}>{c.status === "Submitted" ? "Verify" : "Sanction"}</Submit><Submit className="btn-2" name="decision" value="reject"><T s="Reject" /></Submit></div></ActionForm> : "—",
         ])} />
     </div>
   );

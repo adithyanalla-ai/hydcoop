@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
@@ -35,14 +36,14 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
         <Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee Code", show(m.employeeId)], ["General number", show(m.generalNo)], ["Rank", show(m.rank)], ["Mobile", show(m.mobile)], ["Address", show(m.address)]]} /></div></section>}
     <GrievanceView g={g} />
     {open && <ActionForm action={assignGrievance} className="card flex flex-wrap items-end gap-3"><input type="hidden" name="ref" value={g.ref} />
-      <Select label="Assign to" name="user" options={officers.map((o): [string, string] => [o.id, o.name])} /><Submit className="btn-2">Assign</Submit></ActionForm>}
+      <Select label="Assign to" name="user" options={officers.map((o): [string, string] => [o.id, o.name])} /><Submit className="btn-2"><T s="Assign" /></Submit></ActionForm>}
     {open && <ActionForm action={actOnGrievance} className="card space-y-3"><input type="hidden" name="ref" value={g.ref} /><h2 className="font-bold">Take action</h2>
       {g.assignee && <p className="text-sm text-muted">Assigned to {g.assignee}</p>}
       <div><label className="label" htmlFor="remark">Remarks the member will see</label><textarea id="remark" name="remark" className="input min-h-20" maxLength={500} /></div>
       <div><label className="label" htmlFor="internal">Internal remarks (not visible to the member)</label><textarea id="internal" name="internal" className="input min-h-20" maxLength={1000} /></div>
       {financial && <><p className="rounded-xl bg-cloud p-3">Financial discrepancy: reconcile it in Smart CBS first. Approving or resolving needs the reconciliation reference, and no balance is changed from this screen.</p>
         <div><label className="label" htmlFor="cbs">Smart CBS reconciliation reference</label><input id="cbs" name="cbs" className="input" maxLength={80} /></div></>}
-      <div className="flex flex-wrap gap-2">{actions.filter((a) => a[2]).map(([a, l, , c]) => <Submit key={a} name="action" value={a} className={c ?? "btn"}>{l}</Submit>)}<Submit name="action" value="note" className="btn-2">Add remarks only</Submit></div>
+      <div className="flex flex-wrap gap-2">{actions.filter((a) => a[2]).map(([a, l, , c]) => <Submit key={a} name="action" value={a} className={c ?? "btn"}>{l}</Submit>)}<Submit name="action" value="note" className="btn-2"><T s="Add remarks only" /></Submit></div>
       {g.status === "Under Review" && g.reviewedBy === me.uid && me.perms.includes("grievances.approve") && <p className="text-sm text-muted">You reviewed this request, so a different officer must approve it.</p>}
     </ActionForm>}
     {m && m.history.length > 0 && <section><h2 className="mb-2 font-bold">Changes made to this member&apos;s records</h2><Table head={["Date", "Field", "Previous", "New", "By", "Approved by", "Reason"]}

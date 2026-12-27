@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { FinanceMetrics } from "@/components/FinanceMetrics";
@@ -95,7 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       {o.tasks && <section className="card"><h2 className="mb-2 font-bold">{t("Tasks")}</h2>
         {o.tasks.length ? <ul>{o.tasks.map((t) => <li key={t.id} className="flex items-center justify-between gap-2 border-b border-line py-1.5"><span className={t.done ? "text-muted line-through" : ""}>{t.title}{t.due ? ` · due ${fmtDate(t.due)}` : ""}</span>
           <form action={toggleTask}><input type="hidden" name="id" value={t.id} /><button className="btn-2 !min-h-11 text-sm">{t.done ? "Reopen" : "Done"}</button></form></li>)}</ul> : <p className="text-muted">No tasks.</p>}
-        <ActionForm action={addTask} className="mt-3 flex flex-wrap gap-2"><input className="input min-w-0 basis-full sm:basis-0 sm:flex-1" name="title" placeholder="New task" aria-label="New task" required /><input className="input w-44" type="date" name="due" aria-label="Due date" /><Submit className="btn-2">Add</Submit></ActionForm></section>}
+        <ActionForm action={addTask} className="mt-3 flex flex-wrap gap-2"><input className="input min-w-0 basis-full sm:basis-0 sm:flex-1" name="title" placeholder="New task" aria-label="New task" required /><input className="input w-44" type="date" name="due" aria-label="Due date" /><Submit className="btn-2"><T s="Add" /></Submit></ActionForm></section>}
     </div>
     <section><SectionHead title={t("Reports and quick actions")} /><div className="flex flex-wrap gap-2">{actions.filter(([, , x]) => can(x)).map(([l, h]) => <Link key={l} className="btn-2" href={h}>{t(l)}</Link>)}</div></section>
   </div>;

@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { Area, Badge, Field, Select, Table } from "@/components/ui";
@@ -28,7 +29,7 @@ export function DocumentVoucher({ docRef, rows, fields, vouchers, canPrepare }: 
         <Field label="Description" name="narration" defaultValue={`From scanned document ${docRef}`} required />
         <Area label="Rows (comma separated, first line is the heading). Correct them against the scan." name="rows" rows={8} defaultValue={toCsvText(rows)} />
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="checked" value="yes" className="size-5" /> I compared every row with the scan</label>
-        <div className="flex flex-wrap gap-2"><Submit className="btn-2" name="mode" value="check">Check only</Submit><Submit name="mode" value="submit">Send for approval</Submit></div>
+        <div className="flex flex-wrap gap-2"><Submit className="btn-2" name="mode" value="check"><T s="Check only" /></Submit><Submit name="mode" value="submit"><T s="Send for approval" /></Submit></div>
       </ActionForm>}
   </section>;
 }

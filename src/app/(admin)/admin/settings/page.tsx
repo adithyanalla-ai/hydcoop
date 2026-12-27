@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
 import { grievanceSetup } from "@/data/member";
@@ -15,15 +16,15 @@ export default async function Page() {
   const category = (c?: (typeof s.categories)[number]) => (
     <ActionForm action={saveCategory} key={c?.name ?? "new"} className="card grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto_auto]">
       <Field label="Category" name="name" defaultValue={c?.name} readOnly={!!c} required /><Field label="Reply within (days)" name="sla" type="number" min={1} defaultValue={c?.slaDays ?? 15} /><Field label="Order" name="order" type="number" defaultValue={c?.order ?? 100} />
-      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} className="size-5 accent-blue" />Active</label><Submit className="btn-2">Save</Submit></ActionForm>);
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="active" defaultChecked={c?.active ?? true} className="size-5 accent-blue" />Active</label><Submit className="btn-2"><T s="Save" /></Submit></ActionForm>);
   return <div className="space-y-6"><PageHead title="Settings" />
-    <ActionForm action={saveSettings} className="card flex flex-wrap items-end gap-3"><Field label="Maximum nominees per member" name="maxNominees" type="number" min={1} max={10} defaultValue={s.maxNominees} /><Submit>Save</Submit></ActionForm>
+    <ActionForm action={saveSettings} className="card flex flex-wrap items-end gap-3"><Field label="Maximum nominees per member" name="maxNominees" type="number" min={1} max={10} defaultValue={s.maxNominees} /><Submit><T s="Save" /></Submit></ActionForm>
     <ActionForm action={setApplications} className="card space-y-2"><h2 className="font-bold">Online membership applications</h2>
-      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="open" defaultChecked={applicationsOpen} className="size-5 accent-blue" />Accept applications from the public website</label><Submit className="btn-2">Save application setting</Submit></ActionForm>
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="open" defaultChecked={applicationsOpen} className="size-5 accent-blue" />Accept applications from the public website</label><Submit className="btn-2"><T s="Save application setting" /></Submit></ActionForm>
     <ActionForm action={saveSecurity} className="card space-y-2"><h2 className="font-bold">Administrator sign-in security</h2>
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="requireMfa" defaultChecked={security.requireAdminMfa} className="size-5 accent-blue" />Require an authenticator code from every administrator</label>
-      <p className="text-sm text-muted">Set up your own authenticator first (<a className="font-semibold text-blue underline" href="/admin/mfa">Two-step sign-in</a>). This can be switched on only from a session that used it.</p><Submit className="btn-2">Save</Submit></ActionForm>
+      <p className="text-sm text-muted">Set up your own authenticator first (<a className="font-semibold text-blue underline" href="/admin/mfa">Two-step sign-in</a>). This can be switched on only from a session that used it.</p><Submit className="btn-2"><T s="Save" /></Submit></ActionForm>
     <section className="space-y-2"><SectionHead title="Request statuses" /><p className="text-muted">Rename the labels members see. The workflow steps themselves are fixed.</p>
-      <div className="grid gap-2 md:grid-cols-2">{s.statuses.map((x) => <ActionForm key={x.code} action={saveStatus} className="card flex flex-wrap items-end gap-2"><input type="hidden" name="code" value={x.code} /><div className="flex-1"><label className="label" htmlFor={`st-${x.code}`}>{x.code}</label><input id={`st-${x.code}`} name="label" className="input" defaultValue={x.label} /></div><Submit className="btn-2">Save</Submit></ActionForm>)}</div></section>
+      <div className="grid gap-2 md:grid-cols-2">{s.statuses.map((x) => <ActionForm key={x.code} action={saveStatus} className="card flex flex-wrap items-end gap-2"><input type="hidden" name="code" value={x.code} /><div className="flex-1"><label className="label" htmlFor={`st-${x.code}`}>{x.code}</label><input id={`st-${x.code}`} name="label" className="input" defaultValue={x.label} /></div><Submit className="btn-2"><T s="Save" /></Submit></ActionForm>)}</div></section>
     <section className="space-y-2"><SectionHead title="Request categories" />{s.categories.map((c) => category(c))}<h3 className="pt-2 font-bold">Add a category</h3>{category()}</section></div>;
 }

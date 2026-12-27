@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
@@ -35,13 +36,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         : <ActionForm action={decideVoucher} className="card space-y-3">
             <input type="hidden" name="id" value={v.id} />
             <Field label="Remark (required to reject)" name="reason" maxLength={200} />
-            <div className="flex flex-wrap gap-2"><Submit name="decision" value="approve">Approve and post</Submit><Submit className="btn-2" name="decision" value="reject">Reject</Submit></div>
+            <div className="flex flex-wrap gap-2"><Submit name="decision" value="approve"><T s="Approve and post" /></Submit><Submit className="btn-2" name="decision" value="reject"><T s="Reject" /></Submit></div>
           </ActionForm>)}
       {v.status === "Posted" && v.kind !== "reversal" && !v.reversal && me.perms.includes("finance.prepare") && (
         <ActionForm action={reverseVoucher} className="card space-y-3">
           <input type="hidden" name="id" value={v.id} /><input type="hidden" name="key" value={randomUUID()} />
           <Field label="Reason for reversal" name="reason" required minLength={5} maxLength={160} />
-          <Submit className="btn-2">Request reversal</Submit>
+          <Submit className="btn-2"><T s="Request reversal" /></Submit>
         </ActionForm>
       )}
       {v.reversal && <p className="card">Reversal voucher: {v.reversal}</p>}

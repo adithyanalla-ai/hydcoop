@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { ActionForm, Submit } from "@/components/client";
 import { Field } from "@/components/ui";
 import { addEventPhoto, removeEventPhoto } from "@/app/actions/registry";
@@ -22,6 +23,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     {c.type === "activity" && <section className="card"><h2 className="mb-3 font-bold">Event photograph</h2><div className="mb-3 max-w-60 overflow-hidden rounded-xl"><PhotoSlot id={c.imageId ?? undefined} alt={c.title} className="aspect-[3/2]" /></div><PhotoEditor action={contentImage} fields={{ id: c.id }} landscape /></section>}
     {c.type === "activity" && <section className="card space-y-3"><h2 className="font-bold">Event gallery ({photos.length} of 30)</h2><p className="text-sm text-muted">Adding or removing a photograph returns the event to Draft.</p>
       <ul className="grid gap-3 sm:grid-cols-3">{photos.map((p) => <li key={p.fileId} className="space-y-2"><PhotoSlot id={p.fileId} alt={p.alt} className="aspect-[3/2]" /><p className="text-sm">{p.alt}</p>
-        <ActionForm action={removeEventPhoto}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="file" value={p.fileId} /><Submit className="btn-2">Remove</Submit></ActionForm></li>)}</ul>
-      <ActionForm action={addEventPhoto} className="grid items-end gap-3 md:grid-cols-3"><input type="hidden" name="id" value={c.id} /><Field label="Photograph (under 4 MB)" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /><Field label="Description of the photograph" name="alt" required /><Submit>Add photograph</Submit></ActionForm></section>}</div>;
+        <ActionForm action={removeEventPhoto}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="file" value={p.fileId} /><Submit className="btn-2"><T s="Remove" /></Submit></ActionForm></li>)}</ul>
+      <ActionForm action={addEventPhoto} className="grid items-end gap-3 md:grid-cols-3"><input type="hidden" name="id" value={c.id} /><Field label="Photograph (under 4 MB)" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /><Field label="Description of the photograph" name="alt" required /><Submit><T s="Add photograph" /></Submit></ActionForm></section>}</div>;
 }

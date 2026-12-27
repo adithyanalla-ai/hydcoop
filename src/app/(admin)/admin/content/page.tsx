@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
@@ -17,7 +18,7 @@ export default async function Page() {
       <Field label="Short code" name="slug" defaultValue={s?.slug} pattern="[a-z0-9-]{3,60}" readOnly={!!s} required /><Field label="Name" name="name" defaultValue={s?.name} required /><Field label="Interest rate (% a year)" name="rate" type="number" step="0.01" min={0} defaultValue={s ? s.rateBps / 100 : ""} required />
       <Field label="Maximum months" name="maxMonths" type="number" min={1} defaultValue={s?.maxMonths} required /><Field label="Maximum amount (₹)" name="maxAmount" defaultValue={s ? s.maxAmount / 100 : ""} required /><Field label="Sureties required" name="suretyCount" type="number" min={0} max={4} defaultValue={s?.suretyCount ?? 0} />
       <Area label="Eligibility" name="eligibility" defaultValue={s?.eligibility ?? ""} /><Area label="Required documents (one per line)" name="documents" defaultValue={s?.documents.join("\n")} /></div>
-      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="active" defaultChecked={s?.active ?? false} className="size-5 accent-blue" />Show publicly and accept applications</label><Submit>Save scheme</Submit></ActionForm>);
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="active" defaultChecked={s?.active ?? false} className="size-5 accent-blue" />Show publicly and accept applications</label><Submit><T s="Save scheme" /></Submit></ActionForm>);
   return <div className="space-y-6"><PageHead title="Website Management" intro="Changes are public only after a second officer approves them and they are published.">{me.perms.includes("content.edit") && <Link className="btn" href="/admin/content/new">New item</Link>}</PageHead>
     <Table head={["Title", "Type", "Date", "Status", "Actions"]} empty="No content yet." rows={content.map((c) => [
       me.perms.includes("content.edit") ? <Link key="l" className="link" href={`/admin/content/${c.id}`}>{c.title}</Link> : c.title, c.type, c.date ? fmtDate(c.date) : "—", <Badge key="s" value={c.state} />,

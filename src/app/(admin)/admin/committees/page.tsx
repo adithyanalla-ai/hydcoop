@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
@@ -20,6 +21,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
     {edit && <section id="edit" className="card scroll-mt-20"><ActionForm action={saveCommittee} key={current?.id ?? "new"}><input type="hidden" name="id" value={current?.id ?? ""} />
       <div className="grid gap-4 md:grid-cols-2"><Field label="Committee name" name="name" defaultValue={current?.name} required /><Field label="Group photograph (optional)" name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
         <Field label="Tenure start" name="startsOn" type="date" defaultValue={current?.startsOn} required /><Field label="Tenure end" name="endsOn" type="date" defaultValue={current?.endsOn ?? ""} /></div>
-      <Area label="Members, one per line: Name | Designation" name="members" defaultValue={current?.members.map((m) => `${m.name} | ${m.designation}`).join("\n")} required /><Submit>Save draft</Submit></ActionForm></section>}
+      <Area label="Members, one per line: Name | Designation" name="members" defaultValue={current?.members.map((m) => `${m.name} | ${m.designation}`).join("\n")} required /><Submit><T s="Save draft" /></Submit></ActionForm></section>}
   </div>;
 }

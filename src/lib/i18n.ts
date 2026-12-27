@@ -4,11 +4,13 @@ import { te } from "./te";
 import { hi } from "./hi";
 import { LANGS, type Lang } from "./lang";
 import { LAUNCH_STRINGS } from "./launch-strings";
+import { ADMIN_STRINGS } from "./admin-strings";
 
 // Existing dictionaries win; these fill the gaps.
+const extra = [...ADMIN_STRINGS, ...LAUNCH_STRINGS];
 const words = {
-  te: { ...Object.fromEntries(LAUNCH_STRINGS.map(([en, x]) => [en, x])), ...te },
-  hi: { ...Object.fromEntries(LAUNCH_STRINGS.map(([en, , x]) => [en, x])), ...hi },
+  te: { ...Object.fromEntries(extra.map(([en, x]) => [en, x])), ...te },
+  hi: { ...Object.fromEntries(extra.map(([en, , x]) => [en, x])), ...hi },
 };
 
 export type { Lang } from "./lang";

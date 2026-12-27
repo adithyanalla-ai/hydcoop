@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireAdmin } from "@/lib/session";
@@ -33,7 +34,7 @@ export default async function Page() {
               <Select label="Paid by" name="mode" options={[["Bank transfer", "Bank transfer"], ["Cheque", "Cheque"], ["Cash", "Cash"]]} />
               <Field label="Payment reference" name="reference" required minLength={2} maxLength={60} hint="UTR, cheque or cash voucher number" />
               <p className="text-sm text-muted md:col-span-3">Record this only after the money has actually been paid. This system does not send payments.</p>
-              <div className="md:col-span-3"><Submit>Send for approval</Submit></div>
+              <div className="md:col-span-3"><Submit><T s="Send for approval" /></Submit></div>
             </ActionForm></details>}</article>;
       })}</section>
     <section><SectionHead title="Loan accounts" /><Table head={["Reference", "Member", "Sanctioned", "Outstanding", "Status"]} empty="No loan accounts." rows={r.loans.map((l) => [l.ref, l.member, formatINR(l.amount), formatINR(l.outstanding), <Badge key="s" value={l.closed ? "Closed" : "Active"} />])} /></section></div>;

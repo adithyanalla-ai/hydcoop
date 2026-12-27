@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
 import { PageHead, Table, Field, Select, Area, Badge } from "@/components/ui";
@@ -22,12 +23,12 @@ export default async function Page() {
           <Field label="Limit in rupees" name="max" inputMode="decimal" hint="For approval limits only" />
           <Select label="Repayment method" name="method" options={[["", "Not applicable"], ["equal_principal", "Equal principal"], ["reducing_balance", "Reducing balance (equal instalments)"]]} />
           <div className="sm:col-span-2"><Area label="Source of this rule (resolution, bye-law or a note that it is for testing)" name="note" rows={3} required /></div>
-          <div><Submit>Propose</Submit></div></ActionForm></details>}
+          <div><Submit><T s="Propose" /></Submit></div></ActionForm></details>}
       <Table head={["Subject", "Rule", "From", "Source", "Basis", "Status", "Action"]} empty="No rules have been entered."
         rows={rules.map((r) => [RULE_DOMAINS.find(([d]) => d === r.domain)?.[1] ?? r.domain, show(r), r.from, r.note, r.test ? "Test only" : "Official", <Badge key="s" value={r.status} />,
           me.perms.includes("rules.approve") && r.status !== "Retired" ? <ActionForm key="a" action={decideRule} className="space-y-2"><input type="hidden" name="id" value={r.id} />
-            {r.status === "Draft" && !r.mine && <><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="official" /> Confirmed by the Society</label><Submit name="decision" value="approve">Approve</Submit></>}
-            <Submit className="btn-2" name="decision" value="retire">Retire</Submit></ActionForm> : ""])} />
+            {r.status === "Draft" && !r.mine && <><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="official" /> Confirmed by the Society</label><Submit name="decision" value="approve"><T s="Approve" /></Submit></>}
+            <Submit className="btn-2" name="decision" value="retire"><T s="Retire" /></Submit></ActionForm> : ""])} />
       <section className="card"><h2 className="mb-2 font-bold">Still awaiting the Society&apos;s confirmation</h2><p className="text-muted">{missing.map(([, l]) => l).join("; ") || "Every subject has an official rule."}</p></section>
     </div>
   );

@@ -1227,3 +1227,18 @@ test("an administrator can reset a forgotten password once, without revealing wh
   await again.getByRole("button", { name: "Change password" }).click();
   await expect(again.getByRole("alert").first()).toContainText("not valid or has expired");
 });
+
+test("officer screens read in Telugu and Hindi without sideways scrolling on a phone", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+  const page = await context.newPage();
+  await signIn(page, "manager");
+  for (const [lang, claims, books] of [["te", "సంక్షేమ, పదవీ విరమణ క్లెయిమ్‌లు", "బ్యాంక్ రికన్సిలియేషన్"], ["hi", "कल्याण और सेवानिवृत्ति दावे", "बैंक मिलान"]]) {
+    await context.addCookies([{ name: "lang", value: lang, url: "http://localhost:3200" }]);
+    for (const [path, heading] of [["/admin/claims", claims], ["/admin/reconciliation", books], ["/admin/accounting", ""], ["/admin/rules", ""], ["/admin/imports", ""], ["/admin/members", ""]]) {
+      await page.goto(path);
+      if (heading) await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      else await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/^[A-Za-z ,&-]+$/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${lang} ${path}`).toBeLessThanOrEqual(0);
+    }
+  }
+});

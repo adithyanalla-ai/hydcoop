@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
@@ -24,6 +25,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
     <Table head={["Reference", "Applicant", "Employee Code", "Received", "Source", "Officer", "Status"]} empty="No applications." rows={rows.map((a) => [
       <Link key="l" className="link" href={`/admin/applications/${a.ref}`}>{a.ref}</Link>, a.name, a.employeeId, fmtDate(a.submitted), a.channel === "online" ? "Online" : a.channel === "scanned" ? "Scanned" : "Office", a.assignedTo ?? "—", <Badge key="s" value={a.accountProvisioned ? "Account Provisioned" : a.status} />])} />
     {me.perms.includes("members.write") && <details id="add" className="card"><summary className="min-h-11 cursor-pointer text-lg font-bold">Record an office (paper) application</summary>
-      <ActionForm action={recordApplication}><ApplicantFields /><Submit>Record application</Submit></ActionForm></details>}
+      <ActionForm action={recordApplication}><ApplicantFields /><Submit><T s="Record application" /></Submit></ActionForm></details>}
   </div>;
 }

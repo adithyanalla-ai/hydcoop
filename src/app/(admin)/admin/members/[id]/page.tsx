@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
@@ -30,7 +31,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <ActionForm action={updateMember}><input type="hidden" name="member" value={m.id} />
         <div className="grid gap-3 md:grid-cols-3">{fields.map(([name, label, value, type]) => <Field key={name} name={name} label={label} type={type} defaultValue={value} />)}</div>
         <Field label="Reason for the change (required, recorded in the audit history)" name="reason" required minLength={5} />
-        <Submit>Save changes</Submit></ActionForm></details>);
+        <Submit><T s="Save changes" /></Submit></ActionForm></details>);
   const maxNominees = (await grievanceSetup()).maxNominees;
   const restricted = <p className="card text-muted">Your role does not include financial records.</p>;
 
@@ -50,7 +51,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <section className="card"><Facts cols="sm:grid-cols-3" items={[["Full name", m.name], ["Father/Husband name", show(m.relativeName)], ["Gender", show(m.gender)], ["Date of birth", d(m.dob)], ["Mobile", show(m.mobile)], ["Email", show(m.email)], ["Address", show(m.address)], ["Bank", show(m.bank && `${m.bank.name} ${mask(m.bank.last4)} · ${m.bank.ifsc}`)], ["Admission date", d(m.joinedSociety)]]} /></section>
       {edit([["name", "Full name", m.name], ["relative_name", "Father/Husband name", m.relativeName], ["gender", "Gender", m.gender], ["dob", "Date of birth", m.dob, "date"], ["mobile", "Mobile", m.mobile], ["email", "Email", m.email], ["address", "Address", m.address], ["admission_date", "Admission date", m.joinedSociety ?? "", "date"], ["status", "Status (Active, Inactive or Closed)", m.status]])}
       {can("members.write") && <details className="card"><summary className="min-h-11 cursor-pointer py-2 font-bold">Change bank details</summary><ActionForm action={updateMember}><input type="hidden" name="member" value={m.id} />
-        <div className="grid gap-3 md:grid-cols-3"><Field label="Bank" name="bank" required /><Field label="IFSC" name="ifsc" required /><Field label="Account number" name="account" autoComplete="off" required hint="Only the last four digits are stored." /></div><Field label="Reason" name="reason" required minLength={5} /><Submit>Save bank details</Submit></ActionForm></details>}
+        <div className="grid gap-3 md:grid-cols-3"><Field label="Bank" name="bank" required /><Field label="IFSC" name="ifsc" required /><Field label="Account number" name="account" autoComplete="off" required hint="Only the last four digits are stored." /></div><Field label="Reason" name="reason" required minLength={5} /><Submit><T s="Save bank details" /></Submit></ActionForm></details>}
       <section><h2 className="mb-2 font-bold">Documents</h2><Table head={["Document", "Category", "Status"]} empty="No documents on record." rows={m.documents.map((x) => [x.fileId ? <a key="a" className="link" href={`/api/files/${x.fileId}`}>{x.name}</a> : x.name, x.category, <Badge key="b" value={x.verified ? "Verified" : "Pending"} />])} /></section>
     </>}
 

@@ -4,13 +4,14 @@ import { useId } from "react";
 import Link from "next/link";
 import { ArrowRight, Inbox } from "lucide-react";
 import { initials } from "@/lib/rules";
+import { T } from "./T";
 
 export function PageHead({ title, intro, eyebrow, art, children }: { title: string; intro?: string; eyebrow?: string; art?: ArtName; children?: React.ReactNode }) {
   const text = (
     <div className="min-w-0">
       {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-      <h1 className="title-page font-bold">{title}</h1>
-      {intro && <p className="mt-2 max-w-3xl text-muted">{intro}</p>}
+      <h1 className="title-page font-bold"><T s={title} /></h1>
+      {intro && <p className="mt-2 max-w-3xl text-muted"><T s={intro} /></p>}
     </div>
   );
   // With artwork: words and actions on the left, the illustration beside them at every width.
@@ -25,7 +26,7 @@ export function PageHead({ title, intro, eyebrow, art, children }: { title: stri
 export function SectionHead({ title, href, link, eyebrow, art, term }: { term?: React.ReactNode; title: string; href?: string; link?: string; eyebrow?: string; art?: ArtName }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="title-section font-bold">{title}</h2></div>{term}</div>
+      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="title-section font-bold"><T s={title} /></h2></div>{term}</div>
       {href && <Link className="link shrink-0 whitespace-nowrap" href={href}>{link}<ArrowRight size={18} aria-hidden /></Link>}
     </div>
   );
@@ -36,7 +37,7 @@ const TONES: Record<string, string> = {
   Rejected: "bg-[#fdeceb] text-[#9b1c14]", Priority: "bg-[#fbeaed] text-crimson", Inactive: "bg-cloud text-muted", Closed: "bg-cloud text-muted", Released: "bg-cloud text-muted", Archived: "bg-cloud text-muted",
 };
 export function Badge({ value, label }: { value: string; label?: string }) {
-  return <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-pale text-navy"}`}>{label ?? value}</span>;
+  return <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-pale text-navy"}`}><T s={label ?? value} /></span>;
 }
 export function Avatar({ name, src, className = "size-14 text-lg" }: { name: string; src?: string; className?: string }) {
   return src
@@ -45,7 +46,7 @@ export function Avatar({ name, src, className = "size-14 text-lg" }: { name: str
     : <span aria-hidden className={`${className} grid shrink-0 place-items-center rounded-2xl border border-line bg-pale font-bold text-navy`}>{initials(name)}</span>;
 }
 export function Empty({ text }: { text: string }) {
-  return <div className="card flex items-center justify-center gap-2 py-4 text-center text-muted"><Inbox aria-hidden className="text-muted" />{text}</div>;
+  return <div className="card flex items-center justify-center gap-2 py-4 text-center text-muted"><Inbox aria-hidden className="text-muted" /><T s={text} /></div>;
 }
 export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [React.ReactNode, React.ReactNode][]; cols?: string }) {
   return (
@@ -60,13 +61,13 @@ export function Table({ head, rows, empty = "Nothing to show yet." }: { head: st
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white">
       <table className="w-full text-left text-[15px]">
-        <thead className="bg-cloud max-lg:sr-only"><tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
+        <thead className="bg-cloud max-lg:sr-only"><tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold"><T s={h} /></th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className="border-t border-line max-lg:block max-lg:p-3">
               {r.map((c, j) => (
                 <td key={j} className="money px-4 py-3 align-top max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:px-1 max-lg:py-1.5">
-                  <span className="text-sm text-muted lg:hidden">{head[j]}</span><span className="min-w-0 max-lg:text-right">{c}</span>
+                  <span className="text-sm text-muted lg:hidden"><T s={head[j] ?? ""} /></span><span className="min-w-0 max-lg:text-right">{c}</span>
                 </td>
               ))}
             </tr>
@@ -98,13 +99,13 @@ export function Progress({ value, label }: { value: number; label: string }) {
 export function Field({ label, name, hint, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string }) {
   const id = `${name}-${useId()}`;
   return (
-    <div><label className="label" htmlFor={id}>{label}</label><input name={name} className="input" {...rest} id={id} />{hint && <p className="mt-1 text-sm text-muted">{hint}</p>}</div>
+    <div><label className="label" htmlFor={id}><T s={label} /></label><input name={name} className="input" {...rest} id={id} />{hint && <p className="mt-1 text-sm text-muted"><T s={hint} /></p>}</div>
   );
 }
 export function Select({ label, name, options, defaultValue }: { label: string; name: string; options: (string | [string, string])[]; defaultValue?: string }) {
   const id = `${name}-${useId()}`;
   return (
-    <div><label className="label" htmlFor={id}>{label}</label>
+    <div><label className="label" htmlFor={id}><T s={label} /></label>
       <select name={name} className="input" defaultValue={defaultValue} id={id}>
         {options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option>; })}
       </select></div>
@@ -112,5 +113,5 @@ export function Select({ label, name, options, defaultValue }: { label: string; 
 }
 export function Area({ label, name, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; name: string }) {
   const id = `${name}-${useId()}`;
-  return <div><label className="label" htmlFor={id}>{label}</label><textarea name={name} className="input min-h-28" {...rest} id={id} /></div>;
+  return <div><label className="label" htmlFor={id}><T s={label} /></label><textarea name={name} className="input min-h-28" {...rest} id={id} /></div>;
 }
