@@ -1151,5 +1151,8 @@ test("claim to payment to member history, with books, reconciliation and exports
   await expect(accounts.locator("main")).toContainText("same reference");
   await accounts.getByRole("button", { name: "Match", exact: true }).click();
   await expect(accounts.locator("main")).toContainText("No unmatched statement lines.");
+  await manager.goto("/admin/dashboard");
+  await expect(manager.getByTestId("finance-metrics")).toContainText("Welfare paid");
+  await expect(manager.getByTestId("finance-metrics")).toContainText("1,500");
   for (const path of ["/admin/rules", "/admin/sureties"]) { await manager.goto(path); await expect(manager.locator("main h1")).toBeVisible(); }
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
+import { FinanceMetrics } from "@/components/FinanceMetrics";
 import { rpc } from "@/data/rpc";
 import { publicExtras } from "@/data/public";
 import { PageHead, SectionHead, Empty, Badge } from "@/components/ui";
@@ -86,6 +87,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     {c.grv_pending && <section className="space-y-2.5"><SectionHead title={t("Grievances and service requests")} /><Figures cards={c} query={query} ids={["grv_pending", "grv_unassigned", "grv_review", "grv_period"]} /></section>}
     {c.docs_uploaded && <section className="space-y-2.5"><SectionHead title={t("Document digitisation")} /><Figures cards={c} query={query} ids={["docs_uploaded", "docs_ocr_pending", "docs_extracted", "docs_review", "docs_verification", "docs_approved", "docs_failed"]} /></section>}
     {(c.import_failed || c.unreconciled) && <section className="space-y-2.5"><SectionHead title={t("Data quality and reconciliation")} /><Figures cards={c} query={query} ids={["import_failed", "unreconciled", "photo_without", "nominee_without"]} /></section>}
+
+    <FinanceMetrics perms={me.perms} />
 
     <div className="grid items-start gap-4 lg:grid-cols-2">
       {d.activity && <section className="card"><h2 className="mb-2 font-bold">{t("Recent administrative activity")}</h2>{d.activity.length ? <ul className="divide-y divide-line">{d.activity.map((r, i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-1.5"><span><strong>{r.action}</strong> <span className="text-muted">by {r.actor}</span></span><span className="text-sm text-muted">{fmtDate(r.at)}</span></li>)}</ul> : <p className="text-muted">No activity yet.</p>}<Link className="link" href="/admin/audit-logs">{t("View all")}</Link></section>}

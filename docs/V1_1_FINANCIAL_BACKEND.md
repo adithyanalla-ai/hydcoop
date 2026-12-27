@@ -86,3 +86,15 @@ Nothing was merged or deployed to Production. Real financial operations should n
 - Recovery imports can be checked but not posted. Earlier receipt records are unchanged.
 - Not included: EMI, repayment schedule, part disbursement and accounting journals. These await official Society rules.
 - Applications already marked Disbursed with no loan account are flagged on screen and left unchanged.
+
+## V1.2 additions (migrations 0022 to 0025)
+
+- Books: configurable chart of accounts, maker-checker mappings and journals, cash, bank, ledger, trial balance, income and expenditure, year close. Nothing is classified in advance.
+- Claims: welfare, scholarship, family, MBF and retirement, paid through the voucher engine. Amounts are entered by the sanctioning officer.
+- Rules: effective-dated and approved by a second officer. Approval limits and the repayment method apply only once approved.
+- Reconciliation: statement import and matching. It never posts.
+- Documents: match to an existing member and apply selected fields after a second officer approves.
+
+Applied to the staging project only. Not applied to any production database.
+
+Not done: hosted OCR provider, administrator sign-in by email with password recovery, import templates for opening loans and claims, backup restore drill, Telugu and Hindi for most administrator screens, load testing.
