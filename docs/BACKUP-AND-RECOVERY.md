@@ -11,6 +11,23 @@
 | Repository | code and migrations |
 | Secrets | kept in a password manager, never in the repository |
 
+## Private storage files
+`scripts/storage-backup.mjs` copies every private bucket with a checksum per file, restores into **another** project,
+downloads each restored file and compares it. It never overwrites a file and refuses the source project or a public
+target bucket. Its logic is tested against an in-memory stand-in only; **it has not been run against hosted storage.**
+
+```bash
+SOURCE_SUPABASE_URL=... SOURCE_SERVICE_ROLE_KEY=... node scripts/storage-backup.mjs backup ~/hydcoop-drill
+TARGET_SUPABASE_URL=... TARGET_SERVICE_ROLE_KEY=... node scripts/storage-backup.mjs restore ~/hydcoop-drill
+```
+The folder then holds private documents: keep it encrypted, never inside the repository, and delete it after a drill.
+
+## Hosted restore drill (needs your approval; may cost money)
+1. Create a new, empty Supabase project used for nothing else (check whether your plan charges for it).
+2. `pg_dump` staging, restore into the new project, then run the storage backup and restore above.
+3. Compare member counts, ledger totals, policy and function counts, and the storage result (no mismatches).
+4. Record the date, duration and results in TEST_EVIDENCE.md, then delete the drill project and the local folder.
+
 ## Retention (proposed, for the Society to confirm)
 Daily database backups for 30 days, monthly for 12 months, and financial records for as long as co-operative and audit
 rules require. Keep one encrypted copy outside Supabase, with access limited to named people.

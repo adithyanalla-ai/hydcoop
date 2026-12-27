@@ -19,8 +19,12 @@ is ever shown again after it is issued, and nobody can view an existing password
 | 12. Disburse a sanctioned loan | Accounts, then manager | Loans → enter payment mode and reference → **Send for approval**. The sanctioning officer cannot disburse |
 | 13. Welfare or retirement claim | Staff, manager, accounts | Claims and settlements → verify → sanction → **Record payment** → approve the voucher |
 | 14. Reverse a wrong entry | Accounts, then manager | Posting and approvals → open the posted entry → request reversal with a reason. Entries are never deleted |
-| 15. Import a file | Accounts, then manager | Data Imports (see MIGRATION_GUIDE.md) |
+| 15. Import a file | Accounts, then manager | Data Imports → check → **Send for approval** → a second officer approves → compare the result totals (MIGRATION_GUIDE.md) |
 | 16. Reconcile the bank | Accounts | Reconciliation → **Import** → **Match** or **Record exception**. Never post a balancing entry to force agreement |
-| 17. Books and year end | Accounts, manager | Accounting → journals and mappings; Books and registers → export; **Close year** only after sign-off |
+| 17. Approve above a configured amount | Each named officer or committee member | Approvals → open the queue → approve your stage. A different person takes each stage |
+| 18. Add a bank account | Accounts, then manager | Accounting → Bank accounts → save; a second officer approves |
+| 19. Refused upload | Manager | Documents → Refused uploads. Ask the sender for a clean copy; do not open the refused file |
+| 20. Send queued email | System administrator | Website settings → Email → send test, then **Send queued** |
+| 21. Books and year end | Accounts, manager | Accounting → journals and mappings; Books and registers → export; **Close year** only after sign-off |
 
 Publishing photographs and notices: Homepage Media and Website Management. Publish nothing showing private data.

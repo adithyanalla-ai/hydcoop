@@ -18,6 +18,8 @@ Entered under **Rules and limits**: one officer proposes, a second approves and 
 | Surety eligibility and release | written rule | Sureties | Board | Awaiting |
 | Welfare, scholarship, family, retirement eligibility and amounts | written rule | Claims | Board | Awaiting |
 
+| Approval stages above given amounts (officer or committee) | up to four: amount and who | Vouchers, journals | Board | Awaiting; none configured |
+
 Other inputs
 
 | Input | Where | Status |
@@ -28,6 +30,14 @@ Other inputs
 | Loan schemes: names, rates, tenures, limits, surety count | Website Management | Awaiting confirmation |
 | Which account types allow withdrawal | database setting on account types | Awaiting |
 | Retention period for documents and backups | policy; see BACKUP-AND-RECOVERY.md | Awaiting |
-| Approved email service (SMTP) | Supabase dashboard; see EMAIL_AND_RECOVERY.md | Awaiting |
+| Approved email service (SMTP) | Vercel environment variables and Supabase dashboard; see EMAIL_AND_RECOVERY.md | Awaiting |
 | Approval to send documents to an external reader | see OCR.md | Awaiting |
 | Real Smart CBS exports, one per data type | MIGRATION_GUIDE.md | Awaiting |
+| Society bank accounts (name, bank, last four digits, IFSC, ledger code) | Accounting → Bank accounts; second officer approves | Awaiting |
+| Virus scanner | `CLAMAV_HOST`, `CLAMAV_PORT` (server only) | Awaiting; needs a ClamAV daemon reachable from the server, on a private network |
+
+## Virus scanning
+Every upload gets structural checks. With `CLAMAV_HOST` set, each file is also sent to that ClamAV daemon, and uploads
+are refused if it cannot be reached. ClamAV's protocol is neither encrypted nor authenticated: do not expose the daemon
+to the internet. Vercel cannot run it, so the Society needs a small server or an approved scanning service. Test on the
+Preview with the harmless EICAR test file (it must be refused and listed under Documents → Refused uploads).

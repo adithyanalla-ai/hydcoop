@@ -34,4 +34,15 @@ This is the developer's own testing. It is **not** an independent review, certif
 - An administrator who has not yet enrolled two-step sign-in can have it enrolled by anyone holding the password.
 - The per-address limit trusts `x-forwarded-for` from the host. Behind any other proxy, confirm it cannot be forged.
 - The in-memory rate limit applies to each server instance separately.
-- Uploads are checked by file signature and size, not scanned for malware.
+- Uploads get signature, size and structural checks; virus scanning needs a ClamAV daemon, which is not configured.
+
+## Changes of 28 December 2026 (database changes not yet on staging)
+| Control | Checked by |
+|---|---|
+| Accounts role cannot read nominees, member photographs or documents, or applications; only financial scans | database tests |
+| Files with scripts, launch actions, embedded files or encryption, and the EICAR test file, are refused and recorded | unit and database tests (the scanner client against a stand-in) |
+| Staged approvals need a different officer at each stage, never the preparer | database and concurrency tests |
+| A bank account needs a second officer; statements match only transactions of the same account | database tests |
+| Queued mail holds no amounts or passwords and is closed to browser roles | database tests |
+
+Until migrations 0031 to 0035 are applied, **staging still lets the accounts role read nominee and member files**.

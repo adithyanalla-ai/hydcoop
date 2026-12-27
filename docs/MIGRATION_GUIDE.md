@@ -66,7 +66,7 @@ Inserts a month's demand. A demand that already exists for the month is rejected
 Columns: Society Number*, Month*, Share, Thrift, Voluntary, MBF, Loan Principal, Loan Interest, Other
 
 ### Recovery records
-Checking only. Recoveries are posted under Posting and approvals, so balances and receipts change together.
+Each row that equals that month's demand exactly becomes a salary recovery voucher awaiting a second officer. Balances change only when the voucher is posted. Other rows are rejected with the reason.
 
 Columns: Society Number*, Month*, Recovery Date*, Amount Recovered*, Recovery Reference*
 
@@ -86,27 +86,27 @@ Records applications as Submitted. Each is then verified, approved and paid in t
 Columns: Society Number*, Claim Type*, Details*, Amount Requested
 
 ### Welfare disbursements and retirement settlements
-Checking only. The file is validated and reported; nothing is loaded. Payments are made under Claims and settlements.
+Each row becomes a payment voucher for an approved claim, awaiting a second officer. The amount must equal the sanctioned amount. Payment Mode is Bank transfer, Cheque or Cash.
 
-Columns: Society Number*, Claim Reference*, Payment Date*, Amount Paid*, Payment Reference*
+Columns: Society Number*, Claim Reference*, Payment Date*, Amount Paid*, Payment Reference*, Payment Mode
 
 ### Historical account transactions
-Checking only. The file is validated and reported; nothing is loaded. Loading past transactions needs a Society decision on balances.
+Loads earlier transactions as read-only history. Current balances are not changed. A second officer executes it.
 
 Columns: Society Number*, Account*, Transaction Date*, Amount*, Transaction Reference*
 
 ### Repayment schedules
-Checking only. The file is validated and reported; nothing is loaded. The system calculates schedules from the loan terms.
+Loads the Society's repayment schedule for a loan. Every row must be valid, instalments must run in order and principal must total the sanctioned amount.
 
 Columns: Society Number*, Loan Reference*, Instalment Number*, Due Date*, Principal Due*, Interest Due*
 
 ### Accounting opening balances
-Checking only. The file is validated and reported; nothing is loaded. Debits and credits are compared. Opening entries are posted under Accounting.
+The whole file becomes one opening journal awaiting a second officer. Every row must be valid and debits must equal credits.
 
 Columns: Account Code*, Debit, Credit
 
 ### Member photographs and document references
-Checking only. The file is validated and reported; nothing is loaded. Upload the files themselves under Document Digitisation.
+Records which files each member should have. Attach each file afterwards on this page. A second officer executes it.
 
 Columns: Society Number*, File Name*, Document Type*
 
