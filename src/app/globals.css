@@ -106,7 +106,7 @@ details[open]::details-content { opacity: 1; }
 .hero-with-media .hero-words { padding-top: min(46vw, 34svh); }
 /* Short phones: the words set the height, so the buttons are never pushed below the first screen. */
 @media (max-width: 1023px) and (max-height: 740px) { .hero-with-media { min-height: 0; } }
-@media (max-width: 380px) and (max-height: 740px) { .hero-with-media .hero-words { padding-top: 24vw; } }
+@media (max-width: 380px) and (max-height: 740px) { .hero-with-media .hero-words { padding-top: 44vw; } }
 @media (min-width: 1024px) {
   .hero-with-media { justify-content: center; min-height: min(42rem, calc(100svh - 11rem)); }
   .hero-media { inset: 0 0 0 30%; height: auto; }

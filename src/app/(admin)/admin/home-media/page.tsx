@@ -6,6 +6,8 @@ import { Badge, Field, PageHead, Select } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { HomePhotoUploader } from "@/components/HomePhotoUploader";
 import { HomeVideo, PhotoSequence } from "@/components/HomeStage";
+import { HeroMotion } from "@/components/HeroMotion";
+import { SOCIETY_PHOTOS } from "@/lib/society-photos";
 import { publishAllHomePhotos, saveHomeMode, updateHomePhoto } from "@/app/actions/home";
 import Link from "next/link";
 
@@ -17,11 +19,11 @@ export default async function Page() {
   const m = await homeMediaAdmin();
   const tick = (name: string, label: string, on?: boolean) => <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name={name} defaultChecked={on} className="size-5 accent-blue" />{label}</label>;
   const published = m.photos.filter((p) => p.shown);
-  const live = m.mode === "video" && (m.mp4 || m.webm) ? "video" : m.mode === "photos" && published.length ? "photos" : "static";
-  const names = { static: "Static fallback", photos: "Animated photographs", video: "Official video" };
-  const why = live !== "static" || m.mode === "poster" ? "" : m.mode === "video" ? "Video is selected, but no video address is saved."
+  const live = m.mode === "video" && (m.mp4 || m.webm) ? "video" : m.mode === "photos" && published.length ? "photos" : m.mode === "poster" && m.poster ? "static" : "builtin";
+  const names = { builtin: `The ${SOCIETY_PHOTOS.length} approved photographs built into the website`, static: "Static fallback", photos: "Animated photographs", video: "Official video" };
+  const why = live !== "builtin" ? "" : m.mode === "poster" ? "Static fallback is selected, but no poster address is saved." : m.mode === "video" ? "Video is selected, but no video address is saved."
     : m.photos.length ? "Photographs are selected, but none is published. A Manager must tick “Show on homepage”." : "Photographs are selected, but none has been uploaded. A Content user must upload them.";
-  const preview = (key: keyof typeof names, body: React.ReactNode, empty: string) => <figure className="space-y-1" data-testid={`preview-${key}`}>
+  const preview = (key: Exclude<keyof typeof names, "builtin">, body: React.ReactNode, empty: string) => <figure className="space-y-1" data-testid={`preview-${key}`}>
     <div className="relative aspect-video overflow-hidden rounded-xl bg-navy">{body ?? <p className="grid size-full place-items-center p-3 text-center text-sm text-white/80">{empty}</p>}</div>
     <figcaption className="text-sm font-semibold">{names[key]}{key === live ? " · on the homepage now" : ""}</figcaption></figure>;
   return (
@@ -29,13 +31,13 @@ export default async function Page() {
       <PageHead title="Homepage Media" intro="Choose what the public homepage shows. Publish only photographs the Society has approved; people in them can be recognised." />
       <section className="card mb-4 space-y-3">
         <p data-testid="home-status" role="status"><strong>The homepage currently shows: {names[live]}.</strong>{why && <span className="block text-navy">{why}</span>}</p>
-        <div className="grid gap-3 md:grid-cols-3">
+        <HeroMotion pause="Pause animation" play="Play animation"><div className="relative grid gap-3 md:grid-cols-3">
           {preview("static", <div className="flex size-full flex-col justify-center p-4 text-white">{m.poster
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={m.poster} alt="" className="absolute inset-0 size-full object-cover" /> : <><span className="text-lg font-bold">Your Society.</span><span className="text-lg font-bold">Always Within Reach.</span></>}</div>, "")}
-          {preview("photos", published.length ? <PhotoSequence seconds={m.seconds} slides={published.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} pause="Pause photographs" play="Play photographs" /> : null, "No published photographs.")}
-          {preview("video", m.mp4 || m.webm ? <HomeVideo mp4={m.mp4} webm={m.webm} poster={m.poster} pause="Pause video" play="Play video" /> : null, "No video address saved.")}
-        </div>
+          {preview("photos", published.length ? <PhotoSequence seconds={m.seconds} slides={published.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} /> : null, "No published photographs.")}
+          {preview("video", m.mp4 || m.webm ? <HomeVideo mp4={m.mp4} webm={m.webm} poster={m.poster} /> : null, "No video address saved.")}
+        </div></HeroMotion>
       </section>
       <p className="mb-4"><Link className="btn-2" href="/admin/home-media/preview?show=all">Preview the full homepage hero</Link></p>
       {canPublish && <ActionForm action={saveHomeMode} className="card mb-4 space-y-3">

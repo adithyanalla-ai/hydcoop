@@ -848,6 +848,17 @@ test("home: rolling headline, compact member assistance, and no motion when aske
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Your Society. Always Within Reach.");
   const width = () => page.getByTestId("hero-word").evaluate((e) => e.getBoundingClientRect().width);
   const before = await width();
+  // "Your" and the rolling word share a baseline.
+  const offset = await page.getByTestId("hero-word").evaluate((word) => {
+    const probe = () => { const i = document.createElement("i"); i.style.cssText = "display:inline-block;width:0;height:0"; return i; };
+    const outer = probe(), inner = probe();
+    word.before(outer); word.firstElementChild!.append(inner);
+    const d = inner.getBoundingClientRect().bottom - outer.getBoundingClientRect().bottom;
+    outer.remove(); inner.remove();
+    return d;
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
+  await expect(page.getByTestId("home-hero").getByRole("button", { name: /animation|photographs|video/ })).toHaveCount(1);
   await expect(page.getByTestId("hero-word").locator(".roll-in")).toHaveText("Finances.", { timeout: 6000 });
   expect(await width()).toBe(before);
   await page.getByRole("button", { name: "Pause animation" }).click();
@@ -909,10 +920,11 @@ test("homepage photographs are private until an officer chooses them, then play 
   const visitor = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
   await visitor.goto("/");
   const panel = visitor.getByTestId("home-hero");
-  await expect(panel).toHaveAttribute("data-media", "none");
-  await expect(panel.locator("img, svg.lucide-image")).toHaveCount(0);
+  // Nothing is published yet, so the approved photographs that ship with the site are shown.
+  await expect(panel).toHaveAttribute("data-media", "photos");
+  await expect(panel.locator("img.slide-on")).toHaveAttribute("src", "/images/society/society-1.webp");
   await editor.goto("/admin/home-media");
-  await expect(editor.getByTestId("home-status")).toContainText("Static fallback");
+  await expect(editor.getByTestId("home-status")).toContainText("built into the website");
   await expect(editor.getByTestId("home-status")).toContainText("none is published");
   const officer = await as(browser, "manager");
   await officer.goto("/admin/home-media");
@@ -931,7 +943,7 @@ test("homepage photographs are private until an officer chooses them, then play 
   const stage = visitor.getByTestId("photo-sequence");
   await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "0");
   await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "1", { timeout: 12_000 });
-  await visitor.getByRole("button", { name: "Pause photographs" }).click();
+  await visitor.getByRole("button", { name: "Pause animation" }).click();
   await expect(stage).toHaveAttribute("data-paused", "true");
   const hidden = await visitor.request.get("/api/home-media/00000000-0000-0000-0000-000000000000");
   expect(hidden.status()).toBe(404);

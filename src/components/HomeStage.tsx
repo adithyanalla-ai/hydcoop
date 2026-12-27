@@ -1,27 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { useMotion } from "@/components/HeroMotion";
 
 export interface Slide { src: string; alt: string; width: number; height: number; x: number; y: number }
 /** Each photograph is held for the chosen time (five seconds unless changed). Crossfade and camera moves are in globals.css. */
-const useStill = () => {
-  const [still, setStill] = useState(true);
-  useEffect(() => {
-    const q = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const set = () => setStill(q.matches || !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
-    set(); q.addEventListener("change", set);
-    return () => q.removeEventListener("change", set);
-  }, []);
-  return still;
-};
-const Toggle = ({ paused, onClick, pause, play }: { paused: boolean; onClick: () => void; pause: string; play: string }) =>
-  <button type="button" onClick={onClick} aria-pressed={paused} aria-label={paused ? play : pause} title={paused ? play : pause}
-    className="absolute right-3 top-3 z-10 lg:bottom-3 lg:top-auto grid size-11 place-items-center rounded-full bg-navy/75 text-white hover:bg-navy">{paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}</button>;
-
-export function PhotoSequence({ slides, seconds = 5, pause, play }: { slides: Slide[]; seconds?: number; pause: string; play: string }) {
+export function PhotoSequence({ slides, seconds = 5 }: { slides: Slide[]; seconds?: number }) {
   const [at, setAt] = useState({ now: 0, before: -1 });
-  const [paused, setPaused] = useState(false);
-  const still = useStill(), box = useRef<HTMLDivElement>(null), n = slides.length;
+  const { paused, still } = useMotion(), box = useRef<HTMLDivElement>(null), n = slides.length;
   useEffect(() => {
     if (paused || still || n < 2) return;
     const id = setTimeout(function next() {
@@ -42,21 +27,18 @@ export function PhotoSequence({ slides, seconds = 5, pause, play }: { slides: Sl
           // A small original is never stretched past 1.25 times its own size.
           style={{ transformOrigin: `${s.x}% ${s.y}%`, objectPosition: `${s.x}% ${s.y}%`, maxWidth: s.width * 1.25, maxHeight: s.height * 1.25 }} />
       ))}
-      {!still && n > 1 && <Toggle paused={paused} onClick={() => setPaused(!paused)} pause={pause} play={play} />}
     </div>
   );
 }
 
-export function HomeVideo({ mp4, webm, poster, pause, play }: { mp4: string; webm: string; poster: string; pause: string; play: string }) {
-  const ref = useRef<HTMLVideoElement>(null), still = useStill();
-  const [paused, setPaused] = useState(true);
-  useEffect(() => { if (still) ref.current?.pause(); else ref.current?.play().catch(() => {}); }, [still]);
+export function HomeVideo({ mp4, webm, poster }: { mp4: string; webm: string; poster: string }) {
+  const ref = useRef<HTMLVideoElement>(null), { paused, still } = useMotion();
+  useEffect(() => { if (still || paused) ref.current?.pause(); else ref.current?.play().catch(() => {}); }, [still, paused]);
   return (
     <div className="relative size-full bg-navy">
-      <video ref={ref} className="size-full object-cover" muted loop playsInline preload={still ? "none" : "metadata"} poster={poster || undefined} onPlay={() => setPaused(false)} onPause={() => setPaused(true)}>
+      <video ref={ref} className="size-full object-cover" muted loop playsInline preload={still ? "none" : "metadata"} poster={poster || undefined}>
         {webm && <source src={webm} type="video/webm" />}{mp4 && <source src={mp4} type="video/mp4" />}
       </video>
-      <Toggle paused={paused} onClick={() => (ref.current?.paused ? ref.current.play() : ref.current?.pause())} pause={pause} play={play} />
     </div>
   );
 }
