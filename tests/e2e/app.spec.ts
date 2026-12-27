@@ -557,21 +557,47 @@ test("phone: no sideways scrolling and the menu reaches every member section", a
   await expect(page).toHaveURL(/sureties/);
 });
 
-test("production mode without Supabase shows no demo data or accounts and refuses sign-in", async ({ page }) => {
+test("production mode without Supabase shows no demo data or accounts and takes no sign-in", async ({ page }) => {
   await page.goto("http://localhost:3201/");
   await expect(page.getByText(/fictional|Name to be supplied/)).toHaveCount(0);
   await page.goto("http://localhost:3201/board");
   await expect(page.getByText("Approved profiles will appear here.")).toBeVisible();
-  for (const [path, id] of [["/member/login", "EMP-D5200"], ["/admin/login", "manager"]]) {
+  for (const path of ["/member/login", "/admin/login"]) {
     await page.goto(`http://localhost:3201${path}`);
-    await expect(page.locator("main")).not.toContainText(/demo|Password@/i);
-    await page.locator('input[name="identifier"]').fill(id);
-    await page.locator('input[name="password"]').fill(`Password@${id}`);
-    await page.getByRole("button", { name: "Sign In", exact: true }).click();
-    await expect(page.getByRole("alert").first()).toContainText("not configured");
+    await expect(page.getByTestId("unavailable")).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
   }
   await page.goto("http://localhost:3201/member/dashboard");
   await expect(page).toHaveURL(/member\/login/);
+});
+
+const PUBLIC_PATHS = ["/", "/services", "/about", "/history", "/board", "/membership", "/loan-schemes", "/savings", "/welfare", "/notices", "/activities", "/gallery", "/former-committees", "/transparency", "/downloads", "/faq", "/contact", "/privacy",
+  "/member/login", "/admin/login", "/membership/apply", "/membership/status", ...["share-capital", "surety", "monthly-deductions", "financial-statements", "nominee-services", "retirement", "grievances", "digital-card"].map((s) => `/services/${s}`)];
+
+test("public launch mode: no fictional, placeholder or demonstration content, and nothing to submit", async ({ page }) => {
+  test.setTimeout(180_000);
+  for (const path of PUBLIC_PATHS) {
+    const res = await page.goto(`http://localhost:3202${path}`);
+    expect(res!.status(), path).toBe(200);
+    await expect(page.locator("body"), path).not.toContainText(/demonstration|fictional|\bsample\b|to be supplied|awaited|awaiting|Demo accounts|Password@|To be published/i);
+    await expect(page.locator('input[type="password"], input[type="file"], form[method="post"] textarea'), path).toHaveCount(0);
+  }
+  await expect(page.getByRole("region", { name: "Announcements" })).toHaveCount(0);
+  expect((await page.request.get("http://localhost:3202/api/forms/membership")).status()).toBe(404);
+  await page.goto("http://localhost:3202/services");
+  await page.getByRole("link", { name: "Monthly Deductions" }).click();
+  await expect(page).toHaveURL(/services\/monthly-deductions/);
+  await expect(page.locator("main")).toContainText("Online access is not open yet");
+});
+
+test("public launch mode: published homepage photographs are read and played", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("http://localhost:3202/");
+  const stage = page.getByTestId("photo-sequence");
+  await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "0");
+  await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "1", { timeout: 10_000 });
+  expect((await page.request.get("http://localhost:3202/api/home-media/00000000-0000-0000-0000-000000000001")).headers()["content-type"]).toBe("image/png");
+  expect((await page.request.get("http://localhost:3202/api/home-media/00000000-0000-0000-0000-000000000009")).status()).toBe(404);
 });
 
 test("Excel templates and reports download, respecting permissions", async ({ browser }) => {

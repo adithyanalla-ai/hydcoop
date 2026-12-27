@@ -12,6 +12,8 @@ import { ART, HERO } from "@/lib/assets";
 import { demoData } from "@/data/demo";
 import { demandTotal, demandPending, balance } from "@/data/queries";
 import { te } from "@/lib/te";
+import { hi } from "@/lib/hi";
+import { LAUNCH_STRINGS } from "@/lib/launch-strings";
 import type { Demand } from "@/data/types";
 
 describe("EMI", () => {
@@ -88,11 +90,12 @@ describe("demonstration data", () => {
 describe("illustrations", () => {
   it("has a file for every manifest entry", () => { for (const src of [HERO.src, ...Object.values(ART)]) expect(existsSync(`public${src}`), src).toBe(true); expect(Object.keys(ART)).toHaveLength(20); });
 });
-describe("Telugu coverage", () => {
-  it("translates every literal passed to t()", () => {
+describe("translation coverage", () => {
+  it("has Telugu and Hindi for every literal passed to t()", () => {
     const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"));
+    const launch = { te: new Set(LAUNCH_STRINGS.map((r) => r[0])), hi: new Set(LAUNCH_STRINGS.filter((r) => r[2]).map((r) => r[0])) };
     const missing = new Set<string>();
-    for (const f of files) for (const m of readFileSync(`src/${f}`, "utf8").matchAll(/\bt\("((?:[^"\\]|\\.)*)"\)/g)) if (!te[m[1]]) missing.add(m[1]);
+    for (const f of files) for (const m of readFileSync(`src/${f}`, "utf8").matchAll(/\bt\("((?:[^"\\]|\\.)*)"\)/g)) if (!(te[m[1]] ?? launch.te.has(m[1])) || !(hi[m[1]] ?? launch.hi.has(m[1]))) missing.add(m[1]);
     expect([...missing]).toEqual([]);
   });
 });

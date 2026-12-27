@@ -3,6 +3,13 @@ import { cookies } from "next/headers";
 import { te } from "./te";
 import { hi } from "./hi";
 import { LANGS, type Lang } from "./lang";
+import { LAUNCH_STRINGS } from "./launch-strings";
+
+// Existing dictionaries win; these fill the gaps.
+const words = {
+  te: { ...Object.fromEntries(LAUNCH_STRINGS.map(([en, x]) => [en, x])), ...te },
+  hi: { ...Object.fromEntries(LAUNCH_STRINGS.map(([en, , x]) => [en, x])), ...hi },
+};
 
 export type { Lang } from "./lang";
 export async function getLang(): Promise<Lang> {
@@ -12,6 +19,6 @@ export async function getLang(): Promise<Lang> {
 /** English is the key and the fallback: a phrase without a translation is shown in English. */
 export async function getT() {
   const lang = await getLang();
-  const words = lang === "te" ? te : lang === "hi" ? hi : null;
-  return { lang, t: (s: string) => words?.[s] ?? s };
+  const dictionary = lang === "en" ? null : words[lang];
+  return { lang, t: (s: string) => dictionary?.[s] ?? s };
 }

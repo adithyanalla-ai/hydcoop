@@ -11,10 +11,13 @@ import { QUICK } from "@/lib/services";
 import { homeMedia } from "@/data/home";
 import { Hero } from "@/components/Hero";
 import { formatINR } from "@/lib/money";
+import { isLaunchPresentation } from "@/lib/presentation";
+import { hasBackend } from "@/lib/config";
 
 export default async function Home() {
   const { t, lang } = await getT();
-  const [statistics, welfare, notices, activities, hero, about, bundle, media] = await Promise.all([published("statistic"), published("welfare"), published("notice"), published("activity"), pageBlock("home"), pageBlock("about"), publicBundle(), homeMedia()]);
+  const [statistics, welfare, notices, activities, documents, hero, about, bundle, media] = await Promise.all([published("statistic"), published("welfare"), published("notice"), published("activity"), published("document"), pageBlock("home"), pageBlock("about"), publicBundle(), homeMedia()]);
+  const launch = isLaunchPresentation();
   // Only what the Society has published is shown; an unconfigured block is left out rather than left empty.
   const stats = ["Total members", "Serving members", "Retired members", "Years of service"].flatMap((k) => { const v = statistics.find((s) => s.title === k)?.body; return v ? [{ k, v }] : []; });
   const { schemes, board } = bundle;
@@ -63,21 +66,26 @@ export default async function Home() {
       {notices.length > 0 && <section className={wrap}><SectionHead title={t("Notices and Circulars")} href="/notices" link={t("View all")} /><NoticeList items={notices.slice(0, 3)} /></section>}
       {activities.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Recent society activities")} href="/gallery" link={t("Photo Gallery")} /><ActivityCards items={activities.slice(0, 3)} /></div></section>}
 
-      <section className="border-t border-line bg-cloud"><div className="wrap py-8">
+      {(!launch || documents.length > 0) && <section className="border-t border-line bg-cloud"><div className="wrap py-8">
         <SectionHead title={t("Transparency and Governance")} href="/transparency" link={t("View all")} />
         <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {["Annual report", "Audit summary", "Society bylaws", "Financial disclosure"].map((d) => <li key={d}><Link href={`/transparency?q=${encodeURIComponent(d)}`} className="card art-card flex min-h-14 items-center justify-between gap-3 !py-3 font-semibold">{t(d)}<ArrowRight className="shrink-0 text-blue" size={18} aria-hidden /></Link></li>)}
         </ul>
-      </div></section>
+      </div></section>}
 
       <section aria-labelledby="assist" data-testid="assistance">
         <div className="wrap flex flex-col gap-4 py-7 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0"><h2 id="assist" className="title-section font-bold">{t("Member assistance")}</h2>
-            <p className="max-w-xl text-muted">{t("Raise a request online, contact the Society office, or follow a request you have made.")} <Link href="/faq" className="font-semibold text-blue underline">{t("Common questions")}</Link></p></div>
+            <p className="max-w-xl text-muted">{hasBackend ? t("Raise a request online, contact the Society office, or follow a request you have made.") : t("Contact the Society office, or read the common questions and financial terms.")} <Link href="/faq" className="font-semibold text-blue underline">{t("Common questions")}</Link></p></div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-            <Link className="btn" href="/member/grievances/new?category=General%20Grievance">{t("Raise a Grievance")}</Link>
-            <Link className="btn-2" href="/contact">{t("Contact Helpdesk")}</Link>
-            <Link className="btn-2" href="/member/grievances">{t("Track My Request")}</Link>
+            {hasBackend ? <>
+              <Link className="btn" href="/member/grievances/new?category=General%20Grievance">{t("Raise a Grievance")}</Link>
+              <Link className="btn-2" href="/contact">{t("Contact Helpdesk")}</Link>
+              <Link className="btn-2" href="/member/grievances">{t("Track My Request")}</Link>
+            </> : <>
+              <Link className="btn" href="/contact">{t("Contact Helpdesk")}</Link>
+              <Link className="btn-2" href="/faq#glossary">{t("Financial Glossary")}</Link>
+            </>}
           </div>
         </div>
       </section>

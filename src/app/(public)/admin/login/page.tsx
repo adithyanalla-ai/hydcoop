@@ -1,3 +1,5 @@
+import { hasBackend } from "@/lib/config";
+import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
 import { getT } from "@/lib/i18n";
 import { adminLogin } from "@/app/actions/auth";
@@ -9,6 +11,7 @@ import Image from "next/image";
 export const metadata: Metadata = { title: "Administrator sign in", robots: { index: false } };
 
 export default async function Page() {
+  if (!hasBackend) return <Unavailable title={(await getT()).t("Administrator sign in")} />;
   const { t } = await getT();
   return (
     <div className="wrap grid justify-center py-6 sm:py-10">

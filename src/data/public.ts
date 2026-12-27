@@ -42,4 +42,4 @@ const NO_EXTRAS: Extras = { applicationsOpen: false, fictional: false, committee
 export const publicExtras = cache(async (): Promise<Extras> => (hasBackend ? rpc<Extras>("public_extras").catch(() => NO_EXTRAS) : NO_EXTRAS));
 
 /** Whether to say on screen and on documents that the records are fictional. Independent of where the data comes from. */
-export const showsFictional = async () => isDemo || process.env.VERCEL_ENV === "preview" || (await publicExtras()).fictional;
+export const showsFictional = async () => hasBackend && (isDemo || process.env.VERCEL_ENV === "preview" || (await publicExtras()).fictional);

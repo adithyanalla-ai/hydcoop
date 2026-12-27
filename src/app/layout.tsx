@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "City Police Co-operative Credit Society Ltd., Hyderabad", template: "%s | City Police Co-op. Credit Society" },
   description: "Savings, loans, welfare and member services of the City Police Co-operative Credit Society Ltd., Hyderabad.",
-  icons: { icon: "/brand/emblem.png", apple: "/brand/icon-192.png" },
+  icons: { icon: "/brand/icon-64.png", apple: "/brand/icon-192.png" },
   manifest: "/manifest.webmanifest",
 };
 export const viewport: Viewport = { themeColor: "#132B50", width: "device-width", initialScale: 1, viewportFit: "cover" };

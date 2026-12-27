@@ -1,3 +1,5 @@
+import { hasBackend } from "@/lib/config";
+import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LifeBuoy } from "lucide-react";
@@ -11,6 +13,7 @@ import { isDemo } from "@/lib/config";
 export const metadata: Metadata = { title: "Member Login", robots: { index: false } };
 
 export default async function Page() {
+  if (!hasBackend) return <Unavailable title={(await getT()).t("Member Login")} />;
   const { t } = await getT();
   return (
     <div className="wrap py-4 sm:py-8 lg:py-10">

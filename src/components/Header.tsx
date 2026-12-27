@@ -4,8 +4,10 @@ import { ChevronDown, Menu, LogIn, Globe, Check } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { LANGS, LANG_NAMES } from "@/lib/lang";
 import { setLanguage } from "@/app/actions-lang";
+import { hasBackend } from "@/lib/config";
 import { MenuCloser } from "./client";
-import { showsFictional, pageBlock } from "@/data/public";
+import { showsFictional, pageBlock, published, board, publicExtras } from "@/data/public";
+import { isLaunchPresentation } from "@/lib/presentation";
 
 export const NAV: { label: string; short?: string; href?: string; items?: [string, string][] }[] = [
   { label: "Home", href: "/" },
@@ -20,7 +22,7 @@ export async function LangSwitch() {
   const { lang, t } = await getT();
   return (
     <details data-menu name="topnav" className="relative shrink-0">
-      <summary className="btn-2 list-none !gap-1.5 !px-2.5 text-sm" aria-label={t("Language")} data-testid="lang-menu"><Globe size={16} aria-hidden /><span lang={lang} className="max-[379px]:sr-only">{lang === "en" ? "EN" : LANG_NAMES[lang]}</span></summary>
+      <summary className="btn-2 list-none !gap-1.5 !px-2.5 text-sm" aria-label={`${lang === "en" ? "EN" : LANG_NAMES[lang]}, ${t("Language")}`} data-testid="lang-menu"><Globe size={16} aria-hidden /><span lang={lang} className="max-[379px]:sr-only">{lang === "en" ? "EN" : LANG_NAMES[lang]}</span></summary>
       <form action={setLanguage} className="absolute right-0 top-full z-50 mt-1 w-40 rounded-xl border border-line bg-white p-1.5 shadow-raised">
         {LANGS.map((l) => <button key={l} name="lang" value={l} lang={l} aria-current={l === lang} className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left font-semibold hover:bg-cloud aria-[current=true]:text-blue">{LANG_NAMES[l]}{l === lang && <Check size={16} aria-hidden />}</button>)}
       </form>
@@ -32,8 +34,23 @@ export async function DemoBar() {
   return (await showsFictional()) ? <p className="bg-cloud px-4 py-1 text-center text-xs font-semibold text-crimson">{t("Demonstration environment — all figures, people and notices are fictional.")}</p> : null;
 }
 
+/** On the official site a link is offered only when its page has something to show. */
+async function visibleNav() {
+  if (!isLaunchPresentation()) return NAV;
+  const [members, activities, pages, extras] = await Promise.all([board(), published("activity"), published("page"), publicExtras()]);
+  const empty = new Set([
+    ...(members.length ? [] : ["/board"]),
+    ...(activities.length ? [] : ["/activities"]),
+    ...(extras.photos.length || activities.some((a) => a.imageId) ? [] : ["/gallery"]),
+    ...(extras.committees.length || pages.some((p) => p.category === "Former committee") ? [] : ["/former-committees"]),
+    ...(hasBackend ? [] : ["/membership/apply", "/member/forgot-password#activation"]),
+  ]);
+  return NAV.filter((n) => !n.href || !empty.has(n.href)).map((n) => (n.items ? { ...n, items: n.items.filter(([, h]) => !empty.has(h)) } : n));
+}
+
 export async function Header() {
   const { t } = await getT();
+  const nav = await visibleNav();
   const top = "flex min-h-11 items-center gap-1 rounded-lg px-2.5 font-medium text-ink hover:bg-cloud hover:text-blue";
   return (
     <>
@@ -45,13 +62,13 @@ export async function Header() {
             <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={232} height={50} priority className="h-auto w-[150px] min-[380px]:w-[180px]" />
           </Link>
           {/* Wraps to its own line when a language needs more room than one row gives. */}
-          <nav aria-label="Primary" className="order-3 hidden w-full flex-wrap items-center text-sm min-[1280px]:order-none min-[1280px]:flex min-[1280px]:w-auto min-[1280px]:flex-1 min-[1280px]:justify-center">
-            {NAV.filter((n) => n.href !== "/").map((n) => n.href
+          <nav aria-label="Primary" className="order-3 hidden w-full flex-wrap items-center justify-between border-t border-line py-0.5 text-sm lg:flex min-[1320px]:order-none min-[1320px]:w-auto min-[1320px]:flex-1 min-[1320px]:justify-center min-[1320px]:border-t-0">
+            {nav.filter((n) => n.href !== "/").map((n) => n.href
               ? <Link key={n.label} href={n.href} className={top}>{t(n.short ?? n.label)}</Link>
               : (
                 <details data-menu key={n.label} name="topnav" className="group relative">
                   <summary className={`${top} cursor-pointer list-none`}>{t(n.label)}<ChevronDown size={14} aria-hidden className="transition group-open:rotate-180" /></summary>
-                  <div className="absolute left-0 top-full z-50 w-72 rounded-xl border border-line bg-white p-1.5 shadow-raised">
+                  <div className="absolute left-0 top-full z-50 w-72 group-last-of-type:left-auto group-last-of-type:right-0 rounded-xl border border-line bg-white p-1.5 shadow-raised">
                     {n.items!.map(([l, h]) => <Link key={h} href={h} className="flex min-h-11 items-center rounded-lg px-3 hover:bg-cloud hover:text-blue">{t(l)}</Link>)}
                   </div>
                 </details>
@@ -60,11 +77,11 @@ export async function Header() {
           <div className="ml-auto flex items-center gap-2">
             <LangSwitch />
             <Link href="/member/login" className="btn !hidden sm:!inline-flex !px-4"><LogIn size={18} aria-hidden />{t("Member Login")}</Link>
-            <details data-menu className="min-[1280px]:hidden">
+            <details data-menu className="lg:hidden">
               <summary className="btn-2 !px-3 list-none" aria-label="Menu"><Menu aria-hidden /></summary>
               <nav aria-label="Mobile" className="drawer absolute right-0 top-full h-[calc(100dvh-4rem)] w-[min(22rem,90vw)] overflow-y-auto overscroll-contain border-l border-line bg-white p-4 pb-32 shadow-[0_0_0_100vmax_rgb(19_43_80/0.45)]">
                 <Link href="/member/login" className="btn mb-3 w-full">{t("Member Login")}</Link>
-                {NAV.map((n) => (
+                {nav.map((n) => (
                   <div key={n.label}>
                     {n.href ? <Link className="flex min-h-11 items-center border-b border-line font-semibold" href={n.href}>{t(n.label)}</Link>
                       : <><p className="eyebrow mt-4">{t(n.label)}</p>{n.items!.map(([l, h]) => <Link key={h} className="flex min-h-11 items-center" href={h}>{t(l)}</Link>)}</>}

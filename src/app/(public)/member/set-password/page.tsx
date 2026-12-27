@@ -1,3 +1,5 @@
+import { hasBackend } from "@/lib/config";
+import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
@@ -8,6 +10,7 @@ import { ChangePassword } from "@/components/ChangePassword";
 export const metadata: Metadata = { title: "Set your password", robots: { index: false } };
 
 export default async function Page() {
+  if (!hasBackend) return <Unavailable title={(await getT()).t("Change Password")} />;
   const me = await getSession();
   if (!me?.account) redirect("/member/login");
   if (!me.account.mustChange) redirect("/member/dashboard");
