@@ -769,7 +769,43 @@ insert into t.results(name, ok) select 'a member sees only their own earlier rec
   jsonb_array_length(public.history_records(:mb)) = 1 and public.history_records(:mb)->0->>'reference' = 'OLD-T-2';
 reset role;
 
+-- Imports that become entries, schedules and document references
+reset role;
+insert into monthly_demands(member_id, demand_month, generated_on, share_paise, thrift_paise) values (:mb, '2025-02-01', '2025-02-01', 3000, 2000);
+insert into financial_accounts(member_id, account_type) values (:mb, 'thrift') on conflict do nothing;
+insert into accounting_periods(month, locked, reason, changed_by) values ('2025-02-01', false, 'test', :m) on conflict (month) do update set locked = false;
+set request.jwt.claim.sub = :ac; set role authenticated;
+select public.import_create('recoveries','r.csv','["a"]','[["1"]]') as rb \gset
+select public.import_stage(:'rb', '{}', '[{"line":2,"data":{"societyNo":"T-B","month":"2025-02","date":"2025-02-28","amount":"5000","reference":"R-1"},"errors":[]},{"line":3,"data":{"societyNo":"T-A","month":"2025-02","date":"2025-02-28","amount":"1","reference":"R-2"},"errors":[]}]');
+reset role; select count(*) as ledger_before from ledger_entries \gset
+set request.jwt.claim.sub = :ac; set role authenticated;
+insert into t.results(name, ok) select 'a recovery file becomes one voucher for its valid rows', public.import_to_entries(:'rb') = 1;
+select t.refused('a file cannot be sent for approval twice', format('select public.import_to_entries(%L)', :'rb'));
+reset role;
+insert into t.results(name, ok) select 'sending a file posts nothing', (select count(*) from ledger_entries) = :ledger_before and (select status from vouchers where idempotency_key like 'imp-' || left(:'rb', 8) || '-%') = 'Pending approval';
+select id as iv from vouchers where idempotency_key like 'imp-' || left(:'rb', 8) || '-%' \gset
+set request.jwt.claim.sub = :ac; set role authenticated;
+select public.voucher_set_bank(:'iv', 'cash');
+select t.refused('the uploader cannot approve the voucher', format('select public.voucher_decide(%L, true)', :'iv'));
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+insert into t.results(name, ok) select 'another officer posts the imported recovery', public.voucher_decide(:'iv', true) = 'Posted';
+reset role;
+insert into t.results(name, ok) select 'the recovery reconciles with its demand', (select sum(r.amount_paise) from recovery_transactions r join monthly_demands d on d.id = r.demand_id where d.member_id = :mb and d.demand_month = '2025-02-01') = 5000;
+
+set request.jwt.claim.sub = :ac; set role authenticated;
+select public.import_create('openings','o.csv','["a"]','[["1"]]') as ob \gset
+select public.import_stage(:'ob', '{}', '[{"line":2,"data":{"code":"T-BANK1","debit":"100"},"errors":[]},{"line":3,"data":{"code":"T-BANK2","credit":"90"},"errors":[]}]');
+select t.refused('unbalanced opening balances do not load', format('select public.import_to_entries(%L)', :'ob'));
+select public.import_stage(:'ob', '{}', '[{"line":2,"data":{"code":"T-BANK1","debit":"100"},"errors":[]},{"line":3,"data":{"code":"T-BANK2","credit":"100"},"errors":[]}]');
+select public.import_to_entries(:'ob', '2025-04-01') as opened \gset
+insert into t.results(name, ok) select 'balanced opening balances become a pending journal', :opened = 2 and public.import_outcome(:'ob')->'journals'->0->>'status' = 'Pending approval';
+
+select public.import_create('documents','d.csv','["a"]','[["1"]]') as xb \gset
+select t.refused('accounts cannot validate member document references', format('select public.import_stage(%L, ''{}'', ''[]'')', :'xb'));
+
+reset role;
+
 \o
-select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
-select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;
-do $$ begin if exists (select 1 from t.results where not ok) then raise exception 'RLS tests failed'; end if; end $$;
+select name, case when ok is true then 'PASS' else 'FAIL' end as result from t.results order by n;
+select count(*) filter (where ok) as passed, count(*) filter (where ok is not true) as failed from t.results;
+do $$ begin if exists (select 1 from t.results where ok is not true) then raise exception 'RLS tests failed'; end if; end $$;
