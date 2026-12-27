@@ -2,9 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920];
-const PUBLIC = ["/", "/services", "/services/monthly-deductions", "/about", "/board", "/loan-schemes", "/savings", "/welfare", "/faq", "/contact", "/transparency", "/notices", "/membership", "/membership/apply", "/member/login"];
+const PUBLIC = ["/", "/services", "/services/monthly-deductions", "/about", "/board", "/loan-schemes", "/savings", "/welfare", "/faq", "/contact", "/transparency", "/notices", "/membership", "/membership/apply", "/member/login", "/admin/login", "/admin/forgot", "/admin/reset?token_hash=x", "/downloads"];
 const MEMBER = ["/member/dashboard", "/member/profile", "/member/accounts", "/member/loans", "/member/deductions", "/member/statements", "/member/transactions", "/member/nominees", "/member/sureties", "/member/settings", "/member/grievances"];
-const ADMIN = ["/admin/dashboard", "/admin/members", "/admin/reports", "/admin/content", "/admin/home-media", "/admin/applications", "/admin/documents", "/admin/loans", "/admin/grievances", "/admin/board"];
+const ADMIN = ["/admin/dashboard", "/admin/members", "/admin/reports", "/admin/content", "/admin/home-media", "/admin/applications", "/admin/documents", "/admin/loans", "/admin/grievances", "/admin/board", "/admin/posting", "/admin/accounting", "/admin/reconciliation", "/admin/books", "/admin/claims", "/admin/rules", "/admin/sureties", "/admin/imports"];
 
 async function signIn(page: Page, id: string, path: string) {
   await page.goto(path);
