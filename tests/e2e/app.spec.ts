@@ -1004,3 +1004,32 @@ test("no sideways scrolling at any supported width in any language", async ({ pa
     }
   }
 });
+
+test("a recovery is prepared, approved by another officer, reaches the member and can be reversed", async ({ browser }) => {
+  const accounts = await as(browser, "accounts");
+  await accounts.goto("/admin/posting");
+  await accounts.getByText("Prepare a transaction or recovery batch").click();
+  await accounts.getByLabel("Type", { exact: true }).selectOption("contribution");
+  await accounts.getByLabel("Source or batch reference").fill("E2E-POST-1");
+  await accounts.getByLabel("Description").fill("Counter deposit for posting test");
+  await accounts.getByLabel(/Or type rows/).fill("Membership Number,Regular Thrift\nDEMO-0001,1234.56");
+  await accounts.getByRole("button", { name: "Check without saving" }).click();
+  await expect(accounts.getByRole("status")).toContainText("Nothing has been saved");
+  await accounts.getByRole("button", { name: "Send for approval" }).click();
+  await expect(accounts.getByRole("heading", { level: 1 })).toHaveText(/VCH-/);
+  await expect(accounts.getByRole("button", { name: "Approve and post" })).toHaveCount(0);
+  const url = accounts.url();
+  const member = await as(browser, "DEMO-0001");
+  await member.goto("/member/transactions");
+  await expect(member.getByText("Counter deposit for posting test")).toHaveCount(0);
+  const manager = await as(browser, "manager");
+  await manager.goto(url);
+  await manager.getByRole("button", { name: "Approve and post" }).click();
+  await expect(manager.getByText("Posted", { exact: true })).toBeVisible();
+  await member.goto("/member/transactions");
+  await expect(member.getByText("Counter deposit for posting test").filter({ visible: true }).first()).toBeVisible();
+  await accounts.goto(url);
+  await accounts.getByLabel("Reason for reversal").fill("Deposited to the wrong member");
+  await accounts.getByRole("button", { name: "Request reversal" }).click();
+  await expect(accounts.getByText(/Reversal voucher: VCH-/)).toBeVisible();
+});

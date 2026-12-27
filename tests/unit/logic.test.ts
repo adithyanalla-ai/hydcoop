@@ -12,6 +12,7 @@ import { ART, HERO } from "@/lib/assets";
 import { demoData } from "@/data/demo";
 import { demandTotal, demandPending, balance } from "@/data/queries";
 import { te } from "@/lib/te";
+import { toLines } from "@/lib/posting";
 import { hi } from "@/lib/hi";
 import { LAUNCH_STRINGS } from "@/lib/launch-strings";
 import type { Demand } from "@/data/types";
@@ -98,6 +99,15 @@ describe("translation coverage", () => {
     for (const f of files) for (const m of readFileSync(`src/${f}`, "utf8").matchAll(/\bt\("((?:[^"\\]|\\.)*)"\)/g)) if (!(te[m[1]] ?? launch.te.has(m[1])) || !(hi[m[1]] ?? launch.hi.has(m[1]))) missing.add(m[1]);
     expect([...missing]).toEqual([]);
   });
+});
+
+describe("posting file rows", () => {
+  it("reads component columns into paise and checks the row total", () => {
+    const { lines, errors } = toLines([["Employee Code", "Share Capital", "Loan Principal", "Loan Reference", "Row Total"], ["E1", "1,000.50", "200", "LN-1", "1200.50"], ["E2", "10", "", "", "11"], ["E3", "1.234", "", "", ""]]);
+    expect(lines.slice(0, 2)).toEqual([{ employeeCode: "E1", societyNo: "", loanRef: "", component: "share", amount: 100050 }, { employeeCode: "E1", societyNo: "", loanRef: "LN-1", component: "loan_principal", amount: 20000 }]);
+    expect(errors).toHaveLength(2);
+  });
+  it("refuses a file without identifiers or amounts", () => { expect(toLines([["Name"], ["x"]]).errors).toHaveLength(2); });
 });
 
 describe("import templates and reports", () => {

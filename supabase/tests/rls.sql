@@ -383,6 +383,101 @@ insert into t.results(name, ok) select 'share balance equals the ledger', public
 insert into t.results(name, ok) select 'records that do not exist are unavailable, not zero', public.admin_dashboard(null,null)->'cards'->'cash_bank'->>'unavailable' is not null and public.admin_dashboard(null,null)->'cards'->'settlements'->>'amount' is null;
 reset role;
 
+
+-- ---------- Financial posting ----------
+reset role;
+\set acc '''00000000-0000-0000-0000-0000000000f9'''
+insert into auth.users(id) values (:acc);
+insert into user_profiles(id, display_name) values (:acc,'Accounts');
+insert into user_roles(user_id, role) values (:acc,'accounts');
+insert into financial_accounts(id, member_id, account_type) values ('20000000-0000-0000-0000-0000000000a2',:ma,'thrift');
+insert into loan_schemes(id, name, annual_rate_bps, max_months, max_amount_paise) values ('60000000-0000-0000-0000-000000000001','Posting test scheme',1000,12,1000000);
+insert into loan_accounts(id, reference, member_id, scheme_id, sanctioned_on, sanctioned_paise, rate_bps, months, outstanding_principal_paise, interest_due_paise)
+  values ('61000000-0000-0000-0000-000000000001','LN-POST-1',:ma,'60000000-0000-0000-0000-000000000001', current_date - 40, 50000, 1000, 12, 50000, 300);
+insert into monthly_demands(member_id, demand_month, generated_on, share_paise, thrift_paise, loan_principal_paise, loan_interest_paise)
+  values (:ma, date_trunc('month', current_date)::date, current_date, 1000, 2000, 50000, 300);
+create table t.doc as select jsonb_build_object('kind','salary_recovery','date', (now() at time zone 'Asia/Kolkata')::date, 'month', to_char(now() at time zone 'Asia/Kolkata','YYYY-MM'),
+  'narration','Salary recovery','sourceRef','PAY-1','key','key-recovery-0001','lines', jsonb_build_array(
+    jsonb_build_object('societyNo','T-A','component','share','amount',1000), jsonb_build_object('employeeCode','00a-1','component','thrift','amount',2000),
+    jsonb_build_object('societyNo','T-A','component','loan_principal','amount',50000,'loanRef','LN-POST-1'), jsonb_build_object('societyNo','T-A','component','loan_interest','amount',300,'loanRef','LN-POST-1'))) as d;
+grant select on t.doc to authenticated;
+
+set role authenticated; set request.jwt.claim.sub = :s;
+select t.refused('staff cannot prepare a transaction', 'select public.voucher_prepare((select d from t.doc), false)');
+set request.jwt.claim.sub = :x;
+select t.refused('system administrator cannot prepare a transaction', 'select public.voucher_prepare((select d from t.doc), false)');
+select t.refused('system administrator cannot read transactions', 'select public.voucher_list()');
+set request.jwt.claim.sub = :a;
+select t.refused('member cannot prepare a transaction', 'select public.voucher_prepare((select d from t.doc), false)');
+set request.jwt.claim.sub = :acc;
+insert into t.results(name, ok) select 'a dry run validates and writes nothing', public.voucher_prepare(d, true)->>'errors' = '[]' and (public.voucher_list()->>'count') = '0' from t.doc;
+insert into t.results(name, ok) select 'unknown codes, duplicates and bad amounts are reported', jsonb_array_length(public.voucher_prepare(d || jsonb_build_object('lines', jsonb_build_array(
+  jsonb_build_object('employeeCode','NOPE','component','share','amount',1), jsonb_build_object('societyNo','T-A','component','share','amount','1.5'),
+  jsonb_build_object('societyNo','T-A','component','share','amount',1), jsonb_build_object('societyNo','T-A','component','share','amount',1))), true)->'errors') = 3 from t.doc;
+select public.voucher_prepare(d, false)->>'id' as vid from t.doc \gset
+insert into t.results(name, ok) select 'a retried request creates no second voucher', public.voucher_prepare(d, false)->>'id' = :'vid' and (public.voucher_list()->>'count') = '1' from t.doc;
+insert into t.results(name, ok) select 'the same batch reference cannot be used twice', public.voucher_prepare(d || '{"key":"key-recovery-0002"}', false)->>'errors' like '%already been used%' from t.doc;
+select t.refused('accounts cannot approve', format('select public.voucher_decide(%L, true)', :'vid'));
+reset role;
+insert into t.results(name, ok) select 'a pending voucher changes no balance', app.account_balance('20000000-0000-0000-0000-00000000000a') = 100 and (select outstanding_principal_paise from loan_accounts where reference = 'LN-POST-1') = 50000;
+insert into user_roles(user_id, role) values (:acc,'manager');
+set role authenticated; set request.jwt.claim.sub = :acc;
+select t.refused('the preparer cannot approve even with the approver role', format('select public.voucher_decide(%L, true)', :'vid'));
+reset role; delete from user_roles where user_id = :acc and role = 'manager';
+set role authenticated; set request.jwt.claim.sub = :m;
+select public.voucher_decide(:'vid', true);
+select t.refused('a voucher cannot be posted twice', format('select public.voucher_decide(%L, true)', :'vid'));
+reset role;
+insert into t.results(name, ok) select 'posting updates share, thrift, loan and the recovery record',
+  app.account_balance('20000000-0000-0000-0000-00000000000a') = 1100 and app.account_balance('20000000-0000-0000-0000-0000000000a2') = 2000
+  and (select outstanding_principal_paise = 0 and interest_due_paise = 0 and closed_on is not null from loan_accounts where reference = 'LN-POST-1')
+  and (select sum(amount_paise) from recovery_transactions where member_id = :ma) = 53300;
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'the member sees the posted entries', count(*) = 2 from ledger_entries where source_ref like 'VCH-%';
+insert into t.results(name, ok) select 'the member is told a recovery was posted', count(*) >= 1 from notifications where title like '%recovery%';
+set request.jwt.claim.sub = :acc;
+select public.voucher_reverse(:'vid', 'Wrong payroll file', 'key-reversal-0001') as rref \gset
+reset role; select id as rid from vouchers where reference = :'rref' \gset
+set role authenticated; set request.jwt.claim.sub = :m;
+select public.voucher_decide(:'rid', true);
+select t.refused('a reversed voucher cannot be reversed again', format('select public.voucher_reverse(%L, ''again please'', ''key-reversal-0002'')', :'vid'));
+reset role;
+insert into t.results(name, ok) select 'reversal restores every balance and keeps the originals',
+  app.account_balance('20000000-0000-0000-0000-00000000000a') = 100 and app.account_balance('20000000-0000-0000-0000-0000000000a2') = 0
+  and (select outstanding_principal_paise = 50000 and interest_due_paise = 300 and closed_on is null from loan_accounts where reference = 'LN-POST-1')
+  and (select sum(amount_paise) from recovery_transactions where member_id = :ma) = 0
+  and (select count(*) from ledger_entries where member_id = :ma and source_ref like 'VCH-%') = 4 and (select status from vouchers where id = :'vid') = 'Reversed';
+
+-- All lines or none: the second line becomes impossible between preparation and approval.
+set role authenticated; set request.jwt.claim.sub = :acc;
+select public.voucher_prepare(d || '{"key":"key-recovery-0003","sourceRef":"PAY-3"}', false)->>'id' as vid3 from t.doc \gset
+reset role; update loan_accounts set outstanding_principal_paise = 10 where reference = 'LN-POST-1';
+set role authenticated; set request.jwt.claim.sub = :m;
+select t.refused('a failing line rejects the whole posting', format('select public.voucher_decide(%L, true)', :'vid3'));
+reset role;
+insert into t.results(name, ok) select 'a failed posting leaves nothing behind', app.account_balance('20000000-0000-0000-0000-00000000000a') = 100 and (select status from vouchers where id = :'vid3') = 'Pending approval';
+set role authenticated; set request.jwt.claim.sub = :m;
+select t.refused('a month with pending transactions cannot be locked', 'select public.period_set(current_date, true, ''month end'')');
+select public.voucher_decide(:'vid3', false, 'Loan balance changed');
+select public.period_set((now() at time zone 'Asia/Kolkata')::date, true, 'month end');
+set request.jwt.claim.sub = :acc;
+insert into t.results(name, ok) select 'a locked month refuses new transactions', public.voucher_prepare(d || '{"key":"key-recovery-0004","sourceRef":"PAY-4"}', true)->>'errors' like '%locked%' from t.doc;
+reset role;
+select t.refused('a locked month refuses any ledger insert', 'insert into ledger_entries(account_id, member_id, entry_date, kind, amount_paise, narration) values (''20000000-0000-0000-0000-00000000000a'',''10000000-0000-0000-0000-00000000000a'',current_date,''contribution'',1,''x'')');
+set role authenticated; set request.jwt.claim.sub = :m;
+select public.period_set((now() at time zone 'Asia/Kolkata')::date, false, 'late recovery');
+reset role;
+-- Withdrawals: refused until the Society enables them, and shown as money out.
+set role authenticated; set request.jwt.claim.sub = :acc;
+insert into t.results(name, ok) select 'withdrawals are refused until enabled for the account type', public.voucher_prepare(jsonb_build_object('kind','withdrawal','date', current_date - 1,'narration','Withdrawal','sourceRef','WD-1','key','key-withdraw-001',
+  'lines', jsonb_build_array(jsonb_build_object('societyNo','T-A','component','share','amount',40))), true)->>'errors' like '%not enabled%';
+reset role;
+insert into ledger_entries(account_id, member_id, entry_date, kind, amount_paise, narration) values ('20000000-0000-0000-0000-00000000000a',:ma,current_date,'withdrawal',40,'w');
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'the statement shows a withdrawal as money out',
+  exists (select 1 from jsonb_array_elements(public.member_history()) h where h->>'detail' = 'w (withdrawal)' and h->>'type' = 'Debit' and (h->>'amount')::int = -40 and (h->>'closing')::int = 60);
+reset role;
+
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;
