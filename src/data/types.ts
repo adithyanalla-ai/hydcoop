@@ -44,7 +44,7 @@ export interface Grievance {
 }
 export interface Content {
   id: string; type: "notice" | "activity" | "document" | "faq" | "welfare" | "statistic" | "page";
-  title: string; titleTe?: string | null; body: string; bodyTe?: string | null; category: string; date: string; expires?: string | null;
+  title: string; titleTe?: string | null; titleHi?: string | null; body: string; bodyTe?: string | null; bodyHi?: string | null; category: string; date: string; expires?: string | null;
   state: ContentState; audience: "public" | "members"; pinned?: boolean; priority?: boolean; attachmentId?: string | null; imageId?: string | null;
   author: string; order?: number; meta?: Record<string, string>;
 }

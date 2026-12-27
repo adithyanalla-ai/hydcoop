@@ -6,12 +6,12 @@ function Chart({ data, keys, stacked }: { data: Record<string, string | number>[
     <div className="h-72 w-full min-w-0" role="img" aria-label={`Chart of ${keys.join(" and ")} by month. The same figures are listed in the table.`}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ left: 0, right: 4 }}>
-          <CartesianGrid vertical={false} stroke="#E3E8E1" />
+          <CartesianGrid vertical={false} stroke="#DFE5ED" />
           <XAxis dataKey="month" tick={{ fontSize: 12 }} />
           <YAxis tick={{ fontSize: 12 }} width={56} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v))} />
           <Tooltip formatter={(v) => inr(Number(v))} />
           <Legend />
-          {keys.map((k, i) => <Bar key={k} dataKey={k} stackId={stacked ? "a" : undefined} fill={i ? "#A96917" : "#086B3B"} isAnimationActive={false} />)}
+          {keys.map((k, i) => <Bar key={k} dataKey={k} stackId={stacked ? "a" : undefined} fill={i ? "#B18A43" : "#214D91"} isAnimationActive={false} />)}
         </BarChart>
       </ResponsiveContainer>
     </div>

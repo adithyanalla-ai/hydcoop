@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
           <Area label="Biography" name="biography" defaultValue={current?.biography ?? ""} /><Area label="Responsibilities" name="responsibilities" defaultValue={current?.responsibilities ?? ""} />
           <Field label="Display order" name="order" type="number" min={1} defaultValue={current?.order ?? board.length + 1} /><Field label="Official photograph (under 4 MB)" name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
         </div>
-        <div className="flex gap-6">{([["featured", "First row (Director and Secretary)", current?.featured ?? false], ["active", "Active", current?.active ?? true]] as const).map(([k, l, v]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name={k} defaultChecked={v} className="size-5 accent-society" />{l}</label>)}</div>
+        <div className="flex gap-6">{([["featured", "First row (Director and Secretary)", current?.featured ?? false], ["active", "Active", current?.active ?? true]] as const).map(([k, l, v]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name={k} defaultChecked={v} className="size-5 accent-blue" />{l}</label>)}</div>
         <Submit>Save draft</Submit></ActionForm></section>}
   </div>;
 }

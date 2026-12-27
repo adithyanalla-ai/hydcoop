@@ -1,0 +1,81 @@
+import type { Lang } from "./lang";
+
+/** One entry: what the word means, and what the member should know. Nothing here states a Society rate, limit or
+    condition: none has been approved for publication. The Telugu and Hindi need review by native speakers. */
+export interface Entry { name: string; means: string; know: string }
+type G = Record<Lang, Entry>;
+const g = (en: Entry, te: Entry, hi: Entry): G => ({ en, te, hi });
+const e = (name: string, means: string, know: string): Entry => ({ name, means, know });
+
+export const GLOSSARY = {
+  shareCapital: g(e("Share Capital", "The money a member holds as shares of the Society.", "It is shown separately from thrift. Ask the office about the rules for refund."),
+    e("షేర్ క్యాపిటల్", "సభ్యుడు సొసైటీ షేర్ల రూపంలో ఉంచిన డబ్బు.", "ఇది పొదుపు కంటే వేరుగా చూపబడుతుంది. తిరిగి చెల్లింపు నియమాల కోసం కార్యాలయాన్ని అడగండి."),
+    e("शेयर पूंजी", "वह धन जो सदस्य के पास सोसायटी के शेयर के रूप में है।", "इसे बचत से अलग दिखाया जाता है। वापसी के नियम कार्यालय से पूछें।")),
+  regularThrift: g(e("Regular Thrift", "The saving recorded for a member every month.", "The amount shown is what has built up in this account according to the Society's records."),
+    e("రెగ్యులర్ పొదుపు", "ప్రతి నెల సభ్యుని పేరున నమోదు చేసే పొదుపు.", "చూపిన మొత్తం సొసైటీ రికార్డుల ప్రకారం ఈ ఖాతాలో చేరిన సొమ్ము."),
+    e("नियमित बचत", "हर महीने सदस्य के नाम दर्ज होने वाली बचत।", "दिखाई गई राशि सोसायटी के अभिलेखों के अनुसार इस खाते में जमा हुई रकम है।")),
+  voluntaryThrift: g(e("Voluntary Thrift", "Additional saving that a member chooses to make.", "It is kept apart from regular thrift. Ask the office about withdrawal."),
+    e("స్వచ్ఛంద పొదుపు", "సభ్యుడు తన ఇష్టంతో చేసే అదనపు పొదుపు.", "ఇది రెగ్యులర్ పొదుపు కంటే వేరుగా ఉంటుంది. ఉపసంహరణ గురించి కార్యాలయాన్ని అడగండి."),
+    e("स्वैच्छिक बचत", "अतिरिक्त बचत जो सदस्य अपनी इच्छा से करता है।", "इसे नियमित बचत से अलग रखा जाता है। निकासी के बारे में कार्यालय से पूछें।")),
+  thriftBalance: g(e("Thrift Balance", "The amount standing in a thrift account on the date shown.", "If an entry looks wrong, use Report a discrepancy."),
+    e("పొదుపు నిల్వ", "చూపిన తేదీ నాటికి పొదుపు ఖాతాలో ఉన్న మొత్తం.", "ఏదైనా నమోదు తప్పుగా ఉంటే, వ్యత్యాసాన్ని తెలియజేయండి."),
+    e("बचत शेष", "दिखाई गई तारीख को बचत खाते में मौजूद राशि।", "कोई प्रविष्टि गलत लगे तो विसंगति की सूचना दें।")),
+  totalSavings: g(e("Total Savings", "Regular thrift and voluntary thrift added together.", "Share capital and the Member Benefit Fund are not included in this total."),
+    e("మొత్తం పొదుపు", "రెగ్యులర్ పొదుపు, స్వచ్ఛంద పొదుపు కలిపిన మొత్తం.", "షేర్ క్యాపిటల్, సభ్యుల ప్రయోజన నిధి ఇందులో చేరవు."),
+    e("कुल बचत", "नियमित बचत और स्वैच्छिक बचत का जोड़।", "शेयर पूंजी और सदस्य हित निधि इस जोड़ में शामिल नहीं हैं।")),
+  mbf: g(e("Member Benefit Fund (MBF)", "A welfare contribution made by members.", "It is not a saving that can be withdrawn. Benefits follow the Society's approved rules."),
+    e("సభ్యుల ప్రయోజన నిధి (MBF)", "సభ్యులు చెల్లించే సంక్షేమ చందా.", "ఇది వెనక్కి తీసుకోగల పొదుపు కాదు. ప్రయోజనాలు సొసైటీ ఆమోదించిన నియమాల ప్రకారం ఉంటాయి."),
+    e("सदस्य हित निधि (MBF)", "सदस्यों द्वारा दिया जाने वाला कल्याण अंशदान।", "यह निकाली जा सकने वाली बचत नहीं है। लाभ सोसायटी के स्वीकृत नियमों के अनुसार मिलते हैं।")),
+  outstandingLoan: g(e("Outstanding Loan", "The part of the loan principal that has not yet been repaid.", "Interest that is due is shown separately."),
+    e("బకాయి రుణం", "రుణ అసలులో ఇంకా చెల్లించని భాగం.", "చెల్లించవలసిన వడ్డీ వేరుగా చూపబడుతుంది."),
+    e("बकाया ऋण", "ऋण के मूलधन का वह हिस्सा जो अभी चुकाया नहीं गया है।", "देय ब्याज अलग से दिखाया जाता है।")),
+  sanctionAmount: g(e("Loan Sanction Amount", "The loan amount approved. On a scheme list, \"Up to\" is the largest amount shown for that scheme.", "Approval depends on the scheme's conditions."),
+    e("మంజూరైన రుణ మొత్తం", "ఆమోదించిన రుణ మొత్తం. పథకాల జాబితాలో \"గరిష్ఠం\" అంటే ఆ పథకానికి చూపిన అత్యధిక మొత్తం.", "ఆమోదం పథకం షరతులపై ఆధారపడి ఉంటుంది."),
+    e("स्वीकृत ऋण राशि", "मंज़ूर की गई ऋण राशि। योजना सूची में \"अधिकतम\" उस योजना के लिए दिखाई गई सबसे बड़ी राशि है।", "मंज़ूरी योजना की शर्तों पर निर्भर है।")),
+  interestRate: g(e("Interest Rate", "The charge for borrowing, stated as a percentage for one year.", "Check the rate on your own loan record. It can differ between schemes."),
+    e("వడ్డీ రేటు", "అప్పు తీసుకున్నందుకు ఏడాదికి శాతంలో చెప్పే ఛార్జీ.", "మీ రుణ రికార్డులోని రేటును చూడండి. పథకాన్ని బట్టి ఇది మారవచ్చు."),
+    e("ब्याज दर", "उधार लेने का शुल्क, जो एक वर्ष के प्रतिशत में बताया जाता है।", "अपने ऋण अभिलेख में दर देखें। अलग योजनाओं में यह अलग हो सकती है।")),
+  emi: g(e("Monthly Loan Instalment", "The amount to be paid towards a loan each month (EMI). It covers principal and interest.", "Figures from the calculator are estimates, not an offer."),
+    e("నెలవారీ రుణ వాయిదా", "ప్రతి నెల రుణానికి చెల్లించవలసిన మొత్తం (EMI). ఇందులో అసలు, వడ్డీ ఉంటాయి.", "కాలిక్యులేటర్ లెక్కలు అంచనాలు మాత్రమే, హామీ కాదు."),
+    e("मासिक ऋण किस्त", "ऋण के लिए हर महीने दी जाने वाली राशि (EMI)। इसमें मूलधन और ब्याज शामिल हैं।", "कैलकुलेटर के आँकड़े अनुमान हैं, प्रस्ताव नहीं।")),
+  principalRecovery: g(e("Principal Recovery", "The part of a payment that reduces the loan itself.", "Only this part lowers the outstanding principal."),
+    e("అసలు వసూలు", "చెల్లింపులో రుణాన్ని తగ్గించే భాగం.", "ఈ భాగం మాత్రమే బకాయి అసలును తగ్గిస్తుంది."),
+    e("मूलधन वसूली", "भुगतान का वह हिस्सा जो ऋण को घटाता है।", "केवल यही हिस्सा बकाया मूलधन कम करता है।")),
+  interestRecovery: g(e("Interest Recovery", "The part of a payment that goes towards interest.", "It does not reduce the loan principal."),
+    e("వడ్డీ వసూలు", "చెల్లింపులో వడ్డీకి వెళ్ళే భాగం.", "ఇది రుణ అసలును తగ్గించదు."),
+    e("ब्याज वसूली", "भुगतान का वह हिस्सा जो ब्याज में जाता है।", "इससे ऋण का मूलधन कम नहीं होता।")),
+  deductions: g(e("Monthly Deductions", "The amounts demanded from a member for a month: contributions, loan instalments and other items.", "Compare the demand with the amount actually recovered."),
+    e("నెలవారీ కోతలు", "ఒక నెలకు సభ్యుని నుండి కోరే మొత్తాలు: చందాలు, రుణ వాయిదాలు, ఇతరాలు.", "కోరిన మొత్తాన్ని నిజంగా వసూలైన దానితో పోల్చండి."),
+    e("मासिक कटौती", "किसी महीने के लिए सदस्य से माँगी गई राशियाँ: अंशदान, ऋण किस्त और अन्य मद।", "माँग की तुलना वास्तव में वसूली गई राशि से करें।")),
+  surety: g(e("Surety", "A member who agrees to answer for another member's loan if it is not repaid.", "Standing surety is a real responsibility. Know the loan before you agree."),
+    e("జామీను (ష్యూరిటీ)", "మరో సభ్యుడు రుణం తీర్చకపోతే బాధ్యత వహించడానికి అంగీకరించిన సభ్యుడు.", "జామీను ఇవ్వడం నిజమైన బాధ్యత. అంగీకరించే ముందు రుణ వివరాలు తెలుసుకోండి."),
+    e("ज़मानतदार (श्योरिटी)", "वह सदस्य जो दूसरे सदस्य का ऋण न चुकने पर ज़िम्मेदारी लेने को सहमत है।", "ज़मानत देना वास्तविक ज़िम्मेदारी है। सहमति से पहले ऋण को समझें।")),
+  nominee: g(e("Nominee", "A person a member names to receive what is due after the member.", "Keep nominee details and shares up to date. Changes need approval."),
+    e("నామినీ", "సభ్యుని తదనంతరం రావలసినది పొందడానికి సభ్యుడు పేర్కొన్న వ్యక్తి.", "నామినీ వివరాలు, వాటాలు తాజాగా ఉంచండి. మార్పులకు ఆమోదం అవసరం."),
+    e("नामांकित व्यक्ति", "वह व्यक्ति जिसे सदस्य अपने बाद देय राशि पाने के लिए नामित करता है।", "नामांकित का विवरण और हिस्सा अद्यतन रखें। बदलाव के लिए मंज़ूरी चाहिए।")),
+  openingBalance: g(e("Opening Balance", "The balance at the start of the period or account.", "Later credits and debits are added to or taken from this."),
+    e("ప్రారంభ నిల్వ", "కాలం లేదా ఖాతా మొదట్లో ఉన్న నిల్వ.", "తర్వాతి జమలు, ఖర్చులు దీనికి కలుపుతారు లేదా తీసివేస్తారు."),
+    e("प्रारंभिक शेष", "अवधि या खाते की शुरुआत का शेष।", "बाद की जमा और निकासी इसमें जोड़ी या घटाई जाती हैं।")),
+  closingBalance: g(e("Closing Balance", "The balance after all entries up to the date shown.", "It is the opening balance with later entries applied."),
+    e("ముగింపు నిల్వ", "చూపిన తేదీ వరకు అన్ని నమోదుల తర్వాత ఉన్న నిల్వ.", "ఇది ప్రారంభ నిల్వకు తర్వాతి నమోదులు వర్తింపజేసినది."),
+    e("अंतिम शेष", "दिखाई गई तारीख तक की सभी प्रविष्टियों के बाद का शेष।", "यह प्रारंभिक शेष पर बाद की प्रविष्टियाँ लागू करने के बाद की राशि है।")),
+  eligibility: g(e("Loan Eligibility", "Whether a member meets a scheme's conditions for a loan.", "The office decides eligibility under approved rules. A screen estimate is not approval."),
+    e("రుణ అర్హత", "సభ్యుడు ఒక పథకం రుణ షరతులను తీరుస్తున్నాడా అనేది.", "ఆమోదించిన నియమాల ప్రకారం కార్యాలయం అర్హత నిర్ణయిస్తుంది. తెరపై అంచనా ఆమోదం కాదు."),
+    e("ऋण पात्रता", "क्या सदस्य किसी योजना के ऋण की शर्तें पूरी करता है।", "पात्रता कार्यालय स्वीकृत नियमों से तय करता है। स्क्रीन का अनुमान मंज़ूरी नहीं है।")),
+  retirementSettlement: g(e("Retirement Settlement", "Closing a member's accounts with the Society at retirement.", "Amounts are confirmed only after the office verifies the records."),
+    e("పదవీ విరమణ సెటిల్‌మెంట్", "పదవీ విరమణ సమయంలో సొసైటీలో సభ్యుని ఖాతాల పరిష్కారం.", "కార్యాలయం రికార్డులు పరిశీలించిన తర్వాతే మొత్తాలు ఖరారవుతాయి."),
+    e("सेवानिवृत्ति निपटान", "सेवानिवृत्ति पर सोसायटी में सदस्य के खातों का निपटारा।", "कार्यालय द्वारा अभिलेख जाँचने के बाद ही राशि पक्की होती है।")),
+  overdue: g(e("Overdue Amount", "Money that was due and has not been paid.", "Contact the office early if you cannot pay on time."),
+    e("గడువు దాటిన బకాయి", "చెల్లించవలసి ఉండి ఇంకా చెల్లించని డబ్బు.", "సకాలంలో చెల్లించలేకపోతే ముందుగానే కార్యాలయాన్ని సంప్రదించండి."),
+    e("अतिदेय राशि", "वह धन जो देय था पर चुकाया नहीं गया।", "समय पर भुगतान न कर सकें तो जल्दी कार्यालय से संपर्क करें।")),
+  interestDue: g(e("Interest Due", "Interest that has become payable and is still to be paid.", "It is separate from the outstanding principal."),
+    e("చెల్లించవలసిన వడ్డీ", "చెల్లించవలసిన సమయం వచ్చి ఇంకా కట్టని వడ్డీ.", "ఇది బకాయి అసలు కంటే వేరు."),
+    e("देय ब्याज", "वह ब्याज जो देय हो चुका है और अभी चुकाना है।", "यह बकाया मूलधन से अलग है।")),
+} as const;
+export type TermId = keyof typeof GLOSSARY;
+
+export const TIP_TEXT: Record<Lang, { about: string; close: string; language: string; rule: string }> = {
+  en: { about: "About", close: "Close", language: "Explanation language", rule: "Society-specific rules apply only as officially approved. Ask the office if unsure." },
+  te: { about: "వివరణ", close: "మూసివేయండి", language: "వివరణ భాష", rule: "సొసైటీ ప్రత్యేక నియమాలు అధికారికంగా ఆమోదించిన మేరకే వర్తిస్తాయి. సందేహం ఉంటే కార్యాలయాన్ని అడగండి." },
+  hi: { about: "जानकारी", close: "बंद करें", language: "विवरण की भाषा", rule: "सोसायटी के नियम केवल आधिकारिक रूप से स्वीकृत रूप में लागू होते हैं। संदेह हो तो कार्यालय से पूछें।" },
+};

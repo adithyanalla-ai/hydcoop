@@ -78,6 +78,11 @@ async function act(admin: Page, ref: string, button: string, fill?: { remark?: s
   await admin.getByRole("button", { name: button, exact: true }).click();
 }
 
+async function switchLang(page: Page, name: string) {
+  await page.getByTestId("lang-menu").click();
+  await page.getByRole("button", { name, exact: true }).click();
+}
+
 test("public: one Board section with Director and Secretary first, and old URLs redirect", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Board of Co-op Credit Society" })).toHaveCount(1);
@@ -87,9 +92,9 @@ test("public: one Board section with Director and Secretary first, and old URLs 
   await expect(lead.nth(0)).toContainText("Director");
   await expect(lead.nth(1)).toContainText("Secretary");
   await expect(page.getByTestId("board-member")).toHaveCount(0);
-  await page.getByRole("button", { name: "తెలుగు" }).click();
+  await switchLang(page, "తెలుగు");
   await expect(page.locator("html")).toHaveAttribute("lang", "te");
-  await page.getByRole("button", { name: "English" }).click();
+  await switchLang(page, "English");
   for (const [from, to] of [["/leadership", /\/board$/], ["/directors", /\/board$/], ["/committee", /\/board$/], ["/login", /\/member\/login$/], ["/activate", /\/member\/forgot-password#activation$/], ["/staff-login", /\/admin\/login$/]] as const) {
     await page.goto(from); await expect(page).toHaveURL(to);
   }
@@ -399,7 +404,7 @@ test("login screen: validation, show and hide, Enter key, password-manager hints
   await page.waitForURL(/member\/dashboard/);
   await page.context().clearCookies();
   await page.goto("/member/login");
-  await page.getByRole("button", { name: "తెలుగు" }).click();
+  await switchLang(page, "తెలుగు");
   await expect(page.getByRole("heading", { name: "తిరిగి స్వాగతం" })).toBeVisible();
   await expect(page.getByLabel("ఉద్యోగి కోడ్", { exact: true })).toBeVisible();
   await page.locator('input[name="identifier"]').fill("EMP-D5200");
@@ -547,7 +552,7 @@ test("phone: no sideways scrolling and the menu reaches every member section", a
     await page.goto(p);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), p).toBeLessThanOrEqual(1);
   }
-  await page.locator("header summary").click();
+  await page.locator("header summary", { hasText: "menu" }).click();
   await page.getByRole("navigation", { name: "All pages" }).getByRole("link", { name: "Surety Details" }).click();
   await expect(page).toHaveURL(/sureties/);
 });
@@ -866,8 +871,13 @@ test("homepage photographs are private until an officer chooses them, then play 
   const editor = await as(browser, "content");
   await editor.goto("/admin/home-media");
   const shot = async (colour: string) => { const p = await editor.context().newPage(); await p.setViewportSize({ width: 900, height: 600 }); await p.setContent(`<body style="background:${colour}">`); const b = await p.screenshot(); await p.close(); return b; };
-  await editor.getByLabel(/^Photographs/).setInputFiles([file("one.png", "image/png", await shot("#086b3b")), file("two.png", "image/png", await shot("#a96917"))]);
+  const one = await shot("#086b3b");
+  await editor.getByLabel(/^Photographs/).setInputFiles([file("one.png", "image/png", one), file("two.png", "image/png", await shot("#a96917"))]);
   await editor.getByRole("button", { name: "Upload" }).click();
+  await expect(editor.getByTestId("home-photo")).toHaveCount(2);
+  await editor.getByLabel(/^Photographs/).setInputFiles([file("again.png", "image/png", one)]);
+  await editor.getByRole("button", { name: "Upload" }).click();
+  await expect(editor.getByText("This photograph is already in the library.")).toBeVisible();
   await expect(editor.getByTestId("home-photo")).toHaveCount(2);
   await expect(editor.getByRole("button", { name: "Save photograph" })).toHaveCount(0);
   const visitor = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
@@ -880,12 +890,17 @@ test("homepage photographs are private until an officer chooses them, then play 
   await expect(editor.getByTestId("home-status")).toContainText("none is published");
   const officer = await as(browser, "manager");
   await officer.goto("/admin/home-media");
-  for (const i of [0, 1]) {
-    const card = officer.getByTestId("home-photo").nth(i);
-    await card.getByLabel("Show on homepage").check();
-    await card.getByRole("button", { name: "Save photograph" }).click();
-    await expect(card.getByText("Shown", { exact: true })).toBeVisible();
-  }
+  await officer.getByLabel("These photographs are cleared for public display").check();
+  await officer.getByRole("button", { name: "Publish all that are not sensitive" }).click();
+  await expect(officer.getByText("2 shown")).toBeVisible();
+  await officer.getByLabel("Seconds per photograph").fill("4");
+  const saved = officer.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/admin/home-media"));
+  await officer.getByRole("button", { name: "Save homepage mode" }).click();
+  await (await saved).finished();
+  await officer.goto("/admin/home-media");
+  await expect(officer.getByLabel("Seconds per photograph")).toHaveValue("4");
+  await officer.goto("/admin/home-media/preview");
+  await expect(officer.getByTestId("home-hero")).toHaveAttribute("data-media", "photos");
   await visitor.reload();
   const stage = visitor.getByTestId("photo-sequence");
   await expect(stage.locator("img.slide-on")).toHaveAttribute("data-slide", "0");
@@ -898,10 +913,68 @@ test("homepage photographs are private until an officer chooses them, then play 
   for (const [width, height] of [[320, 700], [390, 844], [768, 1024], [1024, 700], [1176, 700], [1280, 720], [1440, 900], [1920, 1080]]) {
     await visitor.setViewportSize({ width, height });
     await visitor.goto("/");
-    for (const name of ["Access My Account", "Explore Services"]) await expect(panel.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    for (const name of ["Access My Account", "Explore Services"]) await expect(panel.getByRole("link", { name }), `${name} at ${width}x${height}`).toBeInViewport({ ratio: 1 });
     await expect(panel.locator("h1")).toBeInViewport({ ratio: 1 });
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await visitor.context().addCookies([{ name: "lang", value: "te", url: visitor.url() }]);
+  for (const width of [320, 1440]) {
+    await visitor.setViewportSize({ width, height: 800 });
+    await visitor.goto("/");
+    await expect(panel.getByTestId("hero-word")).toContainText("సొసైటీ");
+    await expect(panel.getByRole("link").first()).toBeInViewport({ ratio: 1 });
     expect(await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
   await officer.goto("/admin/home-media");
   await expect(officer.getByTestId("home-status")).toContainText("Animated photographs");
+});
+
+test("home shows nine services and the directory keeps every route", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#services").getByTestId("service-tile")).toHaveCount(9);
+  await page.getByRole("link", { name: "View All Services" }).click();
+  await expect(page).toHaveURL(/\/services$/);
+  const links = await page.getByTestId("service-tile").evaluateAll((els) => els.map((e) => (e.closest("a") ?? e.querySelector("a"))!.getAttribute("href")!));
+  for (const href of new Set(links.map((h) => h.split("#")[0]))) expect((await page.request.get(href)).status(), href).toBe(200);
+});
+
+test("three languages: interface, explanations and glossary", async ({ page }) => {
+  await signIn(page, "DEMO-0001");
+  await page.goto("/member/dashboard");
+  const balances = () => page.locator("main").innerText().then((s) => s.match(/₹[\d,.]+/g));
+  const before = await balances();
+  const tip = page.getByTestId("term-shareCapital").first();
+  await tip.click();
+  const open = page.locator(".tip:popover-open");
+  await expect(open).toBeVisible();
+  // The choices must be readable inside a navy card too.
+  await expect(open.getByRole("button", { name: "తెలుగు" })).toHaveCSS("color", "rgb(23, 35, 52)");
+  const url = page.url();
+  for (const [name, text] of [["తెలుగు", /[\u0C00-\u0C7F]{4}/], ["हिन्दी", /[\u0900-\u097F]{4}/]] as const) {
+    await open.getByRole("button", { name }).click();
+    await expect(open).toContainText(text);
+  }
+  expect(page.url()).toBe(url);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en"); // the explanation language is separate from the page
+  await page.keyboard.press("Escape");
+  await expect(open).toHaveCount(0);
+  await switchLang(page, "हिन्दी");
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  expect(await balances()).toEqual(before); // language never changes a figure
+  await page.goto("/faq#glossary");
+  await expect(page.getByTestId("glossary")).toContainText(/[\u0900-\u097F]{4}/);
+});
+
+test("no sideways scrolling at any supported width in any language", async ({ page, context }) => {
+  test.setTimeout(240_000);
+  for (const lang of ["en", "te", "hi"]) {
+    await context.addCookies([{ name: "lang", value: lang, url: "http://localhost:3200" }]);
+    for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of ["/", "/services", "/loan-schemes", "/faq", "/member/login"]) {
+        await page.goto(path);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${lang} ${width} ${path}`).toBeLessThanOrEqual(0);
+      }
+    }
+  }
 });

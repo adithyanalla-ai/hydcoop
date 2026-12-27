@@ -27,7 +27,7 @@ export function HomePhotoUploader() {
         <label className="block"><span className="label">Photographs (JPG or PNG, under 4 MB each)</span><input className="input" type="file" name="files" multiple accept="image/jpeg,image/png,image/webp" /></label>
         <label className="block"><span className="label">Description read aloud to visitors</span><input className="input" name="alt" required maxLength={150} defaultValue="Society event" /></label>
       </div>
-      <label className="flex min-h-11 items-start gap-2"><input type="checkbox" name="sensitive" className="mt-1 size-5 accent-society" />These are sensitive (hospital, funeral or children): require approval before showing.</label>
+      <label className="flex min-h-11 items-start gap-2"><input type="checkbox" name="sensitive" className="mt-1 size-5 accent-blue" />These are sensitive (hospital, funeral or children): require approval before showing.</label>
       <button className="btn" disabled={busy} aria-busy={busy}>{busy ? "Uploading…" : "Upload"}</button>
       <ul aria-live="polite">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>
     </form>

@@ -21,7 +21,7 @@ function Input({ f, error, show, hide }: { f: FieldDef; error?: string; show: st
           autoCapitalize={f.type === "code" ? "characters" : "none"} autoCorrect="off" spellCheck={false} aria-invalid={!!error} aria-describedby={note} />
         {f.type === "password" && (
           <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible} aria-label={visible ? hide : show}
-            className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-deep">
+            className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-ink">
             {visible ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
           </button>
         )}
@@ -46,7 +46,7 @@ export function CredentialForm({ action, fields, submit, busy, show, hide, aside
   return (
     <form action={run} onSubmit={check} noValidate className="space-y-4">
       {state.error && <p role="alert" className="fade-in rounded-xl bg-[#fdeceb] p-3 font-semibold text-[#9b1c14]">{state.error}</p>}
-      {state.ok && <p role="status" className="fade-in rounded-xl bg-[#e3f3e9] p-3 font-semibold text-society">{state.ok}</p>}
+      {state.ok && <p role="status" className="fade-in rounded-xl bg-[#e3f3e9] p-3 font-semibold text-green">{state.ok}</p>}
       {fields.map((f) => <Input key={f.name} f={f} error={missing[f.name]} show={show} hide={hide} />)}
       {aside}
       <button type="submit" className="btn w-full !min-h-12 text-lg" disabled={pending} aria-busy={pending}>

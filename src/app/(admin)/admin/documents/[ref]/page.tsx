@@ -40,9 +40,9 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
             const value = d.fields[f.key] ?? "", read = d.extracted[f.key], warn = problem(value, f), low = read?.confidence != null && read.confidence < 70 && read.value === value;
             return <label key={f.key} className="block min-w-0"><span className="label">{f.label}{f.required ? " *" : ""}</span>
               <input type="hidden" name={`type.${f.key}`} value={f.type ?? ""} />
-              <input key={value} className={`input ${warn && (value || f.required) ? "!border-bronze" : ""}`} name={`field.${f.key}`} defaultValue={value} readOnly={!open} />
+              <input key={value} className={`input ${warn && (value || f.required) ? "!border-blue" : ""}`} name={`field.${f.key}`} defaultValue={value} readOnly={!open} />
               <span className="block text-xs text-muted">{read ? `Read${read.confidence != null ? ` with ${read.confidence}% confidence` : ""}${read.value !== value ? `: “${read.value}”, corrected` : ""}. ` : ""}
-                {(warn || low) && <strong className="text-bronze-ink">{warn ?? "Low confidence: check the scan"}</strong>}</span></label>;
+                {(warn || low) && <strong className="text-navy">{warn ?? "Low confidence: check the scan"}</strong>}</span></label>;
           })}</div>
           {!membership && <Field label="Member's society number" name="societyNo" defaultValue={d.societyNo ?? ""} readOnly={!open} />}
           <Area label="Review notes" name="notes" defaultValue={d.notes ?? ""} readOnly={!open} />

@@ -37,12 +37,12 @@ export function PhotoEditor({ action, fields, landscape, needReason }: { action:
     startTransition(() => run(f));
   }, "image/jpeg", 0.9);
   const range = (label: string, v: number, set: (n: number) => void, min: number, max: number, step: number) => (
-    <label className="block text-sm font-semibold">{label}<input type="range" className="h-11 w-full accent-society" min={min} max={max} step={step} value={v} onChange={(e) => set(Number(e.target.value))} /></label>
+    <label className="block text-sm font-semibold">{label}<input type="range" className="h-11 w-full accent-blue" min={min} max={max} step={step} value={v} onChange={(e) => set(Number(e.target.value))} /></label>
   );
   return (
     <div className="space-y-3">
       {(state.error || error) && <p role="alert" className="font-semibold text-[#9b1c14]">{state.error || error}</p>}
-      {state.ok && <p role="status" className="font-semibold text-society">{state.ok}</p>}
+      {state.ok && <p role="status" className="font-semibold text-blue">{state.ok}</p>}
       <div className="flex flex-wrap gap-2">
         <label className="btn-2 cursor-pointer">Choose photograph<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" data-testid="photo-file" onChange={(e) => pick(e.target.files?.[0])} /></label>
         <label className="btn-2 cursor-pointer">Use camera<input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} /></label>
