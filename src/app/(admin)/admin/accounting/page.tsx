@@ -5,9 +5,11 @@ import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
 import { PageHead, SectionHead, Table, Field, Select, Badge } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
-import { saveLedgerAccount, proposeMapping, decideMapping, prepareJournal, actJournal, backfillBooks, closeYear } from "@/app/actions/finance";
+import { saveLedgerAccount, saveBankAccount, decideBankAccount, proposeMapping, decideMapping, prepareJournal, actJournal, backfillBooks, closeYear } from "@/app/actions/finance";
 import { formatINR } from "@/lib/money";
 import { today } from "@/lib/finance";
+import { Term } from "@/components/Term";
+import { getT } from "@/lib/i18n";
 
 interface Books {
   accounts: { id: string; code: string; name: string; type: string; money: string | null; active: boolean; test: boolean }[];
@@ -24,13 +26,15 @@ const WHAT: [string, string][] = [
 export default async function Page() {
   const me = await requireAdmin("finance.prepare", "finance.approve", "financial.read");
   const b = await rpc<Books>("books_overview");
+  const { lang } = await getT();
+  const banks = await rpc<{ id: string; name: string; bank: string; last4: string; ifsc: string | null; code: string; status: string; mine: boolean }[]>("bank_account_list");
   const prepare = me.perms.includes("finance.prepare"), approve = me.perms.includes("finance.approve");
   const options = b.accounts.filter((a) => a.active).map((a): [string, string] => [a.id, `${a.code} ${a.name}`]);
   return (
     <div className="space-y-6">
       <PageHead title="Accounting" intro="Double-entry books. The Society's chart of accounts and mappings have not been confirmed, so none are built in."><Link className="btn-2" href="/admin/books">Books and registers</Link></PageHead>
       {b.unbooked > 0 && <div className="card flex flex-wrap items-center justify-between gap-3"><p>{b.unbooked} posted transaction(s) are not yet in the books because a mapping was missing when they were approved.</p>{approve && <ActionForm action={backfillBooks}><Submit className="btn-2"><T s="Add them now" /></Submit></ActionForm>}</div>}
-      <section><SectionHead title="Journals" />
+      <section><SectionHead title="Journals" term={<Term id="journal" lang={lang} />} />
         {prepare && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">New receipt, payment, contra or adjustment voucher</summary>
           <ActionForm action={prepareJournal} className="mt-4 grid gap-3 sm:grid-cols-4">
             <input type="hidden" name="key" value={randomUUID()} />
@@ -49,7 +53,7 @@ export default async function Page() {
             j.status === "Pending approval" && approve && !j.mine ? <ActionForm key="a" action={actJournal} className="space-y-2"><input type="hidden" name="id" value={j.id} /><Field label="Reason (to reject)" name="reason" /><div className="flex gap-2"><Submit name="decision" value="approve"><T s="Approve" /></Submit><Submit className="btn-2" name="decision" value="reject"><T s="Reject" /></Submit></div></ActionForm>
               : j.status === "Posted" && prepare && !j.fromVoucher && j.kind !== "reversal" && j.kind !== "closing" ? <ActionForm key="a" action={actJournal} className="space-y-2"><input type="hidden" name="id" value={j.id} /><Field label="Reason" name="reason" required minLength={5} /><Submit className="btn-2" name="decision" value="reverse"><T s="Reverse" /></Submit></ActionForm> : ""])} />
       </section>
-      <section><SectionHead title="Chart of accounts" />
+      <section><SectionHead title="Chart of accounts" term={<Term id="ledgerAccount" lang={lang} />} />
         {approve && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Add a ledger account</summary>
           <ActionForm action={saveLedgerAccount} className="mt-4 grid gap-3 sm:grid-cols-4">
             <Field label="Code" name="code" required maxLength={20} /><Field label="Name" name="name" required maxLength={80} />
@@ -59,7 +63,17 @@ export default async function Page() {
             <div><Submit><T s="Save" /></Submit></div></ActionForm></details>}
         <Table head={["Code", "Name", "Type", "Cash or bank", "Basis"]} empty="No ledger accounts. They must be entered from the Society's own chart." rows={b.accounts.map((a) => [a.code, a.name, a.type, a.money ?? "", a.test ? "Test only" : "Confirmed"])} />
       </section>
-      <section><SectionHead title="Posting mappings" />
+      <section id="banks"><SectionHead title="Bank accounts" term={<Term id="bankBalance" lang={lang} />} />
+        {prepare && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Add a bank account</summary>
+          <ActionForm action={saveBankAccount} className="mt-4 grid gap-3 sm:grid-cols-3">
+            <Field label="Account nickname" name="name" required minLength={3} maxLength={60} /><Field label="Bank name" name="bank" required maxLength={60} />
+            <Field label="Last four digits only" name="last4" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} /><Field label="IFSC (optional)" name="ifsc" maxLength={11} />
+            <Field label="Ledger account code" name="code" required list="gl-codes" hint="A ledger account marked as bank" /><div><Submit><T s="Propose" /></Submit></div></ActionForm></details>}
+        <Table head={["Account", "Bank", "Ledger account code", "Status", "Action"]} empty="No bank accounts. Transactions are not tied to an account until one is approved."
+          rows={banks.map((x) => [`${x.name} (…${x.last4})`, `${x.bank}${x.ifsc ? ` · ${x.ifsc}` : ""}`, x.code, <Badge key="s" value={x.status} />,
+            approve && x.status !== "Closed" ? <ActionForm key="a" action={decideBankAccount} className="flex gap-2"><input type="hidden" name="id" value={x.id} />{x.status === "Draft" && !x.mine && <Submit name="decision" value="approve"><T s="Approve" /></Submit>}<Submit className="btn-2" name="decision" value="close"><T s="Close" /></Submit></ActionForm> : ""])} />
+      </section>
+      <section><SectionHead title="Posting mappings" term={<Term id="postingMapping" lang={lang} />} />
         {prepare && options.length > 1 && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Propose a mapping</summary>
           <ActionForm action={proposeMapping} className="mt-4 grid gap-3 sm:grid-cols-4">
             <Select label="Transaction" name="what" options={WHAT} /><Select label="Debit account" name="debit" options={options} /><Select label="Credit account" name="credit" options={options} />

@@ -21,8 +21,13 @@ export async function Figure({ id, card, query, big }: { id: string; card: Card;
     </div>
   );
 }
-const termFor = (id: string): TermId | undefined => ({ bal_share: "shareCapital", bal_thrift: "regularThrift", bal_voluntary: "voluntaryThrift", bal_mbf: "mbf" } as Record<string, TermId>)[id]
-  ?? (/outstanding/.test(id) ? "outstandingLoan" : /interest/.test(id) ? "interestRecovery" : /principal/.test(id) ? "principalRecovery" : /demand/.test(id) ? "deductions" : /overdue/.test(id) ? "overdue" : /saving/.test(id) ? "totalSavings" : undefined);
+const TERMS: Record<string, TermId> = {
+  bal_share: "shareCapital", bal_thrift: "regularThrift", bal_voluntary: "voluntaryThrift", bal_mbf: "mbf", bal_savings: "totalSavings",
+  loan_outstanding: "outstandingLoan", loan_interest_due: "interestDue", loans_sanctioned: "loansSanctioned", loans_disbursed: "loansDisbursed",
+  principal_recovered: "principalRecovery", interest_recovered: "interestRecovery", demand: "deductions", recovery: "deductions", demand_recovered: "deductions",
+  demand_pending: "overdue", loans_overdue: "overdue", settlements: "retirementSettlement", unreconciled: "unreconciled", loan_apps_approve: "awaitingApproval",
+};
+const termFor = (id: string): TermId | undefined => TERMS[id];
 export function Figures({ ids, cards, query, big, className = "" }: { ids: string[]; cards: Record<string, Card>; query: string; big?: boolean; className?: string }) {
   const shown = ids.filter((i) => cards[i]);
   return shown.length ? <dl className={`grid gap-2.5 ${big ? "grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" : "grid-cols-2 md:grid-cols-4 2xl:grid-cols-7"} ${className}`}>{shown.map((i) => <Figure key={i} id={i} card={cards[i]} query={query} big={big} />)}</dl> : null;

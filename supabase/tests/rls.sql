@@ -803,6 +803,31 @@ insert into t.results(name, ok) select 'balanced opening balances become a pendi
 select public.import_create('documents','d.csv','["a"]','[["1"]]') as xb \gset
 select t.refused('accounts cannot validate member document references', format('select public.import_stage(%L, ''{}'', ''[]'')', :'xb'));
 
+-- Email queue
+reset role;
+insert into t.results(name, ok) select 'nothing is queued while email is off', count(*) = 0 from email_outbox;
+update members set email = 'member-b@mail.org' where id = :mb;
+set request.jwt.claim.sub = :ac; set role authenticated;
+select t.refused('accounts cannot switch email on', 'select public.email_set(true)');
+select t.refused('accounts cannot take queued mail', 'select public.mail_claim(5)');
+select t.refused('accounts cannot read the mail queue', 'select count(*) from email_outbox');
+reset role;
+update app_settings set value = 'true' where key = 'email_enabled';
+insert into notifications(member_id, title, href) values (:mb, 'Loan of Rs 5,000 recorded', '/member/dashboard');
+insert into t.results(name, ok) select 'a notification queues a message that repeats none of its details', count(*) = 1 and bool_and(subject || body !~ '5,000|Loan') from email_outbox where to_email = 'member-b@mail.org';
+update members set email = 'nobody@members.invalid' where id = :mb;
+insert into notifications(member_id, title, href) values (:mb, 'x', '/member/dashboard');
+insert into t.results(name, ok) select 'placeholder addresses are never mailed', count(*) = 1 from email_outbox;
+set role service_role;
+select (public.mail_claim(5)->0->>'id')::bigint as mail \gset
+insert into t.results(name, ok) select 'a taken message is not handed out twice', public.mail_claim(5) = '[]'::jsonb;
+select public.mail_done(:mail, false, 'ETIMEDOUT');
+insert into t.results(name, ok) select 'a failed message is retried', jsonb_array_length(public.mail_claim(5)) = 1;
+select public.mail_done(:mail, true);
+reset role;
+insert into t.results(name, ok) select 'a delivered message is marked sent', status = 'Sent' and attempts = 2 from email_outbox where id = :mail;
+update app_settings set value = 'false' where key = 'email_enabled';
+
 reset role;
 
 \o

@@ -21,6 +21,18 @@ const amount = (f: FormData, k: string) => {
 export async function saveLedgerAccount(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => { await rpc("gl_account_save", { p: JSON.stringify({ code: s(f, "code", 20), name: s(f, "name", 80), type: s(f, "type", 20), money: s(f, "money", 10), test: f.get("official") !== "on" }) }); });
 }
+export async function saveBankAccount(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    await rpc("bank_account_save", { p: JSON.stringify({ name: s(f, "name", 60), bank: s(f, "bank", 60), last4: s(f, "last4", 4), ifsc: s(f, "ifsc", 11), code: s(f, "code", 20) }) });
+    return "Proposed. Another officer must approve it.";
+  });
+}
+export async function decideBankAccount(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("bank_account_decide", { p_id: s(f, "id", 40), p_approve: s(f, "decision", 10) === "approve" }); });
+}
+export async function chooseRoute(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("voucher_set_bank", { p_id: s(f, "id", 40), p_choice: s(f, "route", 40) }); });
+}
 export async function proposeMapping(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => {
     const [kind, component] = s(f, "what", 60).split(":");
@@ -59,7 +71,8 @@ export async function closeYear(_: FormState, f: FormData): Promise<FormState> {
 export async function proposeRule(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => {
     const domain = s(f, "domain", 40), max = amount(f, "max"), method = s(f, "method", 30);
-    const value = domain === "approval.sanctioner_releases" ? { allow: "true" } : domain.startsWith("approval.") ? { max_paise: max } : domain === "loan.repayment" ? { method } : {};
+    const stages = [1, 2, 3, 4].flatMap((i) => { const above = amount(f, `above${i}`), by = s(f, `by${i}`, 20); return by && above !== null ? [{ above_paise: String(above), by }] : []; });
+    const value = domain === "approval.levels" ? { stages } : domain === "approval.sanctioner_releases" ? { allow: "true" } : domain.startsWith("approval.") ? { max_paise: max } : domain === "loan.repayment" ? { method } : {};
     await rpc("rule_propose", { p_domain: domain, p_value: JSON.stringify(value), p_note: s(f, "note", 500), p_from: s(f, "from", 10) });
     return "Proposed. It has no effect until another officer approves it.";
   });

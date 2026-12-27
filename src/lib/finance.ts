@@ -1,7 +1,7 @@
 import { formatINR } from "./money";
 
 export const CLAIM_KINDS: [string, string][] = [["welfare", "Welfare"], ["scholarship", "Scholarship"], ["family", "Family assistance"], ["mbf", "Member Benefit Fund"], ["retirement", "Retirement settlement"]];
-export const RULE_DOMAINS: [string, string][] = [["approval.payment", "Payment approval limit"], ["approval.loan_sanction", "Loan sanction limit"], ["approval.claim_sanction", "Claim sanction limit"], ["approval.sanctioner_releases", "Sanctioning officer may release payment"],
+export const RULE_DOMAINS: [string, string][] = [["approval.levels", "Additional approval stages"], ["approval.payment", "Payment approval limit"], ["approval.loan_sanction", "Loan sanction limit"], ["approval.claim_sanction", "Claim sanction limit"], ["approval.sanctioner_releases", "Sanctioning officer may release payment"],
   ["loan.repayment", "Loan repayment method"], ["loan.interest", "Loan interest"], ["recovery.allocation", "Recovery allocation"], ["surety", "Sureties"], ["share", "Share capital"], ["thrift", "Thrift"], ["mbf", "Member Benefit Fund"], ["welfare", "Welfare"], ["retirement", "Retirement"]];
 export const BOOK_REPORTS: [string, string][] = [["trial_balance", "Trial balance"], ["income_expenditure", "Income and expenditure"], ["cash_book", "Cash book"], ["bank_book", "Bank book"], ["ledger", "General ledger"],
   ["unbooked", "Transactions not yet in the books"], ["loan_register", "Loan register"], ["overdue", "Overdue principal"], ["surety_register", "Surety register"], ["claims", "Welfare and retirement claims"], ["payroll_recovery", "Salary recovery reconciliation"], ["reconciliation", "Bank reconciliation"]];

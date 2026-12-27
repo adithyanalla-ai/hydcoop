@@ -9,6 +9,7 @@ import { isDemo, sessionSecret } from "@/lib/config";
 import { sign, verify } from "@/lib/token";
 import { fmtDate } from "@/lib/rules";
 import { UPLOAD_COOKIE } from "@/lib/upload";
+import { flushSoon } from "@/lib/mail";
 import { run, s } from "./run";
 import type { FormState } from "@/components/client";
 
@@ -93,7 +94,7 @@ export async function verifyApplication(_: FormState, f: FormData): Promise<Form
 export async function decideApplication(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => {
     const action = s(f, "action", 10);
-    await rpc("application_decide", { p_ref: s(f, "ref", 30), p_action: action, p_note: s(f, "note", 500), p_society_no: s(f, "societyNo", 20) });
+    await rpc("application_decide", { p_ref: s(f, "ref", 30), p_action: action, p_note: s(f, "note", 500), p_society_no: s(f, "societyNo", 20) }); flushSoon();
     return action === "approve" ? "Membership approved. Create online access under Member Accounts." : "Recorded.";
   });
 }

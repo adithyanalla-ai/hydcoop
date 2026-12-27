@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { rpc } from "@/data/rpc";
 import { SectionHead } from "@/components/ui";
+import { Term } from "@/components/Term";
+import { getT } from "@/lib/i18n";
+import type { TermId } from "@/lib/glossary";
 import { formatINR } from "@/lib/money";
 import type { Claim } from "@/data/types";
 import type { Report } from "@/lib/finance";
@@ -28,10 +31,15 @@ export async function FinanceMetrics({ perms }: { perms: string[] }) {
       ["Claims awaiting action", String(claims.filter((c) => ["Submitted", "Verified", "Approved"].includes(c.status)).length), "/admin/claims", "Now"]] as [string, string | null, string, string][] : []),
   ];
   if (!tiles.length) return null;
+  const { t, lang } = await getT();
+  const terms: Record<string, TermId> = { "Cash balance": "cashBalance", "Bank balance (books)": "bankBalance", "Surplus or (deficit)": "surplus", "Unreconciled statement lines": "unreconciled",
+    "Transactions awaiting approval": "awaitingApproval", "Welfare paid": "claimsPaid", "Retirement settlements paid": "retirementSettlement", "Claims awaiting action": "awaitingApproval" };
   return (
     <section data-testid="finance-metrics"><SectionHead title="Books, claims and reconciliation" />
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{tiles.map(([label, value, href, when]) => <li key={label}><Link href={href} className="card art-card block !p-4">
-        <span className="block text-sm text-muted">{label}</span><span className="money block text-2xl font-bold text-navy">{value ?? <span className="text-base font-semibold text-muted">Not available</span>}</span><span className="block text-xs text-muted">{when}</span></Link></li>)}</ul>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{tiles.map(([label, value, href, when]) => <li key={label} className="card art-card relative !p-4">
+        <span className="block text-sm text-muted">{t(label)} <Term id={terms[label]} lang={lang} /></span>
+        <Link href={href} aria-label={`${t(label)}: ${value ?? t("Not available")}`} className="money block text-2xl font-bold text-navy after:absolute after:inset-0 after:rounded-xl">{value ?? <span className="text-base font-semibold text-muted">{t("Not available")}</span>}</Link>
+        <span className="block text-xs text-muted">{t(when)}</span></li>)}</ul>
     </section>
   );
 }

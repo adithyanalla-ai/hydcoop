@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { rateLimit } from "@/lib/ratelimit";
 import { secondFactorDue } from "@/lib/mfa";
+import { flushSoon } from "@/lib/mail";
 import { canAuthenticate, endSession, passwordIsRight, privileged, setPassword, startSession } from "@/lib/identity";
 import { passwordProblem } from "@/lib/password";
 import { redeemRecoveryLink, sendRecoveryLink } from "@/lib/recovery";
@@ -69,6 +70,7 @@ export async function changePassword(_: FormState, f: FormData): Promise<FormSta
   const first = !!me.account?.mustChange;
   await setPassword(me.uid, next);
   const epoch = await privileged<number>("password_replaced", { p_user: me.uid });
+  flushSoon();
   // Every earlier session has just been ended, so this one is started afresh.
   await startSession(me.uid, found.email!, next, epoch);
   if (first) redirect("/member/dashboard");

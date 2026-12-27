@@ -1,11 +1,33 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { validateUpload, imageSize } from "./upload";
+import { validateUpload, imageSize, sniff } from "./upload";
+import { screen } from "./scan";
 import { rpc, UserError } from "@/data/rpc";
 import { blobs } from "@/data/demo-db";
 import { supabase } from "./supabase";
 import { privileged, privilegedUpload } from "./identity";
 import { isDemo } from "./config";
+
+/** Refuses unsafe files before any record refers to them. A refused file is logged and, where the server holds the
+    service key, kept in the private quarantine bucket, which no application role can read. */
+export async function screenUpload(bytes: Uint8Array, online = false) {
+  const mime = sniff(bytes);
+  if (!mime) return;
+  const result = await screen(bytes, mime);
+  if (result.clean) return;
+  if (result.quarantine) {
+    const sha = createHash("sha256").update(bytes).digest("hex");
+    let path: string | null = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.quarantine`;
+    try {
+      if (isDemo) blobs.set(`quarantine/${path}`, bytes);
+      else await privilegedUpload("quarantine", path, bytes, "application/octet-stream");
+    } catch { path = null; }
+    const record = { p_sha: sha, p_size: bytes.length, p_reason: result.reason, p_path: path };
+    try { if (online) await privileged("quarantine_record_online", record); else await rpc("quarantine_record", record); }
+    catch { console.error("quarantine record failed"); }
+  }
+  throw new UserError(`The file was refused. ${result.reason}`);
+}
 
 export type Bucket = "member-photos" | "nominee-photos" | "member-documents" | "nominee-documents" | "grievance-attachments" | "financial-documents" | "public-content";
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" } as const;
@@ -15,6 +37,7 @@ export async function saveUpload(file: unknown, bucket: Bucket, allow: "image" |
   if (!(file instanceof File) || file.size === 0) return null;
   if (file.size > 4 * 1024 * 1024) throw new UserError("The file is larger than 4 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());
+  await screenUpload(bytes);
   const v = validateUpload(bytes, allow);
   if ("error" in v) throw new UserError(v.error);
   const path = `${owner ?? "public"}/${crypto.randomUUID()}.${EXT[v.mime]}`;
@@ -32,6 +55,7 @@ export async function saveApplicationDoc(file: unknown, applicationId: string, r
   if (!(file instanceof File) || file.size === 0) throw new UserError("Choose a file.");
   if (file.size > 4 * 1024 * 1024) throw new UserError("The file is larger than 4 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());
+  await screenUpload(bytes);
   const v = validateUpload(bytes, "document");
   if ("error" in v) throw new UserError(v.error);
   const path = `applications/${applicationId}/${crypto.randomUUID()}.${EXT[v.mime]}`;
@@ -49,10 +73,11 @@ export async function saveUploads(files: unknown[], bucket: Bucket, owner: strin
   return ids;
 }
 const cleanName = (n: string) => n.replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 80) || "upload";
-async function checked(file: unknown, allow: "image" | "document") {
+async function checked(file: unknown, allow: "image" | "document", online = false) {
   if (!(file instanceof File) || file.size === 0) throw new UserError("Choose a file.");
   if (file.size > 4 * 1024 * 1024) throw new UserError("The file is larger than 4 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());
+  await screenUpload(bytes, online);
   const v = validateUpload(bytes, allow);
   if ("error" in v) throw new UserError(v.error);
   return { bytes, mime: v.mime, name: cleanName(file.name) };
@@ -68,9 +93,10 @@ export async function saveDigiFile(file: unknown, doc: { id: string; ref: string
 /** An upload by an online applicant, who has no account: the web server stores it with its own key. */
 export async function saveOnlineDoc(file: unknown, ref: string, kind: string) {
   if (!(file instanceof File) || file.size === 0) return;
-  const f = await checked(file, kind === "member-photo" || kind === "nominee-photo" ? "image" : "document");
+  // The reference is checked first so that strangers cannot fill the quarantine.
   const id = await privileged<string | null>("application_upload_slot", { p_ref: ref });
   if (!id) return; // the same answer whether or not the reference exists
+  const f = await checked(file, kind === "member-photo" || kind === "nominee-photo" ? "image" : "document", true);
   const path = `applications/${id}/${crypto.randomUUID()}.${EXT[f.mime]}`;
   if (isDemo) blobs.set(`member-documents/${path}`, f.bytes);
   else await privilegedUpload("member-documents", path, f.bytes, f.mime);

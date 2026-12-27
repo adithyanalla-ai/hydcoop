@@ -595,4 +595,5 @@ export const hi: Record<string, string> = {
   "Enter the new password again.": "नया पासवर्ड दोबारा दर्ज करें।",
   "10 to 72 characters with a capital letter, a small letter and a number.": "10 से 72 अक्षर, जिनमें एक बड़ा अक्षर, एक छोटा अक्षर और एक अंक हो।",
   "Your password has been changed. Sign in with the new password.": "आपका पासवर्ड बदल दिया गया है। नए पासवर्ड से साइन इन करें।",
+  "Not available": "उपलब्ध नहीं",
 };

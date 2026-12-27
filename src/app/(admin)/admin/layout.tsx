@@ -9,6 +9,7 @@ import { getT } from "@/lib/i18n";
 const ITEMS: [string, string, string, typeof Users, string[]][] = [
   ["Overview", "/admin/dashboard", "Management overview", LayoutDashboard, []],
   ["Overview", "/admin/posting", "Posting and approvals", ClipboardCheck, ["finance.prepare", "finance.approve"]],
+  ["Overview", "/admin/approvals", "Additional approvals", ClipboardCheck, ["finance.endorse", "finance.approve"]],
   ["Membership", "/admin/members", "Members", Users, ["members.read"]],
   ["Membership", "/admin/applications", "Membership Applications", ClipboardCheck, ["members.read"]],
   ["Membership", "/admin/nominees", "Nominees", UsersRound, ["nominees.write", "nominees.approve"]],
@@ -26,7 +27,7 @@ const ITEMS: [string, string, string, typeof Users, string[]][] = [
   ["Financial operations", "/admin/imports", "Data Imports", Upload, ["imports.stage", "imports.approve"]],
   ["Financial operations", "/admin/financial-records", "Financial Records", Wallet, ["financial.read"]],
   ["Welfare and retirement", "/admin/claims", "Claims and settlements", HeartHandshake, ["claims.process", "claims.approve", "finance.prepare", "finance.approve"]],
-  ["Document management", "/admin/documents", "Document Digitisation", ScanLine, ["documents.read"]],
+  ["Document management", "/admin/documents", "Document Digitisation", ScanLine, ["documents.read", "documents.financial"]],
   ["Grievances", "/admin/grievances", "Grievances & Requests", MessagesSquare, ["grievances.manage"]],
   ["Grievances", "/admin/correspondence", "Inward & Outward", Mail, ["correspondence"]],
   ["Reports", "/admin/books", "Books and registers", FileBarChart, ["financial.read", "finance.prepare", "finance.approve"]],

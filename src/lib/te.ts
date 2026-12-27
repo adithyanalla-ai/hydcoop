@@ -595,4 +595,5 @@ export const te: Record<string, string> = {
   'Enter the new password again.': 'కొత్త పాస్‌వర్డ్‌ను మళ్లీ నమోదు చేయండి.',
   '10 to 72 characters with a capital letter, a small letter and a number.': '10 నుండి 72 అక్షరాలు; ఒక పెద్ద అక్షరం, ఒక చిన్న అక్షరం, ఒక అంకె ఉండాలి.',
   'Your password has been changed. Sign in with the new password.': 'మీ పాస్‌వర్డ్ మార్చబడింది. కొత్త పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి.',
+  'Not available': 'అందుబాటులో లేదు',
 };

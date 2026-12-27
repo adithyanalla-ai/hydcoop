@@ -15,10 +15,11 @@ import type { TableRow } from "@/lib/ocr/table";
 
 const KINDS: [string, string][] = [["page", "Form page"], ["member-photo", "Member photograph"], ["nominee-photo", "Nominee photograph"], ["support", "Supporting document"]];
 export default async function Page({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ member?: string }> }) {
-  const me = await requireAdmin("documents.read");
+  const me = await requireAdmin("documents.read", "documents.financial");
   const d = await rpc<DigiDocument | null>("digi_get", { p_ref: (await params).ref.slice(0, 30) });
   if (!d) notFound();
-  const open = me.perms.includes("documents.process") && ["Uploaded", "Review"].includes(d.status), membership = d.category === "membership";
+  const financialOnly = !me.perms.includes("documents.process");
+  const open = (!financialOnly || (me.perms.includes("documents.financial") && ["recovery-statement", "financial"].includes(d.category))) && ["Uploaded", "Review"].includes(d.status), membership = d.category === "membership";
   const labels = Object.fromEntries(d.template.fields.map((f) => [f.key, f.label]));
   const { _table, ...extracted } = d.extracted as DigiDocument["extracted"] & { _table?: { rows: TableRow[] } };
   const financial = ["recovery-statement", "financial"].includes(d.category);
