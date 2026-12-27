@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { rateLimit } from "@/lib/ratelimit";
 import { secondFactorDue } from "@/lib/mfa";
+import { flushSoon } from "@/lib/mail";
 import { canAuthenticate, endSession, passwordIsRight, privileged, setPassword, startSession } from "@/lib/identity";
 import { passwordProblem } from "@/lib/password";
+import { redeemRecoveryLink, sendRecoveryLink } from "@/lib/recovery";
 import { getSession } from "@/lib/session";
 import { getT } from "@/lib/i18n";
 import type { FormState } from "@/components/client";
@@ -68,10 +70,45 @@ export async function changePassword(_: FormState, f: FormData): Promise<FormSta
   const first = !!me.account?.mustChange;
   await setPassword(me.uid, next);
   const epoch = await privileged<number>("password_replaced", { p_user: me.uid });
+  flushSoon();
   // Every earlier session has just been ended, so this one is started afresh.
   await startSession(me.uid, found.email!, next, epoch);
   if (first) redirect("/member/dashboard");
   return { ok: t("Your password has been changed.") };
+}
+
+const SENT = "If that address belongs to an administrator account, a reset link has been sent to it. The link can be used once and expires.";
+const BAD_LINK = "This reset link is not valid or has expired. Request a new one.";
+
+/** The answer is the same whether or not the address is registered. */
+export async function requestReset(_: FormState, f: FormData): Promise<FormState> {
+  const { t } = await getT();
+  if (!canAuthenticate()) return { error: t(NOT_CONFIGURED) };
+  const email = String(f.get("identifier") ?? "").trim().toLowerCase().slice(0, 100);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: t("Enter your registered email address.") };
+  const ip = await source();
+  if (!rateLimit(`ip:recover:${ip}`, Number(process.env.AUTH_IP_LIMIT || 10), 15 * 60_000)) return { error: t(TOO_MANY) };
+  if (await privileged<boolean>("recovery_begin", { p_email: email, p_source: ip })) await sendRecoveryLink(email);
+  return { ok: t(SENT) };
+}
+
+export async function resetPassword(_: FormState, f: FormData): Promise<FormState> {
+  const { t } = await getT();
+  if (!canAuthenticate()) return { error: t(NOT_CONFIGURED) };
+  const next = String(f.get("next") ?? "").slice(0, 100), again = String(f.get("again") ?? "").slice(0, 100);
+  // Checked first, so that a weak or mistyped password does not use up the link.
+  const problem = passwordProblem(next, "");
+  if (problem) return { error: t(problem) };
+  if (next !== again) return { error: t("The new passwords do not match.") };
+  if (!rateLimit(`ip:reset:${await source()}`, Number(process.env.AUTH_IP_LIMIT || 10), 15 * 60_000)) return { error: t(TOO_MANY) };
+  const who = await redeemRecoveryLink(String(f.get("token") ?? "").slice(0, 200));
+  if (!who) return { error: t(BAD_LINK) };
+  const id = who.id ?? (await privileged<Begin>("login_begin", { p_kind: "admin", p_identifier: who.email, p_source: "recovery" })).userId;
+  if (!id || !(await privileged<boolean>("recovery_allowed", { p_user: id }))) return { error: t(BAD_LINK) };
+  await setPassword(id, next);
+  // Ends every earlier session and records the change.
+  await privileged("password_replaced", { p_user: id });
+  redirect("/admin/login?reset=done");
 }
 
 export async function logout() {

@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { hasBackend } from "@/lib/config";
 import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
@@ -35,8 +36,8 @@ export default async function Page() {
           </p>
           {isDemo && !isLaunchPresentation() && (
             <div className="mt-4 rounded-xl border border-line bg-cloud p-3 text-sm" data-testid="demo-accounts">
-              <p><strong>Demo accounts</strong> (fictional data). Password is <code>Password@</code> followed by the employee code.</p>
-              <ul className="mt-1 list-disc pl-5"><li><code>EMP-D5200</code> serving, two active loans</li><li><code>EMP-D5201</code> serving</li><li><code>EMP-D5203</code> retired</li><li><code>004512</code> leading zeroes</li><li><code>EMP-D5202</code> first sign-in, must change password</li></ul>
+              <p><strong><T s="Demo accounts" /></strong>{" "}<T s="(fictional data). Password is" />{" "}<code><T s="Password@" /></code>{" "}<T s="followed by the employee code." /></p>
+              <ul className="mt-1 list-disc pl-5"><li><code><T s="EMP-D5200" /></code>{" "}<T s="serving, two active loans" /></li><li><code><T s="EMP-D5201" /></code>{" "}<T s="serving" /></li><li><code><T s="EMP-D5203" /></code>{" "}<T s="retired" /></li><li><code>004512</code>{" "}<T s="leading zeroes" /></li><li><code><T s="EMP-D5202" /></code>{" "}<T s="first sign-in, must change password" /></li></ul>
             </div>
           )}
         </section>

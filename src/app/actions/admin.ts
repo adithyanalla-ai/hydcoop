@@ -6,6 +6,10 @@ import { rpc, UserError } from "@/data/rpc";
 import { saveUpload } from "@/lib/files";
 import { parsePaise } from "@/lib/money";
 import { IMPORT_KINDS, mapRows, type ImportKind } from "@/lib/import";
+import { flushOutbox, mailMissing, send } from "@/lib/mail";
+import { isDemo } from "@/lib/config";
+import { supabase } from "@/lib/supabase";
+import { requireAdmin } from "@/lib/session";
 import { run, s } from "./run";
 import type { FormState } from "@/components/client";
 
@@ -53,7 +57,7 @@ export async function decideNomination(_: FormState, f: FormData): Promise<FormS
   return run(async () => { await rpc("nomination_decide", { p_version: s(f, "version", 40), p_approve: f.get("decision") === "approve" }); });
 }
 export async function advanceLoan(_: FormState, f: FormData): Promise<FormState> {
-  return run(async () => { await rpc("loan_advance", { p_id: s(f, "id", 40), p_to: s(f, "to", 40) }); return "Updated. No ledger entry is posted: accounting stays in Smart CBS."; });
+  return run(async () => { await rpc("loan_advance", { p_id: s(f, "id", 40), p_to: s(f, "to", 40) }); return "Updated."; });
 }
 
 export async function saveContent(_: FormState, f: FormData): Promise<FormState> {
@@ -157,6 +161,40 @@ export async function decideImport(_: FormState, f: FormData): Promise<FormState
     const n = await rpc<number>("import_decide", { p_batch: s(f, "id", 40), p_accept: accept, p_as_of: s(f, "asOf", 10) || new Date().toISOString().slice(0, 10) });
     return accept ? `Imported ${n} row(s). Balance differences were posted as traceable adjustments.` : "Discarded.";
   });
+}
+export async function sendImportEntries(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const n = await rpc<number>("import_to_entries", { p_batch: s(f, "id", 40), p_as_of: s(f, "asOf", 10) || new Date().toISOString().slice(0, 10) });
+    return `${n} row(s) sent for approval. Nothing is posted until a second officer approves.`;
+  });
+}
+export async function attachReference(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const member = s(f, "member", 40), photo = s(f, "type", 60) === "Photograph";
+    const file = await saveUpload(f.get("file"), photo ? "member-photos" : "member-documents", photo ? "image" : "document", member);
+    if (!file) throw new UserError("Choose a file.");
+    await rpc("document_reference_attach", { p_id: s(f, "ref", 40), p_file: file });
+    return "File attached to the member.";
+  });
+}
+export async function setEmail(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { const on = f.get("enabled") === "on"; await rpc("email_set", { p_enabled: on }); return on ? "Email notifications are on." : "Email notifications are off."; });
+}
+/** Goes only to the signed-in officer's own address, so it cannot be used to mail anyone else. */
+export async function testEmail(): Promise<FormState> {
+  return run(async () => {
+    await requireAdmin("settings.manage");
+    const missing = mailMissing();
+    if (missing.length) throw new UserError(`Set these on the server first: ${missing.join(", ")}.`);
+    const to = isDemo ? "officer@example.org" : (await (await supabase()).auth.getUser()).data.user?.email;
+    if (!to || to.endsWith(".invalid")) throw new UserError("Your sign-in has no email address to send to.");
+    try { await send({ to, subject: "Test message", body: "Email from the Society website is working." }); }
+    catch (e) { throw new UserError(`The mail server refused the message (${(e as { code?: string }).code ?? "no code"}). Check the SMTP settings.`); }
+    return isDemo ? "Demonstration: the message was recorded and not sent." : `Sent to ${to}. Check the inbox and the spam folder.`;
+  });
+}
+export async function sendQueuedEmail(): Promise<FormState> {
+  return run(async () => { await requireAdmin("settings.manage"); const r = await flushOutbox(50); return `Sent ${r.sent}. Not sent ${r.failed}.`; });
 }
 export async function assignGrievance(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => { await rpc("grievance_assign", { p_ref: s(f, "ref", 30), p_user: s(f, "user", 40) }); return "Assigned."; });

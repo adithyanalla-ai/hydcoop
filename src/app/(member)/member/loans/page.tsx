@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
 import { myRecords, mySureties } from "@/data/member";
@@ -16,10 +17,10 @@ export default async function Page() {
       <PageHead art="loans" title={t("Loans")}><div className="flex flex-wrap gap-2"><Link className="btn" href="/member/loans/apply">{t("Apply for Loan")}</Link><Link className="btn-2" href="/member/loans/calculator">{t("EMI calculator")}</Link></div></PageHead>
       <AsOf date={data.asOf} />
       <section><SectionHead title={t("Active loans")} />{table(false)}</section>
-      <section><SectionHead title="Loan applications" /><Table head={["Reference", "Scheme", "Amount", "Status", ""]} rows={data.applications.map((a) => [a.ref, a.scheme, formatINR(a.amount), <Badge key="s" value={a.stage} label={t(a.stage)} />, <Link key="l" className="link" href={`/member/loans/applications/${a.ref}`}>Track</Link>])} empty="No applications." /></section>
+      <section><SectionHead title="Loan applications" /><Table head={["Reference", "Scheme", "Amount", "Status", ""]} rows={data.applications.map((a) => [a.ref, a.scheme, formatINR(a.amount), <Badge key="s" value={a.stage} label={t(a.stage)} />, <Link key="l" className="link" href={`/member/loans/applications/${a.ref}`}><T s="Track" /></Link>])} empty="No applications." /></section>
       <section><SectionHead title={t("Closed loans")} />{table(true)}</section>
       <div className="flex flex-wrap items-center gap-3"><CorrectionLink category="Loan Information Discrepancy" label="Report a loan discrepancy" />
-        <Link href="/member/sureties" className="link">You currently stand surety for {s} loan(s)</Link></div>
+        <Link href="/member/sureties" className="link"><T s="You currently stand surety for" />{" "}{s}{" "}<T s="loan(s)" /></Link></div>
     </div>
   );
 }

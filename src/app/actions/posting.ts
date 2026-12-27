@@ -5,6 +5,7 @@ import ExcelJS from "exceljs";
 import Papa from "papaparse";
 import { rpc, UserError } from "@/data/rpc";
 import { toLines } from "@/lib/posting";
+import { flushSoon } from "@/lib/mail";
 import { run, s } from "./run";
 import type { FormState } from "@/components/client";
 
@@ -42,9 +43,19 @@ export async function prepareVoucher(_: FormState, f: FormData): Promise<FormSta
 export async function decideVoucher(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => {
     const approve = s(f, "decision", 10) === "approve";
-    await rpc("voucher_decide", { p_id: s(f, "id", 40), p_approve: approve, p_reason: s(f, "reason", 200) });
+    const done = await rpc<string>("voucher_decide", { p_id: s(f, "id", 40), p_approve: approve, p_reason: s(f, "reason", 200) });
+    flushSoon();
     revalidatePath("/", "layout");
+    if (done === "Awaiting further approval") return "Your approval is recorded. Another officer must give the next one.";
     return approve ? "Posted. Member records are updated." : "Rejected. Nothing was posted.";
+  });
+}
+
+export async function decideStage(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const fn = s(f, "type", 10) === "journal" ? "journal_decide" : "voucher_decide";
+    const done = await rpc<string>(fn, { p_id: s(f, "id", 40), p_approve: s(f, "decision", 10) === "approve", p_reason: s(f, "reason", 200) });
+    return `${done}.`;
   });
 }
 
@@ -62,5 +73,12 @@ export async function setPeriod(_: FormState, f: FormData): Promise<FormState> {
     await rpc("period_set", { p_month: `${s(f, "month", 7)}-01`, p_lock: lock, p_reason: s(f, "reason", 200) });
     revalidatePath("/admin/posting");
     return lock ? "Month locked." : "Month reopened.";
+  });
+}
+
+export async function prepareDisbursement(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const id = await rpc<string>("disbursement_prepare", { p_application: s(f, "application", 40), p_paid_on: s(f, "paidOn", 10) || null, p_mode: s(f, "mode", 20), p_reference: s(f, "reference", 60), p_key: s(f, "key", 80) });
+    redirect(`/admin/posting/${id}`);
   });
 }

@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
 import { PageHead } from "@/components/ui";
@@ -14,6 +15,6 @@ export default async function Page() {
       <ActionForm action={saveTemplate}><input type="hidden" name="category" value={t.category} />
         <textarea name="fields" aria-label={`Fields of ${t.title}`} className="input min-h-64 font-mono text-sm" readOnly={!can}
           defaultValue={t.fields.map((f) => [f.key, f.label, (f.aliases ?? []).join(", "), f.type ?? "", f.required ? "required" : ""].join(" | ")).join("\n")} />
-        {can ? <Submit className="btn-2">Save template</Submit> : <p className="text-sm text-muted">The system administrator changes templates.</p>}</ActionForm></details>)}
+        {can ? <Submit className="btn-2"><T s="Save template" /></Submit> : <p className="text-sm text-muted"><T s="The system administrator changes templates." /></p>}</ActionForm></details>)}
   </div>;
 }

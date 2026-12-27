@@ -353,6 +353,30 @@ test("member applies for a loan and officers move it along", async ({ browser })
   await expect(card).toContainText("Under document verification");
   await member.reload();
   await expect(member.locator("main")).toContainText("Under document verification");
+
+  // Verification, sanction, then a disbursement recorded by one officer and approved by another.
+  const move = async (page: Page, to: string) => {
+    const mine = page.locator("article", { hasText: ref });
+    await mine.getByRole("button", { name: `Move to: ${to}` }).click();
+    await expect(mine.getByText(to, { exact: true })).toBeVisible();
+  };
+  for (const to of ["Under eligibility verification", "Surety verification", "Pending approval"]) await move(staff, to);
+  const manager = await as(browser, "manager");
+  await manager.goto("/admin/loans");
+  await move(manager, "Approved");
+  const accounts = await as(browser, "accounts");
+  await accounts.goto("/admin/loans");
+  const mine = accounts.locator("article", { hasText: ref });
+  await expect(mine.getByRole("button", { name: "Move to: Disbursed" })).toHaveCount(0);
+  await mine.getByText("Record the disbursement").click();
+  await mine.getByLabel("Payment reference").fill(`UTR-${ref}`);
+  await mine.getByRole("button", { name: "Send for approval" }).click();
+  await accounts.waitForURL(/admin\/posting\/[0-9a-f-]{36}$/);
+  await manager.goto(accounts.url());
+  await manager.getByRole("button", { name: "Approve and post" }).click();
+  await expect(manager.locator("main")).toContainText("Posted");
+  await member.goto("/member/loans");
+  await expect(member.locator("main")).toContainText("LN-D");
 });
 
 test("roles limit what each administrator can open", async ({ browser }) => {
@@ -899,9 +923,61 @@ test("a scanned form is read, checked beside the original, and becomes an applic
   await expect(staff.locator("main")).toContainText("Signed application form: fictional-form.png");
   await staff.goto(url);
   await expect(staff.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+  // Selected values can update an existing record, applied by a second officer.
+  await staff.goto(`${url}?member=DEMO-0004`);
+  const panel = staff.getByTestId("record-match");
+  await panel.getByRole("checkbox", { name: "Update Residential address" }).check();
+  await panel.getByRole("button", { name: "Send selected changes for approval" }).click();
+  await expect(panel).toContainText("Proposed update for");
+  const officer = await as(browser, "manager");
+  await officer.goto(url);
+  await officer.getByRole("button", { name: "Apply to the record" }).click();
+  await expect(officer.getByTestId("record-match")).toContainText("Applied");
+  const owner = await as(browser, "DEMO-0004");
+  await owner.goto("/member/profile");
+  await expect(owner.locator("main")).toContainText("Line 7, Hyderabad");
   const content = await as(browser, "content");
   await content.goto("/admin/documents");
   await expect(content.getByRole("heading", { name: /not found/i })).toBeVisible();
+});
+
+test("a scanned recovery sheet becomes a proposed voucher that a second officer posts", async ({ browser }) => {
+  test.skip(!process.env.E2E_OCR, "Needs the local reader");
+  const paper = await (await browser.newContext({ viewport: { width: 1500, height: 700 }, deviceScaleFactor: 2 })).newPage();
+  await paper.setContent(`<body style="background:#fff;color:#000;font:30px Arial;padding:50px"><h2>SAMPLE CONTRIBUTION SHEET - FICTIONAL</h2><p>Reference number: E2E-SHEET-1</p>
+    <table style="border-collapse:separate;border-spacing:40px 14px"><tr><td>Membership Number</td><td>Share Capital</td><td>Regular Thrift</td><td>Total</td></tr><tr><td>DEMO-0004</td><td>450</td><td>2250</td><td>2700</td></tr></table></body>`);
+  const accounts = await as(browser, "accounts");
+  await accounts.goto("/admin/documents");
+  await accounts.getByLabel("Document category").selectOption("financial");
+  await accounts.getByLabel(/Scans \(PDF/).setInputFiles(file("fictional-sheet.png", "image/png", await paper.screenshot()));
+  await accounts.getByRole("button", { name: "Upload" }).click();
+  await accounts.getByRole("listitem").filter({ hasText: "fictional-sheet.png" }).getByRole("link").click();
+  await accounts.waitForURL(/documents\/DOC-/);
+  const url = accounts.url();
+  const panel = accounts.getByTestId("document-voucher");
+  await expect(panel.getByLabel(/^Rows/)).toHaveValue(/,DEMO-0004,,450,2250,,,,,2700/);
+  await panel.getByLabel("Transaction type").selectOption("contribution");
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  await panel.getByLabel("Transaction date").fill(yesterday);
+  await panel.getByLabel("Source reference").fill("E2E-SHEET-1");
+  await panel.getByRole("button", { name: "Send for approval" }).click();
+  await expect(accounts.getByRole("alert").filter({ hasText: /compared every row/ })).toBeVisible();
+  await panel.getByRole("checkbox").check();
+  await panel.getByLabel("Transaction date").fill(yesterday);
+  await panel.getByLabel("Source reference").fill("E2E-SHEET-1");
+  await panel.getByLabel("Transaction type").selectOption("contribution");
+  await panel.getByRole("button", { name: "Send for approval" }).click();
+  await accounts.waitForURL(/admin\/posting\//);
+  const voucher = accounts.url();
+  const officer = await as(browser, "manager");
+  await officer.goto(voucher);
+  await officer.getByRole("button", { name: /Approve/ }).click();
+  await expect(officer.locator("main")).toContainText("Posted");
+  const owner = await as(browser, "DEMO-0004");
+  await owner.goto("/member/transactions");
+  await expect(owner.locator("main")).toContainText("₹2,250");
+  await accounts.goto(url);
+  await expect(accounts.getByTestId("document-voucher")).toContainText("Posted");
 });
 
 test("homepage photographs are private until an officer chooses them, then play with a pause control", async ({ browser }) => {
@@ -1044,4 +1120,125 @@ test("a recovery is prepared, approved by another officer, reaches the member an
   await accounts.getByLabel("Reason for reversal").fill("Deposited to the wrong member");
   await accounts.getByRole("button", { name: "Request reversal" }).click();
   await expect(accounts.getByText(/Reversal voucher: VCH-/)).toBeVisible();
+});
+
+test("claim to payment to member history, with books, reconciliation and exports", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const [member, staff, manager, accounts] = [await as(browser, "DEMO-0001"), await as(browser, "staff"), await as(browser, "manager"), await as(browser, "accounts")];
+  await member.goto("/member/claims");
+  await member.getByText("New claim", { exact: true }).click();
+  await member.getByLabel("Details").fill("Test welfare claim for medical help");
+  await member.getByLabel("Amount requested (₹)").fill("2000");
+  await member.getByRole("button", { name: "Submit claim" }).click();
+  await said(member, /submitted/);
+  const ref = (await member.getByRole("status").first().innerText()).match(/CLM-\d+/)![0];
+
+  // The books start empty; the manager enters accounts and accounts proposes the mapping.
+  await manager.goto("/admin/accounting");
+  for (const [code, name, type, money] of [["T-BANK", "Test bank", "Asset", "Bank"], ["T-WEL", "Test welfare expense", "Expense", "Neither"]]) {
+    await manager.getByText("Add a ledger account").click();
+    await manager.getByLabel("Code", { exact: true }).fill(code); await manager.getByLabel("Name", { exact: true }).fill(name);
+    await manager.getByLabel("Type").selectOption({ label: type }); await manager.getByLabel("Cash or bank").selectOption({ label: money });
+    await manager.getByRole("button", { name: "Save" }).click();
+    await expect(manager.locator("main")).toContainText(name);
+    await manager.reload();
+  }
+  await accounts.goto("/admin/accounting");
+  await accounts.getByText("Propose a mapping").click();
+  await accounts.getByLabel("Transaction").selectOption({ label: "claim payment" });
+  await accounts.getByLabel("Debit account").selectOption({ label: "T-WEL Test welfare expense" });
+  await accounts.getByLabel("Credit account").selectOption({ label: "T-BANK Test bank" });
+  await accounts.getByRole("button", { name: "Propose" }).click();
+  await said(accounts, /Another officer/);
+  await manager.reload();
+  await manager.getByRole("button", { name: "Approve" }).first().click();
+  await expect(manager.locator("main")).toContainText("Approved");
+
+  const card = (page: Page) => page.locator("tr", { hasText: ref });
+  await staff.goto("/admin/claims");
+  await card(staff).getByRole("button", { name: "Verify" }).click();
+  await expect(card(staff)).toContainText("Verified");
+  await manager.goto("/admin/claims");
+  await card(manager).getByLabel("Sanctioned amount (₹)").fill("1500");
+  await card(manager).getByRole("button", { name: "Sanction" }).click();
+  await expect(card(manager)).toContainText("Approved");
+  await accounts.goto("/admin/claims");
+  await card(accounts).getByLabel("Payment reference").fill("E2E-CLAIM-1");
+  await card(accounts).getByRole("button", { name: "Record payment" }).click();
+  await expect(card(accounts)).toContainText("Pending approval");
+  await manager.goto("/admin/claims");
+  await card(manager).getByRole("link", { name: /VCH-/ }).click();
+  await manager.getByRole("button", { name: /Approve/ }).click();
+  await status(manager, "Posted");
+
+  await member.reload();
+  await expect(member.locator("main")).toContainText("Paid");
+  await member.goto("/member/transactions");
+  await expect(member.locator("main")).toContainText("Claim payment");
+
+  await manager.goto("/admin/books?report=trial_balance");
+  await expect(manager.locator("main")).toContainText("Test welfare expense");
+  for (const format of ["pdf", "xlsx", "csv"]) expect((await manager.request.get(`/api/export/books?report=trial_balance&format=${format}`)).status()).toBe(200);
+  expect((await member.request.get("/api/export/books?report=trial_balance&format=csv")).status()).toBe(401);
+
+  await accounts.goto("/admin/reconciliation");
+  await accounts.getByText("Import a bank statement").click();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  await accounts.getByLabel("Statement name").fill("E2E statement");
+  await accounts.getByLabel("CSV or Excel file").setInputFiles(file("s.csv", "text/csv", Buffer.from(`Date,Description,Reference,Amount\n${today},Cheque paid,E2E-CLAIM-1,-1500.00\n`)));
+  await accounts.getByRole("button", { name: "Import" }).click();
+  await expect(accounts.locator("main")).toContainText("same reference");
+  await accounts.getByRole("button", { name: "Match", exact: true }).click();
+  await expect(accounts.locator("main")).toContainText("No unmatched statement lines.");
+  await manager.goto("/admin/dashboard");
+  await expect(manager.getByTestId("finance-metrics")).toContainText("Welfare paid");
+  await expect(manager.getByTestId("finance-metrics")).toContainText("1,500");
+  for (const path of ["/admin/rules", "/admin/sureties"]) { await manager.goto(path); await expect(manager.locator("main h1")).toBeVisible(); }
+});
+
+test("an administrator can reset a forgotten password once, without revealing which addresses exist", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/admin/login");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  const answer = page.getByRole("status");
+  await page.getByLabel("Registered email").fill("nobody@example.org");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  const unknown = await answer.innerText();
+  const { readFileSync, rmSync } = await import("node:fs");
+  rmSync("/tmp/hydcoop-outbox.txt", { force: true });
+  await page.goto("/admin/forgot");
+  await page.getByLabel("Registered email").fill("content@demo.invalid");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(answer).toHaveText(unknown);
+  const link = readFileSync("/tmp/hydcoop-outbox.txt", "utf8").trim().split(" ")[1];
+  await page.goto(link);
+  await page.getByLabel("New password", { exact: true }).fill("Changed@Recovery1");
+  await page.getByLabel("Confirm new password").fill("Changed@Recovery1");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page).toHaveURL(/admin\/login\?reset=done/);
+  await page.getByLabel("Email or username").fill("content");
+  await page.getByLabel("Password", { exact: true }).fill("Changed@Recovery1");
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect(page).toHaveURL(/admin\/(dashboard|mfa)/);
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(link);
+  await again.getByLabel("New password", { exact: true }).fill("Changed@Recovery2");
+  await again.getByLabel("Confirm new password").fill("Changed@Recovery2");
+  await again.getByRole("button", { name: "Change password" }).click();
+  await expect(again.getByRole("alert").first()).toContainText("not valid or has expired");
+});
+
+test("officer screens read in Telugu and Hindi without sideways scrolling on a phone", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+  const page = await context.newPage();
+  await signIn(page, "manager");
+  for (const [lang, claims, books] of [["te", "సంక్షేమ, పదవీ విరమణ క్లెయిమ్‌లు", "బ్యాంక్ రికన్సిలియేషన్"], ["hi", "कल्याण और सेवानिवृत्ति दावे", "बैंक मिलान"]]) {
+    await context.addCookies([{ name: "lang", value: lang, url: "http://localhost:3200" }]);
+    for (const [path, heading] of [["/admin/claims", claims], ["/admin/reconciliation", books], ["/admin/accounting", ""], ["/admin/rules", ""], ["/admin/imports", ""], ["/admin/members", ""]]) {
+      await page.goto(path);
+      if (heading) await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      else await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/^[A-Za-z ,&-]+$/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${lang} ${path}`).toBeLessThanOrEqual(0);
+    }
+  }
 });

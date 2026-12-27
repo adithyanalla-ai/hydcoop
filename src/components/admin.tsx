@@ -1,11 +1,12 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { ActionForm, Submit } from "./client";
 
 export function Pager({ page, total, size, params }: { page: number; total: number; size: number; params: Record<string, string> }) {
   const last = Math.max(1, Math.ceil(total / size));
   const href = (p: number) => `?${new URLSearchParams({ ...params, page: String(p) })}`;
-  return <nav aria-label="Pages" className="flex items-center justify-between gap-3"><p className="text-sm text-muted">{total} record(s) · page {Math.min(page, last)} of {last}</p>
-    <div className="flex gap-2">{page > 1 && <Link className="btn-2" href={href(page - 1)}>Previous</Link>}{page < last && <Link className="btn-2" href={href(page + 1)}>Next</Link>}</div></nav>;
+  return <nav aria-label="Pages" className="flex items-center justify-between gap-3"><p className="text-sm text-muted">{total}{" "}<T s="record(s) · page" />{" "}{Math.min(page, last)} of {last}</p>
+    <div className="flex gap-2">{page > 1 && <Link className="btn-2" href={href(page - 1)}><T s="Previous" /></Link>}{page < last && <Link className="btn-2" href={href(page + 1)}><T s="Next" /></Link>}</div></nav>;
 }
 export const pageNo = (v?: string) => Math.max(1, Math.trunc(Number(v)) || 1);
 const NEXT_LABEL: Record<string, string> = { "Under review": "Send for review", Approved: "Approve", Published: "Publish", Archived: "Archive", Draft: "Return to draft" };

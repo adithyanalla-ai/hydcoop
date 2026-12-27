@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/session";
@@ -34,14 +35,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <RememberPeriod query={periodQuery(p)} />
     <PageHead title={t(m.label)} intro={m.kind === "point" ? `${t("As of")} ${fmtDate(p.to)}` : m.kind === "period" ? `${fmtDate(p.from)} to ${fmtDate(p.to)}` : t("As recorded now")} />
     {m.kind !== "now" && <PeriodFilter p={p} action={base} extra={filters} />}
-    <p className="card !py-3 text-lg" data-testid="drill-summary"><strong>{d.count}</strong> {t(d.count === 1 ? "record" : "records")}{m.money && d.amount !== null && <> · {t("total")} <strong className="money">{formatINR(d.amount, { paise: true })}</strong></>}{metric === "transactions" && <span className="block text-sm text-muted">Mixed kinds of entry are not added into one total. Posted entries cannot be edited here; corrections go through reversal.</span>}</p>
-    {d.unavailable && <p className="card text-muted">Unavailable: {d.unavailable}</p>}
+    <p className="card !py-3 text-lg" data-testid="drill-summary"><strong>{d.count}</strong> {t(d.count === 1 ? "record" : "records")}{m.money && d.amount !== null && <> · {t("total")} <strong className="money">{formatINR(d.amount, { paise: true })}</strong></>}{metric === "transactions" && <span className="block text-sm text-muted"><T s="Mixed kinds of entry are not added into one total. Posted entries cannot be edited here; corrections go through reversal." /></span>}</p>
+    {d.unavailable && <p className="card text-muted"><T s="Unavailable:" />{" "}{d.unavailable}</p>}
     <form method="get" className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="range" value={p.range} /><input type="hidden" name="from" value={p.from} /><input type="hidden" name="to" value={p.to} /><input type="hidden" name="sort" value={sort} /><input type="hidden" name="dir" value={dir} />
       <label className="block min-w-0 flex-1 basis-56"><span className="label">{t("Search name, number or reference")}</span><input className="input" name="q" defaultValue={filters.q} /></label>
       {pick("category", "Category", d.categories)}{pick("account", "Account", d.accounts)}{pick("status", "Status", d.statuses)}
       <button className="btn-2">{t("Filter")}</button>
-      <a className="btn-2" href={`/api/dashboard-export?metric=${metric}&${qs({})}&format=csv`}>CSV</a><a className="btn-2" href={`/api/dashboard-export?metric=${metric}&${qs({})}&format=xlsx`}>Excel</a><a className="btn-2" href={`/api/dashboard-export?metric=${metric}&${qs({})}&format=pdf`}>PDF</a>
+      <a className="btn-2" href={`/api/dashboard-export?metric=${metric}&${qs({})}&format=csv`}><T s="CSV" /></a><a className="btn-2" href={`/api/dashboard-export?metric=${metric}&${qs({})}&format=xlsx`}><T s="Excel" /></a><a className="btn-2" href={`/api/dashboard-export?metric=${metric}&${qs({})}&format=pdf`}><T s="PDF" /></a>
     </form>
     {d.rows.length ? <div className="card overflow-x-auto !p-0"><table className="w-full text-sm">
       <thead><tr>{head("Name", "name")}{head("Reference", "ref")}{has("employee_code") && head("Employee Code")}{has("category") && head("Category")}{has("account") && head("Account")}{has("direction") && head("Money")}{head("Date", "date")}{has("amount") && head("Amount", "amount")}{head("Status", "status")}{has("detail") && head("Detail")}</tr></thead>
@@ -51,6 +52,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <td className="whitespace-nowrap px-3 py-2">{r.on_date ? fmtDate(r.on_date) : "—"}</td>{has("amount") && <td className="money px-3 py-2 text-right">{r.amount === null ? "—" : formatINR(r.amount, { paise: true })}</td>}
         <td className="px-3 py-2">{r.status && <Badge value={r.status} />}</td>{has("detail") && <td className="px-3 py-2 text-muted">{r.detail}</td>}
       </tr>)}</tbody></table></div> : <Empty text={t("No records match.")} />}
-    {pages > 1 && <nav aria-label="Pages" className="flex items-center gap-2">{page > 1 && <Link className="btn-2" href={`${base}?${qs({ page: String(page - 1) })}`}>{t("Previous")}</Link>}<span>Page {page} of {pages}</span>{page < pages && <Link className="btn-2" href={`${base}?${qs({ page: String(page + 1) })}`}>{t("Next")}</Link>}</nav>}
+    {pages > 1 && <nav aria-label="Pages" className="flex items-center gap-2">{page > 1 && <Link className="btn-2" href={`${base}?${qs({ page: String(page - 1) })}`}>{t("Previous")}</Link>}<span><T s="Page" />{" "}{page} of {pages}</span>{page < pages && <Link className="btn-2" href={`${base}?${qs({ page: String(page + 1) })}`}>{t("Next")}</Link>}</nav>}
   </div>;
 }

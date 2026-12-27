@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import Image from "next/image";
 import { LogOut, Bell } from "lucide-react";
@@ -27,7 +28,7 @@ export async function PortalShell({ items, bottom, who, signOut, unread, childre
         <div className="flex items-center gap-2">
           {unread !== undefined && <Link href="/member/notifications" className="btn-2 relative !px-3" aria-label={`Notifications, ${unread} unread`}><Bell size={20} aria-hidden />{unread > 0 && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-crimson text-xs text-white">{unread}</span>}</Link>}
           <LangSwitch />
-          <details data-menu className="relative lg:hidden"><summary className="btn-2 list-none !px-3">{who.slice(0, 1)}<span className="sr-only"> menu</span></summary>
+          <details data-menu className="relative lg:hidden"><summary className="btn-2 list-none !px-3">{who.slice(0, 1)}<span className="sr-only">{" "}<T s="menu" /></span></summary>
             <nav aria-label="All pages" className="absolute right-0 top-full z-50 mt-1 max-h-[65vh] w-72 overflow-y-auto rounded-2xl border border-line bg-white p-2 shadow-xl">{list}
               <form action={logout}><button className="flex min-h-11 w-full items-center gap-3 px-3 font-semibold"><LogOut size={20} aria-hidden />{signOut}</button></form></nav></details>
         </div>

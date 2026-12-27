@@ -36,7 +36,7 @@ export default async function Dashboard() {
   const notices = [...(await published("notice", true))].slice(0, 3);
   const quick: Service[] = [["Apply for Loan", "/member/loans/apply", Landmark], ["Download Statement", "/member/statements", FileText], ["My Nominees", "/member/nominees", UsersRound],
     ["Savings & Shares", "/member/accounts", PiggyBank], ["Monthly Deductions", "/member/deductions", CalendarMinus], ["Surety Details", "/member/sureties", ShieldCheck], ["Grievances & Requests", "/member/grievances", MessagesSquare],
-    ["Digital Member ID", "/member/id-card", IdCard], ["Welfare and Scholarships", "/member/welfare", HeartHandshake], ["Retirement and settlement", "/member/retirement", Sunset], ["Forms and Downloads", "/downloads", Download], ["Member Helpdesk", "/contact", LifeBuoy]]
+    ["Digital Member ID", "/member/id-card", IdCard], ["Welfare and Scholarships", "/member/welfare", HeartHandshake], ["Retirement and settlement", "/member/retirement", Sunset], ["Benefit claims", "/member/claims", HeartHandshake], ["Forms and Downloads", "/downloads", Download], ["Member Helpdesk", "/contact", LifeBuoy]]
     .map(([label, href, icon]) => ({ label, href, icon }) as Service);
   const retired = m.service === "Retired";
 

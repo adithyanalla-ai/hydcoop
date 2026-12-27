@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
@@ -11,7 +12,7 @@ export default async function Page() {
   const terms = await pageBlock("savings");
   return <PageShell title={t("Savings and Deposits")} intro={t("The account types a member can hold. Each has its own statement in the member portal.")}>
     {([["Share capital", "The member's ownership stake in the Society.", "shareCapital"], ["Regular thrift", "The periodic saving recovered from members.", "regularThrift"], ["Voluntary thrift", "Additional saving chosen by the member.", "voluntaryThrift"], ["MBF contributions", "Member benefit fund contribution. It is not a withdrawable saving unless the Society's rules say so.", "mbf"]] as const).map(([h, b, id]) => <Block key={h} title={t(h)}><p>{t(b)} <Term id={id} lang={lang} /></p></Block>)}
-    <div className="mt-4">{terms ? <p className="max-w-3xl whitespace-pre-line">{loc(terms, lang).body}</p> : <Placeholder>Contribution amounts, interest or dividend terms and withdrawal rules.</Placeholder>}</div>
+    <div className="mt-4">{terms ? <p className="max-w-3xl whitespace-pre-line">{loc(terms, lang).body}</p> : <Placeholder><T s="Contribution amounts, interest or dividend terms and withdrawal rules." /></Placeholder>}</div>
     <p className="mt-6"><Link className="btn" href={hasBackend ? "/member/accounts" : "/services/financial-statements"}>{t("Financial Statements")}</Link></p>
   </PageShell>;
 }

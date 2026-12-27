@@ -20,7 +20,7 @@ export async function seedDemo(db: PGlite) {
   await db.exec("create schema demo; create table demo.passwords (user_id uuid primary key, hash text not null)");
   // Demonstration passwords are deliberately predictable: Password@<employee code or username>. Never done for real accounts.
   const user = async (id: string, name: string, phone: string | null, login: string | null, code: string) => {
-    await ins("auth.users", { id, phone, email: `${id}@demo.invalid` });
+    await ins("auth.users", { id, phone, email: login ? `${login}@demo.invalid` : `${id}@demo.invalid` });
     await ins("demo.passwords", { user_id: id, hash: hashPassword(`Password@${code}`) });
     await ins("user_profiles", { id, display_name: name, login });
   };

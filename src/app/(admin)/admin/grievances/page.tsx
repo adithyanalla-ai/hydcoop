@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
@@ -19,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <form method="get" role="search" className="card grid items-end gap-3 sm:grid-cols-4"><input type="hidden" name="view" value={f.view} />
       <Field label="Search reference, member or subject" name="q" type="search" defaultValue={f.q} />
       <Select label="Category" name="category" defaultValue={f.category} options={[["", "All categories"], ...setup.categories.map((c): [string, string] => [c.name, c.name])]} />
-      <Select label="Sort by" name="sort" defaultValue={f.sort} options={[["newest", "Newest first"], ["oldest", "Oldest first"], ["due", "Due date"], ["updated", "Recently updated"]]} /><button className="btn">Apply</button></form>
+      <Select label="Sort by" name="sort" defaultValue={f.sort} options={[["newest", "Newest first"], ["oldest", "Oldest first"], ["due", "Due date"], ["updated", "Recently updated"]]} /><button className="btn"><T s="Apply" /></button></form>
     <Table head={["Reference", "Member", "Category", "Subject", "Submitted", "Due", "Status", "Assigned"]} empty="No requests in this view."
       rows={r.rows.map((g) => [<Link key="l" className="link" href={`/admin/grievances/${g.ref}`}>{g.ref}</Link>, `${g.member} (${g.societyNo})`, g.category, g.subject, fmtDate(g.submitted),
         g.due ? <span key="d" className={g.overdue ? "font-bold text-[#9b1c14]" : ""}>{fmtDate(g.due)}{g.overdue ? " · overdue" : ""}</span> : "—", <Badge key="s" value={g.status} />, g.assignee ?? "—"])} />

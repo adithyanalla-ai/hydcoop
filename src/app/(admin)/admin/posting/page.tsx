@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireAdmin } from "@/lib/session";
@@ -12,7 +13,7 @@ import { formatINR } from "@/lib/money";
 interface Row { id: string; reference: string; kind: string; status: string; date: string; sourceRef: string; lines: number; total: number; preparedBy: string }
 interface List { count: number; rows: Row[]; periods: { month: string; locked: boolean; reason: string }[] }
 const STATUSES = ["", "Pending approval", "Posted", "Rejected", "Reversed"];
-const kindName = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? "Reversal";
+const kindName = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? (k === "loan_disbursement" ? "Loan disbursement" : "Reversal");
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
   const me = await requireAdmin("finance.prepare", "finance.approve", "financial.read");
@@ -24,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <PageHead title="Posting and approvals" intro="A transaction changes member balances only after a second officer approves it." />
       {me.perms.includes("finance.prepare") && (
         <details className="card" data-testid="prepare">
-          <summary className="min-h-11 cursor-pointer text-lg font-bold">Prepare a transaction or recovery batch</summary>
+          <summary className="min-h-11 cursor-pointer text-lg font-bold"><T s="Prepare a transaction or recovery batch" /></summary>
           <ActionForm action={prepareVoucher} className="mt-4 grid gap-4 md:grid-cols-2">
             <input type="hidden" name="key" value={randomUUID()} />
             <Select label="Type" name="kind" options={KINDS.map(([v, l]) => [v, l])} />
@@ -34,10 +35,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             <div className="md:col-span-2"><Field label="Description" name="narration" required minLength={3} maxLength={200} /></div>
             <div className="md:col-span-2"><Field label="Excel or CSV file" name="file" type="file" accept=".csv,.xlsx" /></div>
             <div className="md:col-span-2"><Area label="Or type rows (comma separated, first line is the headings)" name="rows" rows={4} placeholder={"Employee Code,Membership Number,Share Capital,Regular Thrift\n,DEMO-0001,500,1000"} /></div>
-            <p className="text-sm text-muted md:col-span-2">Columns: {TEMPLATE_HEADERS.join(", ")}. Amounts are in rupees. Row Total is optional and is checked when given.</p>
+            <p className="text-sm text-muted md:col-span-2"><T s="Columns:" />{" "}{TEMPLATE_HEADERS.join(", ")}<T s=". Amounts are in rupees. Row Total is optional and is checked when given." /></p>
             <div className="flex flex-wrap gap-2 md:col-span-2">
-              <Submit className="btn-2" name="mode" value="check">Check without saving</Submit>
-              <Submit name="mode" value="submit">Send for approval</Submit>
+              <Submit className="btn-2" name="mode" value="check"><T s="Check without saving" /></Submit>
+              <Submit name="mode" value="submit"><T s="Send for approval" /></Submit>
             </div>
           </ActionForm>
         </details>
@@ -50,13 +51,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <Pager page={page} total={list.count} size={25} params={status ? { status } : {}} />
       {me.perms.includes("finance.approve") && (
         <details className="card">
-          <summary className="min-h-11 cursor-pointer text-lg font-bold">Accounting periods</summary>
+          <summary className="min-h-11 cursor-pointer text-lg font-bold"><T s="Accounting periods" /></summary>
           <ul className="my-3 space-y-1 text-sm">{list.periods.map((p) => <li key={p.month}>{p.month}: {p.locked ? "Locked" : "Reopened"}. {p.reason}</li>)}</ul>
           <ActionForm action={setPeriod} className="grid gap-4 md:grid-cols-3">
             <Field label="Month" name="month" type="month" required />
             <Select label="Action" name="lock" options={[["lock", "Lock"], ["reopen", "Reopen"]]} />
             <Field label="Reason" name="reason" required minLength={5} />
-            <div className="md:col-span-3"><Submit>Apply</Submit></div>
+            <div className="md:col-span-3"><Submit><T s="Apply" /></Submit></div>
           </ActionForm>
         </details>
       )}

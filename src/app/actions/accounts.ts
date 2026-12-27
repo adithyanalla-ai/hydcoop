@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/session";
 import { canAuthenticate, createIdentity, deleteIdentity, setPassword } from "@/lib/identity";
 import { temporaryPassword } from "@/lib/password";
 import { rpc, UserError } from "@/data/rpc";
+import { flushSoon } from "@/lib/mail";
 import { run, s } from "./run";
 import type { FormState } from "@/components/client";
 
@@ -41,7 +42,7 @@ export async function provisionAccounts(_: Issued, f: FormData): Promise<Issued>
       failed.push(`${code}: ${e instanceof UserError ? e.message : "could not be created"}`);
     }
   }
-  revalidatePath("/admin/accounts");
+  revalidatePath("/admin/accounts"); flushSoon();
   return { issued, failed };
 }
 

@@ -57,14 +57,17 @@ export interface Batch {
   total: number; valid: number; failed: number; differences: number; preview: { line: number; raw: Record<string, string>; errors: string[] }[];
 }
 export interface Application { nominees?: { name: string; relation: string | null; dob: string | null; share: string | null }[]; assignedTo?: string | null; accountProvisioned?: boolean; id: string; ref: string; channel: "online" | "office" | "scanned"; status: string; name: string; relativeName: string | null; gender: string | null; dob: string; mobile: string; email: string | null; address: string; employeeId: string; generalNo: string | null; rank: string | null; unit: string | null; joined: string | null; submitted: string; verifiedBy: string | null; verifiedAt: string | null; verificationNote: string | null; decidedBy: string | null; decisionNote: string | null; memberId: string | null; canDecide: boolean; documents: { id: string; name: string; kind: string }[] }
-export interface HistoryRow { date: string; source: string; account: string; detail: string; amount: number; ref: string | null; id: string; type: "Credit" | "Debit"; opening: number | null; closing: number | null; status: string }
+export interface HistoryRow { date: string; source: string; account: string; detail: string; amount: number; ref: string | null; id: string; type: "Credit" | "Debit"; opening: number | null; closing: number | null; status: string; recorded?: string | null }
 export interface RegisterRow { direction: string; reference: string; date: string; party: string; subject: string; mode: string | null; their_reference: string | null; handled_by: string | null; remarks: string | null; cancel_reason: string | null }
 
 export interface DigiFile { id: string; name: string; mime: string; kind: "page" | "member-photo" | "nominee-photo" | "support"; width: number | null; height: number | null; current: boolean; added: string; duplicates: string[] }
 export interface DigiDocument {
+  recordRef: string | null; ocrError: string | null; ocrAttempts: number; vouchers: { id: string; reference: string; status: string }[];
   id: string; ref: string; status: string; category: string; ocrStatus: string; ocrProvider: string | null; notes: string | null; decisionNote: string | null; societyNo: string | null; application: string | null; canDecide: boolean;
   extracted: Record<string, { value: string; confidence: number | null; page: number; box?: [number, number, number, number] }>; fields: Record<string, string>;
   template: { title: string; route: string; fields: import("@/lib/ocr/fields").TemplateField[] };
   files: DigiFile[]; matches: string[]; history: { at: string; by: string; action: string; detail: { changed?: Record<string, [string | null, string | null]>; note?: string } | null }[];
 }
 export interface DigiRow { ref: string; category: string; status: string; source: string; ocrStatus: string; uploaded: string; uploadedBy: string; societyNo: string | null; application: string | null; name: string | null }
+export interface Claim { id: string; reference: string; kind: string; status: string; details: string; requested: number | null; sanctioned: number | null; date: string; member: string | null; files: string[];
+  history: { status: string; at: string; by: string | null; remark: string | null }[]; payment: { id: string | null; reference: string; status: string; paidOn: string } | null }

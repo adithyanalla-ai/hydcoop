@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
@@ -20,10 +21,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <Select label="Source" name="source" defaultValue={p.source ?? ""} options={[["", "All"], ["online", "Online"], ["office", "Office"], ["scanned", "Scanned"]]} />
       <Field label="Received from" name="from" type="date" defaultValue={p.from} /><Field label="Received to" name="to" type="date" defaultValue={p.to} />
       <Select label="Assigned officer" name="officer" defaultValue={p.officer ?? ""} options={[["", "Anyone"], ...officers.map((o) => [o, o] as [string, string])]} />
-      <button className="btn-2">Filter</button></form>
+      <button className="btn-2"><T s="Filter" /></button></form>
     <Table head={["Reference", "Applicant", "Employee Code", "Received", "Source", "Officer", "Status"]} empty="No applications." rows={rows.map((a) => [
       <Link key="l" className="link" href={`/admin/applications/${a.ref}`}>{a.ref}</Link>, a.name, a.employeeId, fmtDate(a.submitted), a.channel === "online" ? "Online" : a.channel === "scanned" ? "Scanned" : "Office", a.assignedTo ?? "—", <Badge key="s" value={a.accountProvisioned ? "Account Provisioned" : a.status} />])} />
-    {me.perms.includes("members.write") && <details id="add" className="card"><summary className="min-h-11 cursor-pointer text-lg font-bold">Record an office (paper) application</summary>
-      <ActionForm action={recordApplication}><ApplicantFields /><Submit>Record application</Submit></ActionForm></details>}
+    {me.perms.includes("members.write") && <details id="add" className="card"><summary className="min-h-11 cursor-pointer text-lg font-bold"><T s="Record an office (paper) application" /></summary>
+      <ActionForm action={recordApplication}><ApplicantFields /><Submit><T s="Record application" /></Submit></ActionForm></details>}
   </div>;
 }

@@ -1,5 +1,15 @@
 # Supabase staging: exact steps
 
+## Test officers (owner runs this; never send passwords in chat)
+Two separate identities are needed, because nobody may approve what they prepared. On your own computer, in this
+repository, with the staging URL and service key in your shell:
+```bash
+node scripts/create-admin.mjs <your-address+accounts@...> "Test Accounts" accounts
+node scripts/create-admin.mjs <your-address+manager@...> "Test Manager" manager
+```
+Each asks for a temporary password without showing it. Sign in yourself on the Preview. Remove or suspend both after testing.
+
+## Data
 Staging uses **fictitious people only**. On 22 December 2026 the project `Hyd CCS` (`oqfrclrytvyhytireiry`) received
 migrations `0001`–`0014`, the reference data and `supabase/seed/staging_demo.sql`: sections 1–3 are **already done there**.
 Sign-ins, photographs, Vercel variables and everything in section 7 are still to do.
