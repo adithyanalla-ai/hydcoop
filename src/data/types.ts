@@ -68,3 +68,5 @@ export interface DigiDocument {
   files: DigiFile[]; matches: string[]; history: { at: string; by: string; action: string; detail: { changed?: Record<string, [string | null, string | null]>; note?: string } | null }[];
 }
 export interface DigiRow { ref: string; category: string; status: string; source: string; ocrStatus: string; uploaded: string; uploadedBy: string; societyNo: string | null; application: string | null; name: string | null }
+export interface Claim { id: string; reference: string; kind: string; status: string; details: string; requested: number | null; sanctioned: number | null; date: string; member: string | null; files: string[];
+  history: { status: string; at: string; by: string | null; remark: string | null }[]; payment: { id: string | null; reference: string; status: string; paidOn: string } | null }

@@ -102,20 +102,26 @@ export async function Footer() {
   // Office details come from the published contact page; nothing is shown until the Society supplies them.
   const contact = (await pageBlock("contact"))?.meta ?? {};
   const office = [["Office address", contact.address], ["Office telephone", contact.phone], ["Office email", contact.email], ["Working hours", contact.hours]].filter((x) => x[1]);
-  const link = "inline-flex min-h-9 items-center text-white/85 hover:text-white hover:underline";
+  const link = "inline-flex min-h-8 items-center text-sm text-white/85 hover:text-white hover:underline";
+  const columns: [string, [string, string][]][] = [
+    ["Member Services", [["Member Login", "/member/login"], ["Loans", "/loan-schemes"], ["Savings and Thrift", "/savings"], ["Financial Statements", hasBackend ? "/member/statements" : "/services"], ["All services", "/services"]]],
+    ["Society information", [["About the Society", "/about"], ["Board", "/board"], ["Notices and Circulars", "/notices"], ["Transparency and Governance", "/transparency"], ["Forms and Downloads", "/downloads"]]],
+    ["Support", [["Contact and Helpdesk", "/contact"], ["Frequently Asked Questions", "/faq"], ["Financial Glossary", "/faq#glossary"], ["Administrator sign in", "/admin/login"]]],
+  ];
   return (
     <footer className="on-dark bg-navy text-white">
-      <div className="wrap grid gap-6 py-8 md:grid-cols-4">
-        <div className="md:col-span-2">
-          <span className="inline-block rounded-lg bg-white p-2"><Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={260} height={56} className="h-auto w-full max-w-[240px]" /></span>
-          <p className="mt-3 font-semibold">{t("Your Society. Always Within Reach.")}</p>
+      <div className="wrap grid gap-x-6 gap-y-5 py-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <span className="inline-block rounded-lg bg-white p-2"><Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={260} height={56} className="h-auto w-full max-w-[220px]" /></span>
+          <p className="mt-3 text-sm text-white/85">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
+          <p className="mt-1 text-sm font-semibold">{t("Your Society. Always Within Reach.")}</p>
         </div>
-        <div><h2 className="mb-2 font-bold">{t("Important links")}</h2>
-          <ul>{[["All services", "/services"], ["Notices and Circulars", "/notices"], ["Forms and Downloads", "/downloads"], ["Transparency and Governance", "/transparency"], ["Privacy and policies", "/privacy"], ["Administrator sign in", "/admin/login"]].map(([l, h]) => <li key={h}><Link className={link} href={h}>{t(l)}</Link></li>)}</ul></div>
-        <div><h2 className="mb-2 font-bold">{t("Office")}</h2>
-          {office.length ? <dl className="space-y-1 text-white/85">{office.map(([k, v]) => <div key={k}><dt className="sr-only">{t(k!)}</dt><dd>{v}</dd></div>)}</dl> : <Link className={link} href="/contact">{t("Contact and Helpdesk")}</Link>}</div>
+        {columns.map(([title, links]) => <div key={title}><h2 className="mb-1 font-bold">{t(title)}</h2>
+          <ul>{links.map(([l, h]) => <li key={l}><Link className={link} href={h}>{t(l)}</Link></li>)}</ul>
+          {title === "Support" && office.length > 0 && <dl className="mt-2 space-y-1 text-sm text-white/85">{office.map(([k, v]) => <div key={k}><dt className="sr-only">{t(k!)}</dt><dd>{v}</dd></div>)}</dl>}
+        </div>)}
       </div>
-      <p className="wrap border-t border-white/15 py-4 text-sm text-white/70">© 2026 {t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
+      <div className="wrap flex flex-wrap items-center justify-between gap-2 border-t border-white/15 py-3 text-sm text-white/70"><p>© 2026 {t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p><Link className={link} href="/privacy">{t("Privacy and policies")}</Link></div>
     </footer>
   );
 }

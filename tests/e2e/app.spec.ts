@@ -1069,3 +1069,74 @@ test("a recovery is prepared, approved by another officer, reaches the member an
   await accounts.getByRole("button", { name: "Request reversal" }).click();
   await expect(accounts.getByText(/Reversal voucher: VCH-/)).toBeVisible();
 });
+
+test("claim to payment to member history, with books, reconciliation and exports", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const [member, staff, manager, accounts] = [await as(browser, "DEMO-0001"), await as(browser, "staff"), await as(browser, "manager"), await as(browser, "accounts")];
+  await member.goto("/member/claims");
+  await member.getByText("New claim", { exact: true }).click();
+  await member.getByLabel("Details").fill("Test welfare claim for medical help");
+  await member.getByLabel("Amount requested (₹)").fill("2000");
+  await member.getByRole("button", { name: "Submit claim" }).click();
+  await said(member, /submitted/);
+  const ref = (await member.getByRole("status").first().innerText()).match(/CLM-\d+/)![0];
+
+  // The books start empty; the manager enters accounts and accounts proposes the mapping.
+  await manager.goto("/admin/accounting");
+  for (const [code, name, type, money] of [["T-BANK", "Test bank", "Asset", "Bank"], ["T-WEL", "Test welfare expense", "Expense", "Neither"]]) {
+    await manager.getByText("Add a ledger account").click();
+    await manager.getByLabel("Code", { exact: true }).fill(code); await manager.getByLabel("Name", { exact: true }).fill(name);
+    await manager.getByLabel("Type").selectOption({ label: type }); await manager.getByLabel("Cash or bank").selectOption({ label: money });
+    await manager.getByRole("button", { name: "Save" }).click();
+    await expect(manager.locator("main")).toContainText(name);
+    await manager.reload();
+  }
+  await accounts.goto("/admin/accounting");
+  await accounts.getByText("Propose a mapping").click();
+  await accounts.getByLabel("Transaction").selectOption({ label: "claim payment" });
+  await accounts.getByLabel("Debit account").selectOption({ label: "T-WEL Test welfare expense" });
+  await accounts.getByLabel("Credit account").selectOption({ label: "T-BANK Test bank" });
+  await accounts.getByRole("button", { name: "Propose" }).click();
+  await said(accounts, /Another officer/);
+  await manager.reload();
+  await manager.getByRole("button", { name: "Approve" }).first().click();
+  await expect(manager.locator("main")).toContainText("Approved");
+
+  const card = (page: Page) => page.locator("tr", { hasText: ref });
+  await staff.goto("/admin/claims");
+  await card(staff).getByRole("button", { name: "Verify" }).click();
+  await expect(card(staff)).toContainText("Verified");
+  await manager.goto("/admin/claims");
+  await card(manager).getByLabel("Sanctioned amount (₹)").fill("1500");
+  await card(manager).getByRole("button", { name: "Sanction" }).click();
+  await expect(card(manager)).toContainText("Approved");
+  await accounts.goto("/admin/claims");
+  await card(accounts).getByLabel("Payment reference").fill("E2E-CLAIM-1");
+  await card(accounts).getByRole("button", { name: "Record payment" }).click();
+  await expect(card(accounts)).toContainText("Pending approval");
+  await manager.goto("/admin/claims");
+  await card(manager).getByRole("link", { name: /VCH-/ }).click();
+  await manager.getByRole("button", { name: /Approve/ }).click();
+  await status(manager, "Posted");
+
+  await member.reload();
+  await expect(member.locator("main")).toContainText("Paid");
+  await member.goto("/member/transactions");
+  await expect(member.locator("main")).toContainText("Claim payment");
+
+  await manager.goto("/admin/books?report=trial_balance");
+  await expect(manager.locator("main")).toContainText("Test welfare expense");
+  for (const format of ["pdf", "xlsx", "csv"]) expect((await manager.request.get(`/api/export/books?report=trial_balance&format=${format}`)).status()).toBe(200);
+  expect((await member.request.get("/api/export/books?report=trial_balance&format=csv")).status()).toBe(401);
+
+  await accounts.goto("/admin/reconciliation");
+  await accounts.getByText("Import a bank statement").click();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  await accounts.getByLabel("Statement name").fill("E2E statement");
+  await accounts.getByLabel("CSV or Excel file").setInputFiles(file("s.csv", "text/csv", Buffer.from(`Date,Description,Reference,Amount\n${today},Cheque paid,E2E-CLAIM-1,-1500.00\n`)));
+  await accounts.getByRole("button", { name: "Import" }).click();
+  await expect(accounts.locator("main")).toContainText("same reference");
+  await accounts.getByRole("button", { name: "Match", exact: true }).click();
+  await expect(accounts.locator("main")).toContainText("No unmatched statement lines.");
+  for (const path of ["/admin/rules", "/admin/sureties"]) { await manager.goto(path); await expect(manager.locator("main h1")).toBeVisible(); }
+});

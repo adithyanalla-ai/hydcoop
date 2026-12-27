@@ -11,6 +11,12 @@ export interface Database {
       approval_workflows: { Row: { id: string; subject_table: string; subject_id: string; initiated_by: string; verified_by: string | null; approved_by: string | null; decided_at: string | null } };
       audit_logs: { Row: { id: number; at: string; actor: string | null; action: string; target: string; detail: Json | null } };
       auth_throttle: { Row: { key: string; attempts: number; window_start: string } };
+      bank_lines: { Row: { id: string; statement_id: string; line: number; txn_date: string; description: string; reference: string; amount_paise: number; note: string | null; exception_since: string | null } };
+      bank_matches: { Row: { id: number; line_id: string; voucher_id: string; amount_paise: number; matched_by: string; matched_at: string; removed_by: string | null; removed_at: string | null } };
+      bank_statements: { Row: { id: string; label: string; file_hash: string; uploaded_by: string; uploaded_at: string } };
+      benefit_claims: { Row: { id: string; reference: string; kind: string; member_id: string; details: string; requested_paise: number | null; sanctioned_paise: number | null; files: string[]; status: string; submitted_by: string; verified_by: string | null; approved_by: string | null; created_at: string } };
+      business_rules: { Row: { id: string; domain: string; value: Json; note: string; effective_from: string; status: string; test_only: boolean; proposed_by: string; approved_by: string | null; decided_at: string | null } };
+      claim_history: { Row: { id: number; claim_id: string; status: string; actor_name: string; remark: string | null; at: string } };
       committee_memberships: { Row: { committee_id: string; profile_id: string | null; position_id: string | null; sort_order: number; id: string; member_name: string | null; designation: string | null } };
       committee_tenures: { Row: { id: string; profile_id: string; position_id: string; starts_on: string; ends_on: string | null } };
       content_items: { Row: { id: string; type: string; title: string; body: string; category: string; audience: string; audience_group: string | null; pinned: boolean; priority: boolean; publish_date: string | null; expires_on: string | null; venue: string | null; attachment_path: string | null; cover_path: string | null; state: Database["public"]["Enums"]["content_state"]; author: string; approved_by: string | null; meta: Json; attachment_file: string | null; image_file: string | null; sort_order: number } };
@@ -24,6 +30,8 @@ export interface Database {
       files: { Row: { id: string; bucket: string; path: string; name: string; mime: string; size: number; owner_member: string | null; uploaded_by: string | null; is_public: boolean; created_at: string } };
       financial_accounts: { Row: { id: string; member_id: string; account_type: string; opening_paise: number } };
       financial_adjustments: { Row: { id: string; member_id: string; demand_id: string | null; amount_paise: number; reason: string; initiated_by: string; approved_by: string | null } };
+      gl_accounts: { Row: { id: string; code: string; name: string; type: string; money: string | null; active: boolean; test_only: boolean; created_by: string; created_at: string } };
+      gl_mappings: { Row: { id: string; kind: string; component: string; debit_id: string; credit_id: string; effective_from: string; status: string; proposed_by: string; approved_by: string | null; decided_at: string | null } };
       grievance_attachments: { Row: { id: string; request_id: string; member_id: string; storage_path: string; file_id: string | null } };
       grievance_categories: { Row: { name: string; kind: string; field: string | null; sla_days: number; active: boolean; sort_order: number } };
       grievance_messages: { Row: { id: number; grievance_id: string; member_id: string; author: string | null; author_name: string; internal: boolean; body: string; at: string } };
@@ -35,6 +43,8 @@ export interface Database {
       import_records: { Row: { id: number; batch_id: string; line: number; raw: Json; errors: string[] } };
       import_validation_errors: { Row: { id: number; batch_id: string; line: number; message: string } };
       integration_status: { Row: { system: string; mode: string; last_success: string | null; data_as_of: string | null; message: string | null } };
+      journal_lines: { Row: { journal_id: string; line: number; account_id: string; debit_paise: number; credit_paise: number } };
+      journals: { Row: { id: string; reference: string; kind: string; entry_date: string; narration: string; source_ref: string | null; voucher_id: string | null; reverses_id: string | null; status: string; idempotency_key: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null } };
       leadership_positions: { Row: { id: string; title: string; sort_order: number; active: boolean } };
       ledger_entries: { Row: { id: number; account_id: string; member_id: string; entry_date: string; kind: string; amount_paise: number; narration: string; reverses_id: number | null; source_ref: string | null; created_at: string } };
       loan_accounts: { Row: { id: string; reference: string; member_id: string; scheme_id: string; application_id: string | null; sanctioned_on: string; disbursed_on: string | null; sanctioned_paise: number; rate_bps: number; months: number; outstanding_principal_paise: number; interest_due_paise: number; closed_on: string | null; paid_instalments: number; emi_paise: number | null; cancelled_on: string | null } };
@@ -72,7 +82,7 @@ export interface Database {
       user_profiles: { Row: { id: string; display_name: string; preferred_language: string; created_at: string; login: string | null } };
       user_roles: { Row: { user_id: string; role: Database["public"]["Enums"]["app_role"]; granted_by: string | null; granted_at: string } };
       voucher_lines: { Row: { id: number; voucher_id: string; line: number; member_id: string; component: string; amount_paise: number; account_id: string | null; loan_id: string | null; ledger_id: number | null; loan_txn_id: number | null; interest_due_applied_paise: number } };
-      vouchers: { Row: { id: string; reference: string; kind: string; status: string; effective_date: string; narration: string; source_ref: string; recovery_month: string | null; idempotency_key: string; reverses_id: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null; application_id: string | null; payment_mode: string | null } };
+      vouchers: { Row: { id: string; reference: string; kind: string; status: string; effective_date: string; narration: string; source_ref: string; recovery_month: string | null; idempotency_key: string; reverses_id: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null; application_id: string | null; payment_mode: string | null; claim_id: string | null } };
       welfare_applications: { Row: { request_id: string; scheme_id: string; member_id: string } };
       welfare_schemes: { Row: { id: string; name: string; kind: string; eligibility: string | null; documents: string | null; opens_on: string | null; closes_on: string | null; benefit: string | null; published: boolean } };
     };
@@ -120,9 +130,20 @@ export interface Database {
       application_take: { Args: { p_ref: string }; Returns: undefined };
       application_upload_slot: { Args: { p_ref: string }; Returns: string };
       application_verify: { Args: { p_ref: string; p_checks: Json; p_note: string }; Returns: undefined };
+      bank_import: { Args: { p_label: string; p_hash: string; p_rows: Json }; Returns: number };
+      bank_match: { Args: { p_line: string; p_voucher: string; p_amount?: number }; Returns: undefined };
+      bank_note: { Args: { p_line: string; p_note: string }; Returns: undefined };
+      bank_open: { Args: Record<string, never>; Returns: Json };
+      bank_unmatch: { Args: { p_match: number }; Returns: undefined };
       board_move: { Args: { p_id: string; p_to: string }; Returns: undefined };
       board_save: { Args: { p: Json }; Returns: string };
+      books_overview: { Args: Record<string, never>; Returns: Json };
+      books_report: { Args: { p_report: string; p_from?: string; p_to?: string; p_arg?: string }; Returns: Json };
       category_save: { Args: { p_name: string; p_active: boolean; p_sla: number; p_order: number }; Returns: undefined };
+      claim_act: { Args: { p_id: string; p_action: string; p_amount?: number; p_remark?: string }; Returns: string };
+      claim_list: { Args: Record<string, never>; Returns: Json };
+      claim_pay: { Args: { p_claim: string; p_paid_on: string; p_mode: string; p_reference: string; p_key: string }; Returns: string };
+      claim_submit: { Args: { p_kind: string; p_details: string; p_requested?: number; p_member_no?: string; p_files?: Json }; Returns: string };
       committee_move: { Args: { p_id: string; p_to: string }; Returns: undefined };
       committee_save: { Args: { p: Json }; Returns: string };
       content_hindi: { Args: Record<string, never>; Returns: Json };
@@ -145,6 +166,9 @@ export interface Database {
       event_photos: { Args: { p_content: string }; Returns: Json };
       file_meta: { Args: { p_id: string }; Returns: Json };
       gallery_change: { Args: { p_content: string; p_add?: string; p_alt?: string; p_remove?: string }; Returns: undefined };
+      gl_account_save: { Args: { p: Json }; Returns: string };
+      gl_mapping_decide: { Args: { p_id: string; p_approve: boolean }; Returns: undefined };
+      gl_mapping_propose: { Args: { p: Json }; Returns: string };
       grievance_act: { Args: { p_ref: string; p_action: string; p_remark?: string; p_internal?: string; p_cbs?: string }; Returns: undefined };
       grievance_assign: { Args: { p_ref: string; p_user: string }; Returns: undefined };
       grievance_assignees: { Args: Record<string, never>; Returns: Json };
@@ -163,6 +187,10 @@ export interface Database {
       import_raw: { Args: { p_batch: string }; Returns: Json };
       import_stage: { Args: { p_batch: string; p_mapping: Json; p_records: Json }; Returns: undefined };
       import_totals: { Args: { p_batch: string }; Returns: Json };
+      journal_backfill: { Args: Record<string, never>; Returns: number };
+      journal_decide: { Args: { p_id: string; p_approve: boolean; p_reason?: string }; Returns: string };
+      journal_prepare: { Args: { p_doc: Json }; Returns: string };
+      journal_reverse: { Args: { p_id: string; p_reason: string }; Returns: string };
       loan_advance: { Args: { p_id: string; p_to: string }; Returns: undefined };
       loan_apply: { Args: { p_scheme: string; p_amount: number; p_months: number; p_purpose: string; p_sureties: Json; p_files?: Json }; Returns: string };
       login_begin: { Args: { p_kind: string; p_identifier: string; p_source: string }; Returns: Json };
@@ -186,6 +214,9 @@ export interface Database {
       register_cancel: { Args: { p_ref: string; p_reason: string }; Returns: undefined };
       register_file: { Args: { p_bucket: string; p_path: string; p_name: string; p_mime: string; p_size: number; p_owner?: string }; Returns: string };
       register_list: { Args: { p_direction?: string; p_from?: string; p_to?: string; p_q?: string }; Returns: Json };
+      rule_decide: { Args: { p_id: string; p_approve: boolean; p_official?: boolean }; Returns: undefined };
+      rule_list: { Args: Record<string, never>; Returns: Json };
+      rule_propose: { Args: { p_domain: string; p_value: Json; p_note: string; p_from: string }; Returns: string };
       scheme_save: { Args: { p: Json }; Returns: undefined };
       security_save: { Args: { p_require_mfa: boolean }; Returns: undefined };
       security_settings: { Args: Record<string, never>; Returns: Json };
@@ -193,6 +224,8 @@ export interface Database {
       set_user_roles: { Args: { p_user: string; p_roles: Json }; Returns: undefined };
       settings_save: { Args: { p_max_nominees: number }; Returns: undefined };
       status_save: { Args: { p_code: string; p_label: string }; Returns: undefined };
+      surety_list: { Args: Record<string, never>; Returns: Json };
+      surety_release: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       toggle_task: { Args: { p_id: string }; Returns: undefined };
       verify_card: { Args: { p_member: string }; Returns: Json };
       voucher_decide: { Args: { p_id: string; p_approve: boolean; p_reason?: string }; Returns: string };
@@ -201,6 +234,7 @@ export interface Database {
       voucher_prepare: { Args: { p_doc: Json; p_dry_run?: boolean }; Returns: Json };
       voucher_reverse: { Args: { p_id: string; p_reason: string; p_key: string }; Returns: string };
       whoami: { Args: Record<string, never>; Returns: Json };
+      year_close: { Args: { p_start: string; p_surplus: string }; Returns: string };
     };
     Enums: {
       app_role: "member" | "staff" | "accounts" | "manager" | "committee" | "content" | "sysadmin";

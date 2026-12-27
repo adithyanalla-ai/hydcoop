@@ -1,4 +1,7 @@
-import { ArrowRight, FileText } from "lucide-react";
+import { ArrowRight, Download, Landmark, PiggyBank, CircleHelp, BookOpen, LifeBuoy, MessageSquarePlus, Search, Scale } from "lucide-react";
+import Image from "next/image";
+import { SOCIETY_PHOTOS } from "@/lib/society-photos";
+import { PUBLIC_PAGE } from "@/lib/service-info";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
 import { published, publicBundle, pageBlock, loc } from "@/data/public";
@@ -22,6 +25,17 @@ export default async function Home() {
   const stats = ["Total members", "Serving members", "Retired members", "Years of service"].flatMap((k) => { const v = statistics.find((s) => s.title === k)?.body; return v ? [{ k, v }] : []; });
   const { schemes, board } = bundle;
   const wrap = "wrap section";
+  // Without a member backend the protected journeys lead to their public information pages instead.
+  const to = (href: string) => (!hasBackend && launch ? PUBLIC_PAGE[href] ?? href : href);
+  const groups = [
+    { title: "Loan services", icon: Landmark, items: [["Loan schemes", "Approved schemes, when published.", "/loan-schemes"], ["Loan applications", "Apply and follow each stage.", "/member/loans/apply", "eligibility"], ["Repayment information", "Outstanding amounts and recoveries.", "/member/loans", "principalRecovery"], ["Surety information", "Sureties you have given or received.", "/member/sureties", "surety"]] },
+    { title: "Savings and contributions", icon: PiggyBank, items: [["Share capital", "A member's holding in the Society.", "/member/accounts/share", "shareCapital"], ["Regular thrift", "The monthly saving recorded against each member.", "/member/accounts/thrift", "regularThrift"], ["Voluntary thrift", "Additional saving a member chooses to make.", "/member/accounts/voluntary", "voluntaryThrift"], ["Member Benefit Fund", "Welfare contribution, not a withdrawable saving", "/member/accounts/mbf", "mbf"]] },
+  ] as const;
+  const assist = [
+    ["Frequently Asked Questions", "/faq", CircleHelp], ["Financial Glossary", "/faq#glossary", BookOpen], ["Forms and Downloads", "/downloads", Download], ["Contact Helpdesk", "/contact", LifeBuoy],
+    ...(hasBackend ? [["Raise a Grievance", "/member/grievances/new?category=General%20Grievance", MessageSquarePlus] as const, ["Track My Request", "/member/grievances", Search] as const] : []),
+  ] as const;
+  const photo = SOCIETY_PHOTOS[1];
   return (
     <>
       <Hero media={media} body={hero ? loc(hero, lang).body : undefined} />
@@ -29,64 +43,62 @@ export default async function Home() {
       <section id="services" className="scroll-mt-24">
         <div className={wrap}>
           <SectionHead title={t("Quick digital services")} href="/services" link={t("View All Services")} />
-          <ServiceTiles items={QUICK} t={t} />
-          <p className="mt-2"><Link className="link" href="/downloads"><FileText size={18} aria-hidden />{t("Forms and Downloads")}</Link></p>
+          <ServiceTiles items={QUICK} t={t} className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 lg:grid-cols-5" more={{ href: "/services", label: t("All services") }} />
         </div>
       </section>
 
-      <section className="border-y border-line bg-cloud"><div className={`${wrap} grid gap-6 lg:grid-cols-2 lg:items-center`}>
-        <div>
-          <SectionHead title={t("About the Society")} href="/about" link={t("View details")} />
-          <p className="text-muted">{about ? loc(about, lang).body : t("The Society is a member-owned co-operative serving police personnel, retired members and their families through thrift, credit and welfare.")}</p>
-        </div>
-        {stats.length > 0 && <dl aria-label={t("Society at a glance")} className="grid grid-cols-2 gap-3">{stats.map((s) => <div key={s.k} className="card !p-4"><dt className="text-sm text-muted">{t(s.k)}</dt><dd className="money text-2xl font-bold text-navy sm:text-3xl">{s.v}</dd></div>)}</dl>}
-      </div></section>
-
-      {board.length > 0 && <section className={wrap}><SectionHead title={t("Board of Co-op Credit Society")} href="/board" link={t("View details")} /><BoardGrid members={board} /></section>}
-
-      <section className="border-t border-line"><div className={wrap}>
-        <SectionHead title={t("Loans, savings and thrift")} href="/loan-schemes" link={t("Loan Schemes")} />
-        {schemes.length > 0 && <div className="mb-4 overflow-x-auto rounded-xl border border-line">
+      <section className="border-t border-line bg-cloud"><div className={wrap}>
+        <SectionHead title={t("Loans, savings and thrift")} />
+        {schemes.length > 0 && <div className="mb-4 overflow-x-auto rounded-xl border border-line bg-white">
           <table className="w-full min-w-[20rem] text-left text-sm">
             <thead className="bg-cloud"><tr><th scope="col" className="px-3 py-2.5">{t("Scheme")}</th><th scope="col" className="px-3 py-2.5">{t("Rate")} <Term id="interestRate" lang={lang} /></th><th scope="col" className="px-3 py-2.5">{t("Up to")} <Term id="sanctionAmount" lang={lang} /></th><th scope="col" className="px-3 py-2.5">{t("Months")}</th></tr></thead>
             <tbody>{schemes.map((s) => <tr key={s.slug} className="border-t border-line"><th scope="row" className="px-3 py-2.5 font-semibold">{s.name}</th><td className="money px-3 py-2.5">{s.rateBps / 100}%</td><td className="money px-3 py-2.5">{formatINR(s.maxAmount)}</td><td className="money px-3 py-2.5">{s.maxMonths}</td></tr>)}</tbody>
           </table>
         </div>}
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {([["Regular thrift", "The monthly saving recorded against each member.", "regularThrift"], ["Voluntary thrift", "Additional saving a member chooses to make.", "voluntaryThrift"], ["Share capital", "A member's holding in the Society.", "shareCapital"]] as const).map(([h, b, id]) => <li key={h} className="card !p-4"><h3 className="font-bold">{t(h)} <Term id={id} lang={lang} /></h3><p className="text-sm text-muted">{t(b)}</p></li>)}
-        </ul>
-        <p className="mt-2"><Link className="link" href="/savings">{t("Savings and Deposits")}<ArrowRight size={16} aria-hidden /></Link></p>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {groups.map(({ title, icon: Icon, items }) => <div key={title} className="card !p-4">
+            <h3 className="mb-1 flex items-center gap-3 font-bold"><span className="tile-icon"><Icon size={20} strokeWidth={1.75} aria-hidden /></span>{t(title)}</h3>
+            <ul className="divide-y divide-line">{items.map(([h, b, href, term]) => <li key={h} className="flex items-center gap-2 py-1">
+              <Link href={to(href)} className="group flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3"><span className="min-w-0"><span className="block font-semibold group-hover:underline">{t(h)}</span><span className="block text-sm text-muted">{t(b)}</span></span><ArrowRight size={16} aria-hidden className="shrink-0 text-blue" /></Link>
+              <span className="w-6 shrink-0">{term && <Term id={term} lang={lang} />}</span></li>)}</ul>
+          </div>)}
+        </div>
       </div></section>
+
+      <section><div className={`${wrap} grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-center`}>
+        <Image src={photo.src} alt={t(photo.alt)} width={photo.width} height={photo.height} sizes="(min-width:1024px) 40vw, 100vw" className="aspect-[3/2] w-full rounded-xl object-cover max-lg:max-h-64" />
+        <div>
+          <SectionHead title={t("About the Society")} />
+          <p className="text-muted">{about ? loc(about, lang).body : t("The Society is a member-owned co-operative serving police personnel, retired members and their families through thrift, credit and welfare.")}</p>
+          {stats.length > 0 && <dl aria-label={t("Society at a glance")} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{stats.map((s) => <div key={s.k} className="border-l-4 border-navy pl-3"><dt className="text-sm text-muted">{t(s.k)}</dt><dd className="money text-2xl font-bold text-navy">{s.v}</dd></div>)}</dl>}
+          <p className="mt-3"><Link className="link" href="/about">{t("Read about the Society")}<ArrowRight size={16} aria-hidden /></Link></p>
+        </div>
+      </div></section>
+
+      {board.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Board of Co-op Credit Society")} href="/board" link={t("View details")} /><BoardGrid members={board} /></div></section>}
 
       {welfare.length > 0 && <section className="border-t border-line bg-cloud"><div className={wrap}>
         <SectionHead title={t("Welfare and Scholarships")} href="/welfare" link={t("View details")} />
         <ul className="auto-grid">{welfare.map((w) => <li key={w.id} className="card"><p className="eyebrow">{w.category}</p><h3 className="mt-1 text-lg font-bold">{loc(w, lang).title}</h3><p className="text-sm text-muted">{loc(w, lang).body}</p></li>)}</ul>
       </div></section>}
 
-      {notices.length > 0 && <section className={wrap}><SectionHead title={t("Notices and Circulars")} href="/notices" link={t("View all")} /><NoticeList items={notices.slice(0, 3)} /></section>}
+      {notices.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Notices and Circulars")} href="/notices" link={t("View all")} /><NoticeList items={notices.slice(0, 3)} /></div></section>}
       {activities.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Recent society activities")} href="/gallery" link={t("Photo Gallery")} /><ActivityCards items={activities.slice(0, 3)} /></div></section>}
 
-      {(!launch || documents.length > 0) && <section className="border-t border-line bg-cloud"><div className="wrap py-8">
-        <SectionHead title={t("Transparency and Governance")} href="/transparency" link={t("View all")} />
-        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {["Annual report", "Audit summary", "Society bylaws", "Financial disclosure"].map((d) => <li key={d}><Link href={`/transparency?q=${encodeURIComponent(d)}`} className="card art-card flex min-h-14 items-center justify-between gap-3 !py-3 font-semibold">{t(d)}<ArrowRight className="shrink-0 text-blue" size={18} aria-hidden /></Link></li>)}
+      <section className="border-t border-line bg-cloud"><div className={wrap}>
+        <SectionHead title={t("Member resources and official documents")} href="/transparency" link={t("Transparency and Governance")} />
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {[["Forms and Downloads", "/downloads"], ...(!launch || documents.length > 0 ? ["Annual report", "Audit summary", "Society bylaws", "Financial disclosure"].map((d) => [d, `/transparency?q=${encodeURIComponent(d)}`]) : [["Privacy and policies", "/privacy"]])].map(([d, href]) =>
+            <li key={d}><Link href={href} className="card art-card flex h-full min-h-14 items-center gap-3 !p-3 text-sm font-semibold"><span className="tile-icon">{href === "/downloads" ? <Download size={20} aria-hidden /> : <Scale size={20} aria-hidden />}</span>{t(d)}</Link></li>)}
         </ul>
-      </div></section>}
+      </div></section>
 
       <section aria-labelledby="assist" data-testid="assistance">
-        <div className="wrap flex flex-col gap-4 py-7 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0"><h2 id="assist" className="title-section font-bold">{t("Member assistance")}</h2>
-            <p className="max-w-xl text-muted">{hasBackend ? t("Raise a request online, contact the Society office, or follow a request you have made.") : t("Contact the Society office, or read the common questions and financial terms.")} <Link href="/faq" className="font-semibold text-blue underline">{t("Common questions")}</Link></p></div>
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-            {hasBackend ? <>
-              <Link className="btn" href="/member/grievances/new?category=General%20Grievance">{t("Raise a Grievance")}</Link>
-              <Link className="btn-2" href="/contact">{t("Contact Helpdesk")}</Link>
-              <Link className="btn-2" href="/member/grievances">{t("Track My Request")}</Link>
-            </> : <>
-              <Link className="btn" href="/contact">{t("Contact Helpdesk")}</Link>
-              <Link className="btn-2" href="/faq#glossary">{t("Financial Glossary")}</Link>
-            </>}
-          </div>
+        <div className="wrap section">
+          <h2 id="assist" className="title-section mb-3 font-bold">{t("Member assistance")}</h2>
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {assist.map(([l, href, Icon]) => <li key={l}><Link href={href} className="card art-card flex h-full min-h-14 items-center gap-2 !p-3 text-sm font-semibold leading-snug"><Icon size={20} aria-hidden className="shrink-0 text-blue" />{t(l)}</Link></li>)}
+          </ul>
         </div>
       </section>
     </>

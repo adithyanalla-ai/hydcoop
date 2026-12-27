@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LayoutGrid } from "lucide-react";
 import type { Service } from "@/lib/services";
 import { PUBLIC_PAGE } from "@/lib/service-info";
 import { isLaunchPresentation } from "@/lib/presentation";
@@ -7,7 +8,7 @@ import { hasBackend } from "@/lib/config";
 // Online journeys that cannot be started while member services are closed.
 const CLOSED = ["/membership/apply", "/membership/status", "/member/activate"];
 
-export function ServiceTiles({ items, t, className = "grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 md:grid-cols-3" }: { items: Service[]; t: (s: string) => string; className?: string }) {
+export function ServiceTiles({ items, t, className = "grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 md:grid-cols-3", more }: { items: Service[]; t: (s: string) => string; className?: string; more?: { href: string; label: string } }) {
   return (
     <ul className={className}>
       {items.filter((s) => hasBackend || !isLaunchPresentation() || !CLOSED.includes(s.href)).map(({ label, href, icon: Icon }) => (
@@ -18,6 +19,7 @@ export function ServiceTiles({ items, t, className = "grid grid-cols-1 gap-2.5 m
           </Link>
         </li>
       ))}
+      {more && <li><Link href={more.href} className="card art-card flex h-full items-center gap-3 !bg-navy !p-3 text-white"><span className="tile-icon"><LayoutGrid size={20} strokeWidth={1.75} aria-hidden /></span><span className="min-w-0 text-sm font-semibold leading-snug">{more.label}</span></Link></li>}
     </ul>
   );
 }
