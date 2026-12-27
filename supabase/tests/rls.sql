@@ -670,6 +670,13 @@ select t.refused('a checking-only file is never loaded', format('select public.i
 reset role;
 insert into t.results(name, ok) select 'an imported application is only Submitted', status = 'Submitted' and requested_paise = 100000 and sanctioned_paise is null from benefit_claims where details = 'Imported medical request';
 
+reset role; set request.jwt.claim.sub = :a; set role authenticated;
+select t.refused('a member cannot write an export record', 'select public.export_note(''x'', 1)');
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+select public.export_note('books: test', 3);
+reset role;
+insert into t.results(name, ok) select 'an officer''s export is recorded', exists (select 1 from audit_logs where action = 'Exported report');
+
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;

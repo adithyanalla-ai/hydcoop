@@ -168,6 +168,7 @@ export interface Database {
       disbursement_list: { Args: Record<string, never>; Returns: Json };
       disbursement_prepare: { Args: { p_application: string; p_paid_on: string; p_mode: string; p_reference: string; p_key: string }; Returns: string };
       event_photos: { Args: { p_content: string }; Returns: Json };
+      export_note: { Args: { p_what: string; p_rows: number }; Returns: undefined };
       file_meta: { Args: { p_id: string }; Returns: Json };
       gallery_change: { Args: { p_content: string; p_add?: string; p_alt?: string; p_remove?: string }; Returns: undefined };
       gl_account_save: { Args: { p: Json }; Returns: string };

@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   try { r = await rpc<Report>("books_report", reportArgs(q)); }
   catch (e) { return new Response(e instanceof UserError ? e.message : "Forbidden", { status: e instanceof UserError ? 400 : 403 }); }
   const name = reportArgs(q).p_report;
+  await rpc("export_note", { p_what: `books: ${name}`, p_rows: r.rows.length });
   if (q.format === "pdf") return pdfResponse(await tablePdf(r.title, [`Generated ${today()}`], r.head, r.rows.map((x) => x.map((v, i) => reportCell(r, v, i))), "Computer generated from posted records.", { landscape: r.head.length > 5 }), `${name}.pdf`);
   // Spreadsheets carry rupees as numbers so that they can be totalled.
   const rows = [r.head, ...r.rows.map((x) => x.map((v, i) => (v === null ? "" : r.money.includes(i) && v !== "" ? Number(v) / 100 : v)))];
