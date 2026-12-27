@@ -31,16 +31,16 @@ export default async function Page() {
     <>
       <PageHead title="Homepage Media" intro="Choose what the public homepage shows. Publish only photographs the Society has approved; people in them can be recognised." />
       <section className="card mb-4 space-y-3">
-        <p data-testid="home-status" role="status"><strong>The homepage currently shows: {names[live]}.</strong>{why && <span className="block text-navy">{why}</span>}</p>
+        <p data-testid="home-status" role="status"><strong><T s="The homepage currently shows:" />{" "}{names[live]}.</strong>{why && <span className="block text-navy">{why}</span>}</p>
         <HeroMotion pause="Pause animation" play="Play animation"><div className="relative grid gap-3 md:grid-cols-3">
           {preview("static", <div className="flex size-full flex-col justify-center p-4 text-white">{m.poster
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={m.poster} alt="" className="absolute inset-0 size-full object-cover" /> : <><span className="text-lg font-bold">Your Society.</span><span className="text-lg font-bold">Always Within Reach.</span></>}</div>, "")}
+            ? <img src={m.poster} alt="" className="absolute inset-0 size-full object-cover" /> : <><span className="text-lg font-bold"><T s="Your Society." /></span><span className="text-lg font-bold"><T s="Always Within Reach." /></span></>}</div>, "")}
           {preview("photos", published.length ? <PhotoSequence seconds={m.seconds} slides={published.map((p) => ({ ...p, src: `/api/home-media/${p.id}` }))} /> : null, "No published photographs.")}
           {preview("video", m.mp4 || m.webm ? <HomeVideo mp4={m.mp4} webm={m.webm} poster={m.poster} /> : null, "No video address saved.")}
         </div></HeroMotion>
       </section>
-      <p className="mb-4"><Link className="btn-2" href="/admin/home-media/preview?show=all">Preview the full homepage hero</Link></p>
+      <p className="mb-4"><Link className="btn-2" href="/admin/home-media/preview?show=all"><T s="Preview the full homepage hero" /></Link></p>
       {canPublish && <ActionForm action={saveHomeMode} className="card mb-4 space-y-3">
         <div className="grid gap-3 md:grid-cols-2">
           <Select label="Homepage shows" name="mode" defaultValue={m.mode} options={[["photos", "Animated photographs"], ["video", "Official video"], ["poster", "Static fallback"]]} />
@@ -51,7 +51,7 @@ export default async function Page() {
         <Submit><T s="Save homepage mode" /></Submit>
       </ActionForm>}
       {canAdd && <div className="mb-4"><HomePhotoUploader /></div>}
-      <h2 className="mb-2 text-lg font-bold">Library ({m.photos.length}) · {m.photos.filter((p) => p.shown).length} shown</h2>
+      <h2 className="mb-2 text-lg font-bold"><T s="Library (" />{m.photos.length}) · {m.photos.filter((p) => p.shown).length}{" "}<T s="shown" /></h2>
       {canPublish && m.photos.some((p) => !p.shown && !p.sensitive) && <ActionForm action={publishAllHomePhotos} className="card mb-3 flex flex-wrap items-center gap-3">
         {tick("cleared", "These photographs are cleared for public display")}<Submit><T s="Publish all that are not sensitive" /></Submit>
       </ActionForm>}

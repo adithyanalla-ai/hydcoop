@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import type { Content } from "@/data/types";
 import { saveContent } from "@/app/actions/admin";
 import { ActionForm, Submit } from "./client";
@@ -23,9 +24,9 @@ export function ContentEditor({ c }: { c?: Content }) {
         <Field label="Attachment (PDF or image)" name="attachment" type="file" accept="application/pdf,image/*" />
       </div>
       <div className="flex gap-6">{([["pinned", "Pinned"], ["priority", "Priority (also scrolls across the website)"]] as const).map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name={k} defaultChecked={c?.[k]} className="size-5 accent-blue" />{l}</label>)}</div>
-      <details><summary className="min-h-11 cursor-pointer font-semibold">Welfare, event and office fields</summary>
+      <details><summary className="min-h-11 cursor-pointer font-semibold"><T s="Welfare, event and office fields" /></summary>
         <div className="mt-3 grid gap-4 md:grid-cols-2">{meta("link", "Announcement link (optional)")}{meta("eligibility", "Eligibility")}{meta("documents", "Required documents")}{meta("dates", "Application dates")}{meta("benefit", "Approved benefit")}{meta("venue", "Venue (if approved)")}{meta("address", "Office address")}{meta("phone", "Office telephone")}{meta("email", "Office email")}{meta("hours", "Working hours")}</div></details>
-      <Submit>Save draft</Submit>
+      <Submit><T s="Save draft" /></Submit>
     </ActionForm>
   );
 }

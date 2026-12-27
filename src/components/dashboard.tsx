@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { formatINR } from "@/lib/money";
 import { METRICS, type Card } from "@/lib/metrics";
@@ -49,7 +50,7 @@ export function MonthBars({ title, rows, series }: { title: string; rows: { mont
           return r.hrefs[i] && v ? <Link key={i} href={r.hrefs[i]!} title={tip} aria-label={tip} className="flex h-full flex-1 items-end hover:opacity-75">{bar}</Link> : <span key={i} title={tip} className="flex h-full flex-1 items-end">{bar}</span>;
         })}</div>))}</div>
       <div aria-hidden className="mt-1 flex gap-1 text-[10px] text-muted">{rows.map((r, i) => <span key={r.month} className={`min-w-0 flex-1 text-center ${i % 2 ? "max-sm:invisible" : ""}`}>{name(r.month)}</span>)}</div>
-      <details className="mt-1 text-sm"><summary className="link cursor-pointer">Figures</summary><div className="overflow-x-auto"><table className="w-full"><thead><tr><th className="text-left">Month</th>{series.map((s) => <th key={s} className="text-right">{s}</th>)}</tr></thead>
+      <details className="mt-1 text-sm"><summary className="link cursor-pointer"><T s="Figures" /></summary><div className="overflow-x-auto"><table className="w-full"><thead><tr><th className="text-left"><T s="Month" /></th>{series.map((s) => <th key={s} className="text-right">{s}</th>)}</tr></thead>
         <tbody>{rows.map((r) => <tr key={r.month}><td>{name(r.month)}</td>{r.values.map((v, i) => <td key={i} className="money text-right">{formatINR(v)}</td>)}</tr>)}</tbody></table></div></details>
     </figure>
   );
@@ -60,7 +61,7 @@ export function ShareBars({ title, rows }: { title: string; rows: { label: strin
     <figure className="card"><figcaption className="mb-2 font-bold">{title}</figcaption>
       {rows.length ? <ul className="space-y-1.5">{rows.map((r) => { const body = <><span className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate">{r.label}</span><span className="money shrink-0 font-semibold">{r.text}</span></span>
         <span className="block h-2 rounded-full bg-cloud"><span className="block h-2 rounded-full bg-navy" style={{ width: `${(r.value / max) * 100}%` }} /></span></>;
-        return <li key={r.label}>{r.href ? <Link href={r.href} className="block hover:opacity-75">{body}</Link> : body}</li>; })}</ul> : <p className="text-muted">No records.</p>}
+        return <li key={r.label}>{r.href ? <Link href={r.href} className="block hover:opacity-75">{body}</Link> : body}</li>; })}</ul> : <p className="text-muted"><T s="No records." /></p>}
     </figure>
   );
 }

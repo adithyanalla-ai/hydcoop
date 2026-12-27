@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import Image from "next/image";
 import { Pin, Download, CalendarDays, UserRound } from "lucide-react";
@@ -13,7 +14,7 @@ export function PhotoSlot({ id, alt, className = "aspect-[4/5]" }: { id?: string
   return id
     // eslint-disable-next-line @next/next/no-img-element -- served by the authorised file route
     ? <img src={`/api/files/${id}`} alt={alt} loading="lazy" className={`${className} w-full object-cover`} />
-    : <div className={`${className} grid w-full place-content-center justify-items-center gap-2 bg-gradient-to-b from-cloud to-white p-4 text-center text-muted`}><UserRound size={44} aria-hidden className="text-blue/50" /><span className="text-sm">Photograph awaited</span></div>;
+    : <div className={`${className} grid w-full place-content-center justify-items-center gap-2 bg-gradient-to-b from-cloud to-white p-4 text-center text-muted`}><UserRound size={44} aria-hidden className="text-blue/50" /><span className="text-sm"><T s="Photograph awaited" /></span></div>;
 }
 export async function NoticeList({ items, base = "/notices" }: { items: Content[]; base?: string }) {
   const { lang } = await getT();
@@ -29,7 +30,7 @@ export async function NoticeList({ items, base = "/notices" }: { items: Content[
               <span className="text-sm text-muted">{n.category}<span className="sm:hidden"> · {fmtDate(n.date)}</span></span>
             </div>
             <Link href={`${base}/${n.id}`} className="block py-1 text-lg font-bold hover:text-blue">{loc(n, lang).title}</Link>
-            {n.attachmentId && <a className="link" href={`/api/files/${n.attachmentId}`}><Download size={16} aria-hidden />Download attachment</a>}
+            {n.attachmentId && <a className="link" href={`/api/files/${n.attachmentId}`}><Download size={16} aria-hidden /><T s="Download attachment" /></a>}
           </div>
         </li>
       ))}
@@ -57,14 +58,14 @@ export function Cover({ id, alt, className = "aspect-[3/2]" }: { id?: string; al
   return id
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={`/api/files/${id}`} alt={alt} loading="lazy" className={`${className} w-full object-cover`} />
-    : <div className={`${className} grid w-full place-items-center bg-cloud p-4 text-center text-sm text-muted`}>Event photograph awaited from the Society</div>;
+    : <div className={`${className} grid w-full place-items-center bg-cloud p-4 text-center text-sm text-muted`}><T s="Event photograph awaited from the Society" /></div>;
 }
 export function Prose({ children }: { children: React.ReactNode }) {
   return <div className="wrap py-8"><div>{children}</div></div>;
 }
 export function Placeholder({ children }: { children: React.ReactNode }) {
   if (isLaunchPresentation()) return null;
-  return <p className="rounded-xl border border-dashed border-line bg-cloud p-4 text-navy"><strong>Awaiting official content.</strong> {children}</p>;
+  return <p className="rounded-xl border border-dashed border-line bg-cloud p-4 text-navy"><strong><T s="Awaiting official content." /></strong> {children}</p>;
 }
 /** An administrator-edited block, with an honest placeholder until it is published. */
 export function PageText({ block, lang, children }: { block?: Content; lang: string; children: React.ReactNode }) {

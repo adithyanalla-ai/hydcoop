@@ -21,16 +21,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <PageHead title="Welfare and retirement claims" intro="Staff verify, the Manager sanctions, Accounts records the payment and a second officer posts it. No benefit is calculated automatically." />
       <form className="card grid gap-3 sm:grid-cols-3 sm:items-end">
         <Select label="Status" name="status" options={[["", "All"], ...["Submitted", "Verified", "Approved", "Paid", "Rejected"].map((x): [string, string] => [x, x])]} defaultValue={q.status ?? ""} />
-        <Select label="Type" name="kind" options={[["", "All"], ...CLAIM_KINDS]} defaultValue={q.kind ?? ""} /><button className="btn">Filter</button>
+        <Select label="Type" name="kind" options={[["", "All"], ...CLAIM_KINDS]} defaultValue={q.kind ?? ""} /><button className="btn"><T s="Filter" /></button>
       </form>
-      {can("claims.process") && <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Record a claim received on paper</summary>
+      {can("claims.process") && <details className="card"><summary className="min-h-11 cursor-pointer font-bold"><T s="Record a claim received on paper" /></summary>
         <ActionForm action={submitClaim} className="mt-4 grid gap-3 sm:grid-cols-3">
           <Field label="Membership number" name="memberNo" required /><Select label="Type" name="kind" options={CLAIM_KINDS} /><Field label="Amount requested (₹)" name="requested" inputMode="decimal" />
           <div className="sm:col-span-3"><Area label="Details" name="details" rows={3} required /></div><div><Submit><T s="Submit claim" /></Submit></div></ActionForm></details>}
       <Table head={["Claim", "Member", "Type", "Details", "Requested", "Sanctioned", "Status", "Next step"]} empty="No claims."
         rows={rows.map((c) => [
           <span key="r">{c.reference}<br /><span className="text-sm text-muted">{c.date}</span></span>, c.member, CLAIM_KINDS.find(([k]) => k === c.kind)?.[1] ?? c.kind,
-          <span key="d">{c.details}{c.files.map((f) => <a key={f} className="link block" href={`/api/files/${f}`}>Attachment</a>)}<span className="block text-sm text-muted">{c.history.map((h) => `${h.status} ${h.at} ${h.by ?? ""}`).join(" · ")}</span></span>,
+          <span key="d">{c.details}{c.files.map((f) => <a key={f} className="link block" href={`/api/files/${f}`}><T s="Attachment" /></a>)}<span className="block text-sm text-muted">{c.history.map((h) => `${h.status} ${h.at} ${h.by ?? ""}`).join(" · ")}</span></span>,
           c.requested ? formatINR(c.requested) : "—", c.sanctioned ? formatINR(c.sanctioned) : "—", <Badge key="s" value={c.status} />,
           c.payment ? <Link key="p" className="link" href={`/admin/posting/${c.payment.id}`}>{c.payment.reference}: {c.payment.status}</Link>
             : c.status === "Approved" && can("finance.prepare") ? <ActionForm key="a" action={payClaim} className="space-y-2"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="key" value={randomUUID()} />

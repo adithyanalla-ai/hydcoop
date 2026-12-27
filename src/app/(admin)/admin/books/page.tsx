@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { requireAdmin } from "@/lib/session";
 import { rpc, UserError } from "@/data/rpc";
 import { PageHead, Table, Field, Select } from "@/components/ui";
@@ -23,14 +24,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         <Field label="From" name="from" type="date" defaultValue={args.p_from ?? ""} />
         <Field label="To" name="to" type="date" defaultValue={args.p_to ?? ""} />
         <Field label="Ledger account code" name="account" defaultValue={args.p_arg} hint="General ledger only" />
-        <button className="btn">Show</button>
+        <button className="btn"><T s="Show" /></button>
       </form>
       {error && <p role="alert" className="card">{error}</p>}
       {r && <>
         <div className="flex flex-wrap items-center gap-2"><h2 className="mr-auto font-bold">{r.title} {REPORT_TERMS[args.p_report] && <Term id={REPORT_TERMS[args.p_report]} lang={lang} />}</h2>
           {["pdf", "xlsx", "csv"].map((f) => <a key={f} className="btn-2 !px-4 text-sm uppercase" href={`/api/export/books?${params}&format=${f}`}>{f}</a>)}</div>
         <Table head={r.head} rows={r.rows.slice((page - 1) * 50, page * 50).map((x) => x.map((v, i) => reportCell(r!, v, i)))} empty="No records for this selection." />
-        {r.rows.length > 50 && <p className="flex gap-3">{page > 1 && <a className="link" href={`?${params}&page=${page - 1}`}>Previous</a>}<span>Page {page} of {Math.ceil(r.rows.length / 50)}</span>{page * 50 < r.rows.length && <a className="link" href={`?${params}&page=${page + 1}`}>Next</a>}</p>}
+        {r.rows.length > 50 && <p className="flex gap-3">{page > 1 && <a className="link" href={`?${params}&page=${page - 1}`}><T s="Previous" /></a>}<span><T s="Page" />{" "}{page} of {Math.ceil(r.rows.length / 50)}</span>{page * 50 < r.rows.length && <a className="link" href={`?${params}&page=${page + 1}`}><T s="Next" /></a>}</p>}
       </>}
     </div>
   );

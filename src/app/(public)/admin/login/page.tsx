@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { hasBackend } from "@/lib/config";
 import { Unavailable } from "@/components/public";
 import type { Metadata } from "next";
@@ -27,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
           { name: "password", label: t("Password"), type: "password", autoComplete: "current-password", missing: t("Enter your password.") },
         ]} />
         <p className="mt-3 text-sm"><Link href="/admin/forgot" className="link">{t("Forgot your password?")}</Link></p>
-        {isDemo && !isLaunchPresentation() && <p className="mt-4 rounded-xl bg-cloud p-3 text-sm"><strong>Demo usernames:</strong> staff, accounts, manager, committee, content, admin. Password is <code>Password@</code> followed by the username.</p>}
+        {isDemo && !isLaunchPresentation() && <p className="mt-4 rounded-xl bg-cloud p-3 text-sm"><strong><T s="Demo usernames:" /></strong>{" "}<T s="staff, accounts, manager, committee, content, admin. Password is" />{" "}<code><T s="Password@" /></code>{" "}<T s="followed by the username." /></p>}
       </div>
     </div>
   );

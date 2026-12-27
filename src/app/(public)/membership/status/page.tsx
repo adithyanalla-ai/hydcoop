@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { getT } from "@/lib/i18n";
 import { hasBackend } from "@/lib/config";
 import { Unavailable } from "@/components/public";
@@ -13,6 +14,6 @@ export default async function Page() {
   return <Prose><PageHead title="Track an Application" intro="Enter the reference with the date of birth and mobile number used on the application." />
     <ActionForm action={trackApplication} className="card mx-auto max-w-xl space-y-4">
       <Field label="Application reference" name="ref" required placeholder="APP-2026-00001" autoComplete="off" /><Field label="Date of birth" name="dob" type="date" required />
-      <Field label="Mobile (10 digits)" name="mobile" inputMode="numeric" pattern="\d{10}" required /><Submit>Show status</Submit></ActionForm>
+      <Field label="Mobile (10 digits)" name="mobile" inputMode="numeric" pattern="\d{10}" required /><Submit><T s="Show status" /></Submit></ActionForm>
   </Prose>;
 }

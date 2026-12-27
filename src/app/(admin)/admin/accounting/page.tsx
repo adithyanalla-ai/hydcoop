@@ -32,10 +32,10 @@ export default async function Page() {
   const options = b.accounts.filter((a) => a.active).map((a): [string, string] => [a.id, `${a.code} ${a.name}`]);
   return (
     <div className="space-y-6">
-      <PageHead title="Accounting" intro="Double-entry books. The Society's chart of accounts and mappings have not been confirmed, so none are built in."><Link className="btn-2" href="/admin/books">Books and registers</Link></PageHead>
-      {b.unbooked > 0 && <div className="card flex flex-wrap items-center justify-between gap-3"><p>{b.unbooked} posted transaction(s) are not yet in the books because a mapping was missing when they were approved.</p>{approve && <ActionForm action={backfillBooks}><Submit className="btn-2"><T s="Add them now" /></Submit></ActionForm>}</div>}
+      <PageHead title="Accounting" intro="Double-entry books. The Society's chart of accounts and mappings have not been confirmed, so none are built in."><Link className="btn-2" href="/admin/books"><T s="Books and registers" /></Link></PageHead>
+      {b.unbooked > 0 && <div className="card flex flex-wrap items-center justify-between gap-3"><p>{b.unbooked}{" "}<T s="posted transaction(s) are not yet in the books because a mapping was missing when they were approved." /></p>{approve && <ActionForm action={backfillBooks}><Submit className="btn-2"><T s="Add them now" /></Submit></ActionForm>}</div>}
       <section><SectionHead title="Journals" term={<Term id="journal" lang={lang} />} />
-        {prepare && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">New receipt, payment, contra or adjustment voucher</summary>
+        {prepare && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold"><T s="New receipt, payment, contra or adjustment voucher" /></summary>
           <ActionForm action={prepareJournal} className="mt-4 grid gap-3 sm:grid-cols-4">
             <input type="hidden" name="key" value={randomUUID()} />
             <Select label="Voucher type" name="kind" options={[["receipt", "Receipt"], ["payment", "Payment"], ["contra", "Contra"], ["adjustment", "Adjustment"], ["journal", "Journal"]]} />
@@ -54,7 +54,7 @@ export default async function Page() {
               : j.status === "Posted" && prepare && !j.fromVoucher && j.kind !== "reversal" && j.kind !== "closing" ? <ActionForm key="a" action={actJournal} className="space-y-2"><input type="hidden" name="id" value={j.id} /><Field label="Reason" name="reason" required minLength={5} /><Submit className="btn-2" name="decision" value="reverse"><T s="Reverse" /></Submit></ActionForm> : ""])} />
       </section>
       <section><SectionHead title="Chart of accounts" term={<Term id="ledgerAccount" lang={lang} />} />
-        {approve && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Add a ledger account</summary>
+        {approve && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold"><T s="Add a ledger account" /></summary>
           <ActionForm action={saveLedgerAccount} className="mt-4 grid gap-3 sm:grid-cols-4">
             <Field label="Code" name="code" required maxLength={20} /><Field label="Name" name="name" required maxLength={80} />
             <Select label="Type" name="type" options={[["asset", "Asset"], ["liability", "Liability"], ["equity", "Equity"], ["income", "Income"], ["expense", "Expense"]]} />
@@ -64,7 +64,7 @@ export default async function Page() {
         <Table head={["Code", "Name", "Type", "Cash or bank", "Basis"]} empty="No ledger accounts. They must be entered from the Society's own chart." rows={b.accounts.map((a) => [a.code, a.name, a.type, a.money ?? "", a.test ? "Test only" : "Confirmed"])} />
       </section>
       <section id="banks"><SectionHead title="Bank accounts" term={<Term id="bankBalance" lang={lang} />} />
-        {prepare && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Add a bank account</summary>
+        {prepare && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold"><T s="Add a bank account" /></summary>
           <ActionForm action={saveBankAccount} className="mt-4 grid gap-3 sm:grid-cols-3">
             <Field label="Account nickname" name="name" required minLength={3} maxLength={60} /><Field label="Bank name" name="bank" required maxLength={60} />
             <Field label="Last four digits only" name="last4" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} /><Field label="IFSC (optional)" name="ifsc" maxLength={11} />
@@ -74,7 +74,7 @@ export default async function Page() {
             approve && x.status !== "Closed" ? <ActionForm key="a" action={decideBankAccount} className="flex gap-2"><input type="hidden" name="id" value={x.id} />{x.status === "Draft" && !x.mine && <Submit name="decision" value="approve"><T s="Approve" /></Submit>}<Submit className="btn-2" name="decision" value="close"><T s="Close" /></Submit></ActionForm> : ""])} />
       </section>
       <section><SectionHead title="Posting mappings" term={<Term id="postingMapping" lang={lang} />} />
-        {prepare && options.length > 1 && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold">Propose a mapping</summary>
+        {prepare && options.length > 1 && <details className="card mb-3"><summary className="min-h-11 cursor-pointer font-bold"><T s="Propose a mapping" /></summary>
           <ActionForm action={proposeMapping} className="mt-4 grid gap-3 sm:grid-cols-4">
             <Select label="Transaction" name="what" options={WHAT} /><Select label="Debit account" name="debit" options={options} /><Select label="Credit account" name="credit" options={options} />
             <Field label="Effective from" name="from" type="date" defaultValue={today()} required /><div><Submit><T s="Propose" /></Submit></div></ActionForm></details>}
@@ -82,9 +82,9 @@ export default async function Page() {
           rows={b.mappings.map((m) => [`${m.kind.replace("_", " ")} — ${m.component.replace("_", " ")}`, m.debit, m.credit, m.from, <Badge key="s" value={m.status} />,
             approve ? <ActionForm key="a" action={decideMapping} className="flex gap-2"><input type="hidden" name="id" value={m.id} />{m.status === "Draft" && !m.mine && <Submit name="decision" value="approve"><T s="Approve" /></Submit>}<Submit className="btn-2" name="decision" value="retire"><T s="Retire" /></Submit></ActionForm> : ""])} />
       </section>
-      {approve && <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Close a financial year</summary>
+      {approve && <details className="card"><summary className="min-h-11 cursor-pointer font-bold"><T s="Close a financial year" /></summary>
         <ActionForm action={closeYear} className="mt-4 grid gap-3 sm:grid-cols-2"><Field label="First day of the financial year" name="start" type="date" required /><Field label="Equity account code for surplus or deficit" name="surplus" required />
-          <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="confirm" /> I understand that all twelve months will be locked</label><div><Submit><T s="Close year" /></Submit></div></ActionForm></details>}
+          <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="confirm" />{" "}<T s="I understand that all twelve months will be locked" /></label><div><Submit><T s="Close year" /></Submit></div></ActionForm></details>}
     </div>
   );
 }

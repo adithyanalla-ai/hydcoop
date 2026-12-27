@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { rpc } from "@/data/rpc";
@@ -23,12 +24,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <Field label="Search reference, name or number" name="q" defaultValue={q} />
       <Select label="Category" name="category" defaultValue={category} options={[["", "All"], ...categories]} />
       <Select label="Status" name="status" defaultValue={status} options={[["", "All"], ...STATUSES.map((s) => [s, s] as [string, string])]} />
-      <button className="btn-2">Filter</button>
+      <button className="btn-2"><T s="Filter" /></button>
     </form>
     <Table head={["Reference", "Category", "Name", "Uploaded", "Reading", "Status"]} empty="No documents." rows={rows.map((d) => [
       <Link key="l" className="link" href={`/admin/documents/${d.ref}`}>{d.ref}</Link>, d.category, d.name ?? d.societyNo ?? "—", `${fmtDate(d.uploaded)} · ${d.uploadedBy}`, d.ocrStatus, <Badge key="s" value={d.status} />])} />
-    {refused.length > 0 && <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Refused uploads ({refused.length})</summary>
+    {refused.length > 0 && <details className="card"><summary className="min-h-11 cursor-pointer font-bold"><T s="Refused uploads (" />{refused.length})</summary>
       <Table head={["Date", "Reason", "Uploaded by", "File fingerprint", "Status"]} rows={refused.map((r) => [fmtDate(r.at), r.reason, r.by ?? "Online applicant", r.fingerprint, r.held ? "Held in quarantine" : "Not stored"])} /></details>}
-    <p><Link className="link" href="/admin/documents/templates">Form templates</Link></p>
+    <p><Link className="link" href="/admin/documents/templates"><T s="Form templates" /></Link></p>
   </div>;
 }

@@ -26,17 +26,17 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const makesRecord = ["welfare", "scholarship", "retirement", "nominee", "loan"].includes(d.category);
   return <div className="space-y-4">
     <PageHead title={`${d.ref} · ${d.template.title}`} />
-    <p className="flex flex-wrap items-center gap-2"><Badge value={d.status} /><span className="text-sm text-muted">Reading: {d.ocrStatus}{d.ocrProvider && d.ocrProvider !== "none" ? ` (${d.ocrProvider})` : ""}</span>
-      {d.application && <Link className="link" href={`/admin/applications/${d.application}`}>Application {d.application}</Link>}
-      {d.status === "Approved" && <Link className="link" href={d.template.route}>Continue in the related screen</Link>}</p>
-    {d.ocrError && <p role="alert" className="card !py-3">Reading failed after {d.ocrAttempts} attempt{d.ocrAttempts === 1 ? "" : "s"}: {d.ocrError} You can retry or type the fields.</p>}
-    {d.recordRef && <p className="card !py-3">Record created from this document: <strong>{d.recordRef}</strong></p>}
-    {d.decisionNote && <p className="card !py-3">Decision note: {d.decisionNote}</p>}
+    <p className="flex flex-wrap items-center gap-2"><Badge value={d.status} /><span className="text-sm text-muted"><T s="Reading:" />{" "}{d.ocrStatus}{d.ocrProvider && d.ocrProvider !== "none" ? ` (${d.ocrProvider})` : ""}</span>
+      {d.application && <Link className="link" href={`/admin/applications/${d.application}`}><T s="Application" />{" "}{d.application}</Link>}
+      {d.status === "Approved" && <Link className="link" href={d.template.route}><T s="Continue in the related screen" /></Link>}</p>
+    {d.ocrError && <p role="alert" className="card !py-3"><T s="Reading failed after" />{" "}{d.ocrAttempts}{" "}<T s="attempt" />{d.ocrAttempts === 1 ? "" : "s"}: {d.ocrError}{" "}<T s="You can retry or type the fields." /></p>}
+    {d.recordRef && <p className="card !py-3"><T s="Record created from this document:" />{" "}<strong>{d.recordRef}</strong></p>}
+    {d.decisionNote && <p className="card !py-3"><T s="Decision note:" />{" "}{d.decisionNote}</p>}
     {d.matches.map((m) => <p key={m} role="alert" className="rounded-xl bg-[#fdeceb] p-3 font-semibold text-[#9b1c14]">{m}</p>)}
     <div className="grid items-start gap-4 xl:grid-cols-2">
       <section aria-label="Original document" className="min-w-0 space-y-3 xl:sticky xl:top-20">
         <DocumentViewer files={d.files} extracted={extracted} labels={labels} />
-        {open && <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Add a page, photograph or replacement</summary>
+        {open && <details className="card"><summary className="min-h-11 cursor-pointer font-bold"><T s="Add a page, photograph or replacement" /></summary>
           <ActionForm action={addDocumentFile}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="ref" value={d.ref} />
             <Select label="Kind" name="kind" options={KINDS} />
             <Select label="Replaces" name="replaces" options={[["", "Nothing: add as a new file"], ...d.files.filter((f) => f.current).map((f) => [f.id, f.name] as [string, string])]} />
@@ -57,24 +57,24 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {!membership && !financial && <Field label="Member's society number" name="societyNo" defaultValue={d.societyNo ?? ""} readOnly={!open} />}
           <Area label="Review notes" name="notes" defaultValue={d.notes ?? ""} readOnly={!open} />
           {open && <><div className="flex flex-wrap gap-2"><Submit className="btn-2" name="action" value="save"><T s="Save draft" /></Submit>{!financial && <Submit name="action" value="submit">{membership ? "Submit for verification" : "Submit for approval"}</Submit>}</div>
-            <details><summary className="link cursor-pointer">Reject this document</summary><div className="mt-2 space-y-2"><Field label="Reason for rejecting" name="note" /><Submit className="btn-2" name="action" value="reject"><T s="Reject document" /></Submit></div></details></>}
+            <details><summary className="link cursor-pointer"><T s="Reject this document" /></summary><div className="mt-2 space-y-2"><Field label="Reason for rejecting" name="note" /><Submit className="btn-2" name="action" value="reject"><T s="Reject document" /></Submit></div></details></>}
         </ActionForm>
         {makesRecord && d.status === "Review" && d.societyNo && <ActionForm action={recordFromDocument} className="card space-y-2"><input type="hidden" name="ref" value={d.ref} />
-          <h2 className="text-lg font-bold">Create the record</h2><p className="text-sm text-muted">Creates a draft from the saved fields. It still needs the usual verification and approval. Save your corrections first.</p><Submit className="btn-2"><T s="Create from saved fields" /></Submit></ActionForm>}
-        {me.perms.includes("documents.approve") && d.status === "Pending Approval" && <section className="card"><h2 className="mb-2 text-lg font-bold">Decision</h2>
-          {!d.canDecide ? <p className="text-muted">You worked on this document, so another officer must decide.</p>
+          <h2 className="text-lg font-bold"><T s="Create the record" /></h2><p className="text-sm text-muted"><T s="Creates a draft from the saved fields. It still needs the usual verification and approval. Save your corrections first." /></p><Submit className="btn-2"><T s="Create from saved fields" /></Submit></ActionForm>}
+        {me.perms.includes("documents.approve") && d.status === "Pending Approval" && <section className="card"><h2 className="mb-2 text-lg font-bold"><T s="Decision" /></h2>
+          {!d.canDecide ? <p className="text-muted"><T s="You worked on this document, so another officer must decide." /></p>
             : <ActionForm action={decideDocument}><input type="hidden" name="ref" value={d.ref} /><Field label="Note (required to return or reject)" name="note" />
               <div className="flex flex-wrap gap-2"><Submit name="action" value="approve"><T s="Approve document" /></Submit><Submit className="btn-2" name="action" value="return"><T s="Return for correction" /></Submit><Submit className="btn-2" name="action" value="reject"><T s="Reject" /></Submit></div></ActionForm>}
-          <p className="mt-2 text-sm text-muted">Approval files the document against the member. It changes no balance, loan or settlement.</p></section>}
+          <p className="mt-2 text-sm text-muted"><T s="Approval files the document against the member. It changes no balance, loan or settlement." /></p></section>}
       </section>
     </div>
     {financial && <DocumentVoucher docRef={d.ref} rows={_table?.rows ?? []} fields={d.fields} vouchers={d.vouchers} canPrepare={me.perms.includes("finance.prepare") && d.status !== "Rejected"} />}
     {!financial && me.perms.includes("members.read") && !["Uploaded", "Rejected"].includes(d.status) && <RecordMatch docRef={d.ref} memberNo={(await searchParams).member?.slice(0, 30) ?? ""} fields={d.fields} extracted={extracted} labels={labels}
       canPropose={me.perms.includes("documents.process")} canDecide={me.perms.includes("documents.approve")} />}
-    <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Audit history</summary>
+    <details className="card"><summary className="min-h-11 cursor-pointer font-bold"><T s="Audit history" /></summary>
       <ol className="space-y-2 text-sm">{d.history.map((h, i) => <li key={i}><strong>{h.action}</strong> · {h.by} · {new Date(h.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
         {h.detail?.changed && Object.entries(h.detail.changed).map(([k, [a, b]]) => <span key={k} className="block text-muted">{labels[k] ?? k}: {a ?? "blank"} → {b ?? "blank"}</span>)}
         {h.detail?.note && <span className="block text-muted">{h.detail.note}</span>}</li>)}</ol>
-      <ul className="mt-3 text-sm">{d.files.filter((f) => !f.current).map((f) => <li key={f.id}><a className="link" href={`/api/documents/${f.id}`}>Superseded original: {f.name}</a></li>)}</ul></details>
+      <ul className="mt-3 text-sm">{d.files.filter((f) => !f.current).map((f) => <li key={f.id}><a className="link" href={`/api/documents/${f.id}`}><T s="Superseded original:" />{" "}{f.name}</a></li>)}</ul></details>
   </div>;
 }

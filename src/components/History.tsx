@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import Link from "next/link";
 import { Field, Table } from "./ui";
 import { formatINR } from "@/lib/money";
@@ -10,7 +11,7 @@ const KEYS = ["from", "to", "q", "account", "source", "fy", "month"] as const;
 
 function Choice({ label, name, value, options }: { label: string; name: string; value?: string; options: [string, string][] }) {
   return <label className="block"><span className="mb-1 block text-sm font-semibold">{label}</span>
-    <select name={name} defaultValue={value ?? ""} className="min-h-11 w-full rounded-xl border border-line bg-white px-3"><option value="">All</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
+    <select name={name} defaultValue={value ?? ""} className="min-h-11 w-full rounded-xl border border-line bg-white px-3"><option value=""><T s="All" /></option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
 }
 
 export function History({ rows, query, member }: { rows: HistoryRow[]; query: HistoryQuery; member?: string }) {
@@ -29,15 +30,15 @@ export function History({ rows, query, member }: { rows: HistoryRow[]; query: Hi
       <Field label="Month" name="month" type="month" defaultValue={query.month} />
       <Field label="From" name="from" type="date" defaultValue={query.from} />
       <Field label="To" name="to" type="date" defaultValue={query.to} />
-      <div className="flex flex-wrap gap-2"><button className="btn">Show</button><Link className="btn-2" href={member ? `?member=${member}` : "?"}>Clear</Link></div>
+      <div className="flex flex-wrap gap-2"><button className="btn"><T s="Show" /></button><Link className="btn-2" href={member ? `?member=${member}` : "?"}><T s="Clear" /></Link></div>
     </form>
-    <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{found.length} of {rows.length} entries</p>
-      <div className="flex gap-2"><a className="btn-2" href={`/api/history?${link({})}`}>Download CSV</a><a className="btn-2" href={`/api/history?${link({ format: "pdf" })}`}>Download PDF</a></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{found.length} of {rows.length}{" "}<T s="entries" /></p>
+      <div className="flex gap-2"><a className="btn-2" href={`/api/history?${link({})}`}><T s="Download CSV" /></a><a className="btn-2" href={`/api/history?${link({ format: "pdf" })}`}><T s="Download PDF" /></a></div></div>
     <Table head={["Reference", "Recorded on", "Effective date", "Category", "Account", "Description", "Debit / Credit", "Amount", "Balance", "Status"]} empty="No transactions match these filters."
       rows={slice.map((r) => [r.id, r.recorded ? fmtDate(r.recorded) : "—", fmtDate(r.date), r.source, r.account, r.ref ? `${r.detail} · ${r.ref}` : r.detail, r.type, formatINR(r.amount), money(r.closing), r.status])} />
     {pages > 1 && <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-      {at > 1 ? <Link className="btn-2" href={`?${link({ page: String(at - 1) })}`}>Previous</Link> : <span />}
-      <span className="text-sm">Page {at} of {pages}</span>
-      {at < pages ? <Link className="btn-2" href={`?${link({ page: String(at + 1) })}`}>Next</Link> : <span />}</nav>}
-    <p className="text-sm text-muted">A salary recovery and the account entries it pays for both appear, so amounts are not added together. Balances run separately for each account. Imported entries have no recording date. Transactions from before data was imported are not included.</p></div>;
+      {at > 1 ? <Link className="btn-2" href={`?${link({ page: String(at - 1) })}`}><T s="Previous" /></Link> : <span />}
+      <span className="text-sm"><T s="Page" />{" "}{at} of {pages}</span>
+      {at < pages ? <Link className="btn-2" href={`?${link({ page: String(at + 1) })}`}><T s="Next" /></Link> : <span />}</nav>}
+    <p className="text-sm text-muted"><T s="A salary recovery and the account entries it pays for both appear, so amounts are not added together. Balances run separately for each account. Imported entries have no recording date. Transactions from before data was imported are not included." /></p></div>;
 }

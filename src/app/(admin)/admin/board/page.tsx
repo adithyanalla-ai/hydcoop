@@ -17,12 +17,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   const current = board.find((b) => b.id === id);
   const form = current ?? (id === "new" ? undefined : null);
   return <div className="space-y-4"><PageHead title="Board Management" intro="Director and Secretary form the first row on the public Board. Display order sets the sequence.">
-    {me.perms.includes("content.edit") && <Link className="btn" href="?id=new#edit">Add profile</Link>}</PageHead>
+    {me.perms.includes("content.edit") && <Link className="btn" href="?id=new#edit"><T s="Add profile" /></Link>}</PageHead>
     <ul className="space-y-3">{board.map((b) => <li key={b.id} className="card flex flex-col gap-3 sm:flex-row sm:items-start">
       <div className="w-24 shrink-0 overflow-hidden rounded-xl"><PhotoSlot id={b.photoId ?? undefined} alt={b.name} /></div>
-      <div className="flex-1"><p className="eyebrow">{b.designation} · order {b.order}{b.featured ? " · first row" : ""}</p><h2 className="font-bold">{b.name}</h2>
+      <div className="flex-1"><p className="eyebrow">{b.designation}{" "}<T s="· order" />{" "}{b.order}{b.featured ? " · first row" : ""}</p><h2 className="font-bold">{b.name}</h2>
         <p className="flex flex-wrap gap-2 py-1"><Badge value={b.state!} />{!b.active && <Badge value="Inactive" />}</p>
-        <div className="flex flex-wrap items-center gap-2">{me.perms.includes("content.edit") && <Link className="btn-2" href={`?id=${b.id}#edit`} aria-label={`Edit ${b.designation}`}>Edit</Link>}
+        <div className="flex flex-wrap items-center gap-2">{me.perms.includes("content.edit") && <Link className="btn-2" href={`?id=${b.id}#edit`} aria-label={`Edit ${b.designation}`}><T s="Edit" /></Link>}
           <Workflow id={b.id} next={allowedNext(nextContentStates(b.state!), me.perms).filter((t) => !(t === "Approved" && b.author === me.uid))} action={moveBoard} /></div></div></li>)}</ul>
     {form !== null && me.perms.includes("content.edit") && <section id="edit" className="card scroll-mt-20"><h2 className="mb-3 text-lg font-bold">{current ? `Edit: ${current.designation}` : "Add profile"}</h2>
       <ActionForm action={saveBoard} key={current?.id ?? "new"}><input type="hidden" name="id" value={current?.id ?? ""} />

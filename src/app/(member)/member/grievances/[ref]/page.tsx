@@ -1,3 +1,4 @@
+import { T } from "@/components/T";
 import { notFound } from "next/navigation";
 import { myRecords, grievanceSetup } from "@/data/member";
 import { rpc } from "@/data/rpc";
@@ -19,8 +20,8 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
     <GrievanceView g={{ ...g, messages: g.messages.filter((m) => !m.internal) }} />
     {!closed && <ActionForm action={replyGrievance} className="card space-y-3"><input type="hidden" name="ref" value={g.ref} />
       <h2 className="font-bold">{g.status === "Additional Information Required" ? "Send the information asked for" : "Add information"}</h2>
-      <div><label className="label" htmlFor="body">Message</label><textarea id="body" name="body" className="input min-h-24" required minLength={3} maxLength={2000} /></div>
-      <div><label className="label" htmlFor="files">More documents (optional)</label><input id="files" type="file" name="files" multiple className="input" accept="image/jpeg,image/png,image/webp,application/pdf" /></div>
-      <Submit>Send</Submit></ActionForm>}
+      <div><label className="label" htmlFor="body"><T s="Message" /></label><textarea id="body" name="body" className="input min-h-24" required minLength={3} maxLength={2000} /></div>
+      <div><label className="label" htmlFor="files"><T s="More documents (optional)" /></label><input id="files" type="file" name="files" multiple className="input" accept="image/jpeg,image/png,image/webp,application/pdf" /></div>
+      <Submit><T s="Send" /></Submit></ActionForm>}
   </div>;
 }
