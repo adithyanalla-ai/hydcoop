@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       <Figures big cards={c} query={query} ids={["bal_savings", "bal_share", "bal_thrift", "bal_voluntary", "bal_mbf", "loan_outstanding", "loan_interest_due"]} />
       <h3 className="pt-1 text-sm font-bold text-muted">{t("During the period")}</h3>
       <Figures big cards={c} query={query} ids={["loans_sanctioned", "loans_disbursed", "principal_recovered", "interest_recovered", "recovery", "settlements"]} />
-      <Figures cards={c} query={query} ids={["loans_overdue", "loans_closed_period", "welfare_paid", "cash_bank", "income_expenditure"]} />
+      <Figures cards={c} query={query} ids={["loans_overdue", "loans_closed_period"]} />
     </section>}
 
     <section id="membership" className="space-y-2.5"><SectionHead title={t("Membership")} />

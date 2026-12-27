@@ -582,4 +582,5 @@ export const te: Record<string, string> = {
   "Rules and limits": "నియమాలు మరియు పరిమితులు",
   "Administration": "పరిపాలన",
   "A Society gathering": "సొసైటీ సమావేశం",
+  'Forgot your password? Contact the System Administrator.': 'పాస్‌వర్డ్ మర్చిపోయారా? సిస్టమ్ అడ్మినిస్ట్రేటర్‌ను సంప్రదించండి.',
 };

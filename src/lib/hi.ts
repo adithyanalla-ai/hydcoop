@@ -582,4 +582,5 @@ export const hi: Record<string, string> = {
   "Rules and limits": "नियम और सीमाएँ",
   "Administration": "प्रशासन",
   "A Society gathering": "सोसायटी का एक आयोजन",
+  "Forgot your password? Contact the System Administrator.": "पासवर्ड भूल गए? सिस्टम प्रशासक से संपर्क करें।",
 };

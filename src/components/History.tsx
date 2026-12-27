@@ -33,8 +33,8 @@ export function History({ rows, query, member }: { rows: HistoryRow[]; query: Hi
     </form>
     <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{found.length} of {rows.length} entries</p>
       <div className="flex gap-2"><a className="btn-2" href={`/api/history?${link({})}`}>Download CSV</a><a className="btn-2" href={`/api/history?${link({ format: "pdf" })}`}>Download PDF</a></div></div>
-    <Table head={["Reference", "Recorded on", "Effective date", "Category", "Account", "Description", "Debit / Credit", "Amount", "Opening balance", "Closing balance", "Status"]} empty="No transactions match these filters."
-      rows={slice.map((r) => [r.id, r.recorded ? fmtDate(r.recorded) : "—", fmtDate(r.date), r.source, r.account, r.ref ? `${r.detail} · ${r.ref}` : r.detail, r.type, formatINR(r.amount), money(r.opening), money(r.closing), r.status])} />
+    <Table head={["Reference", "Recorded on", "Effective date", "Category", "Account", "Description", "Debit / Credit", "Amount", "Balance", "Status"]} empty="No transactions match these filters."
+      rows={slice.map((r) => [r.id, r.recorded ? fmtDate(r.recorded) : "—", fmtDate(r.date), r.source, r.account, r.ref ? `${r.detail} · ${r.ref}` : r.detail, r.type, formatINR(r.amount), money(r.closing), r.status])} />
     {pages > 1 && <nav aria-label="Pages" className="flex items-center justify-between gap-3">
       {at > 1 ? <Link className="btn-2" href={`?${link({ page: String(at - 1) })}`}>Previous</Link> : <span />}
       <span className="text-sm">Page {at} of {pages}</span>
