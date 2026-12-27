@@ -82,4 +82,5 @@ export const LAUNCH_STRINGS: [string, string, string][] = [
   ["About the Society", "సొసైటీ గురించి", "सोसायटी के बारे में"], ["History and Objectives", "చరిత్ర మరియు ఉద్దేశ్యాలు", "इतिहास और उद्देश्य"],
   ["Society Activities", "సొసైటీ కార్యక్రమాలు", "सोसायटी की गतिविधियाँ"], ["Former Committees", "పూర్వ కమిటీలు", "पूर्व समितियाँ"], ["All", "అన్నీ", "सभी"], ["Office", "కార్యాలయం", "कार्यालय"], ["Helpdesk", "సహాయ కేంద్రం", "सहायता केंद्र"],
   ["Every Society service in one place.", "సొసైటీ సేవలన్నీ ఒకే చోట.", "सोसाइटी की सभी सेवाएँ एक ही स्थान पर।"],
+  ["Posting and approvals", "పోస్టింగ్ మరియు ఆమోదాలు", "पोस्टिंग और अनुमोदन"],
 ];
