@@ -47,6 +47,7 @@ doc = lambda key: json.dumps({"kind": "contribution", "date": "2026-12-05", "nar
 timed("Check a 5,000-line batch (writes nothing)", ACC, size(f"public.voucher_prepare('{doc('perf-batch-check')}', true)"), 3)
 t = time.time()
 r = sql(f"begin; select set_config('request.jwt.claim.sub','{ACC}',true); set local role authenticated; select public.voucher_prepare('{doc('perf-batch-0001')}')->>'id'; commit;").splitlines()[-1]
+sql(f"begin; select set_config('request.jwt.claim.sub','{ACC}',true); set local role authenticated; select public.voucher_set_bank('{r}', 'cash'); commit;")
 print(f"{'Save a 5,000-line batch':<52} {1000*(time.time()-t):8.0f} ms")
 t = time.time()
 sql(f"begin; select set_config('request.jwt.claim.sub','{M}',true); set local role authenticated; select public.voucher_decide('{r}', true); commit;")

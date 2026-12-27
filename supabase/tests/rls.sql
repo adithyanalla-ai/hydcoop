@@ -679,9 +679,9 @@ insert into t.results(name, ok) select 'an officer''s export is recorded', exist
 
 -- ---------- Least privilege, bank accounts, approval stages and completed imports ----------
 reset role;
-\set ac '''00000000-0000-0000-0000-0000000000d1'''
-\set m2 '''00000000-0000-0000-0000-0000000000d2'''
-\set cm '''00000000-0000-0000-0000-0000000000d3'''
+\set ac '''00000000-0000-0000-0000-0000000000e1'''
+\set m2 '''00000000-0000-0000-0000-0000000000e2'''
+\set cm '''00000000-0000-0000-0000-0000000000e3'''
 insert into auth.users(id) values (:ac),(:m2),(:cm);
 insert into user_profiles(id, display_name) values (:ac,'Accounts'),(:m2,'Manager two'),(:cm,'Committee');
 insert into user_roles(user_id, role) values (:ac,'accounts'),(:m2,'manager'),(:cm,'committee');
@@ -827,6 +827,15 @@ select public.mail_done(:mail, true);
 reset role;
 insert into t.results(name, ok) select 'a delivered message is marked sent', status = 'Sent' and attempts = 2 from email_outbox where id = :mail;
 update app_settings set value = 'false' where key = 'email_enabled';
+
+-- The faster dashboard must show what its drill-down lists show.
+reset role;
+insert into t.results(name, ok) select 'balance cards equal the sum of their rows' || coalesce(': ' || string_agg(k, ', '), ''), count(*) = 0
+  from unnest(array['bal_share','bal_thrift','bal_voluntary','bal_mbf','bal_savings']) k cross join lateral (select count(*) n, sum(amount) total from app.metric_rows(k, '2000-01-01', app.today_ist())) r
+  where r.n <> coalesce((app.balance_totals(app.today_ist())->k->>0)::bigint, 0) or r.total is distinct from (app.balance_totals(app.today_ist())->k->>1)::bigint;
+insert into t.results(name, ok) select 'recent transactions are the newest rows of the register',
+  (select jsonb_agg(to_jsonb(x)) from (select * from app.metric_rows('transactions', '2000-01-01', app.today_ist()) order by on_date desc, id desc limit 8) x)
+  is not distinct from (select jsonb_agg(to_jsonb(y)) from (select * from app.recent_transactions('2000-01-01', app.today_ist()) order by on_date desc, id desc limit 8) y);
 
 reset role;
 
