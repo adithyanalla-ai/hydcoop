@@ -70,6 +70,7 @@ export interface Database {
       office_bearer_profiles: { Row: { id: string; full_name: string; position_id: string | null; department_designation: string | null; biography: string | null; responsibilities: string | null; contributions: string | null; official_contact: string | null; contact_public: boolean; photo_path: string | null; sort_order: number; state: Database["public"]["Enums"]["content_state"]; full_name_te: string | null; designation: string; police_designation: string | null; tenure_start: string | null; tenure_end: string | null; featured: boolean; active: boolean; photo_file: string | null; author: string | null; approved_by: string | null } };
       permissions: { Row: { code: string } };
       reconciliation_records: { Row: { id: number; batch_id: string; member_id: string | null; field: string; ledger_paise: number | null; source_paise: number | null; resolved_by: string | null; resolution: string | null } };
+      record_changes: { Row: { id: string; document_id: string; member_id: string; changes: Json; status: string; proposed_by: string; proposed_at: string; decided_by: string | null; decided_at: string | null; reason: string | null } };
       record_corrections: { Row: { id: number; member_id: string; grievance_id: string | null; field: string; old_value: string | null; new_value: string | null; reason: string; made_by: string | null; made_by_name: string; approved_by: string | null; approved_by_name: string | null; at: string } };
       recovery_transactions: { Row: { id: number; demand_id: string; member_id: string; recovered_on: string; amount_paise: number; exceptional: boolean; source_ref: string | null } };
       register_counters: { Row: { direction: string; year: number; last: number } };
@@ -210,6 +211,9 @@ export interface Database {
       public_bundle: { Args: Record<string, never>; Returns: Json };
       public_extras: { Args: Record<string, never>; Returns: Json };
       reconciliation_resolve: { Args: { p_id: number; p_note: string }; Returns: undefined };
+      record_decide: { Args: { p_id: string; p_approve: boolean; p_reason?: string }; Returns: undefined };
+      record_match: { Args: { p_ref: string; p_member_no?: string }; Returns: Json };
+      record_propose: { Args: { p_ref: string; p_member: string; p_fields: Json }; Returns: string };
       register_add: { Args: { p: Json }; Returns: string };
       register_cancel: { Args: { p_ref: string; p_reason: string }; Returns: undefined };
       register_file: { Args: { p_bucket: string; p_path: string; p_name: string; p_mime: string; p_size: number; p_owner?: string }; Returns: string };

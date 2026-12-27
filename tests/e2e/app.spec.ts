@@ -923,6 +923,19 @@ test("a scanned form is read, checked beside the original, and becomes an applic
   await expect(staff.locator("main")).toContainText("Signed application form: fictional-form.png");
   await staff.goto(url);
   await expect(staff.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+  // Selected values can update an existing record, applied by a second officer.
+  await staff.goto(`${url}?member=DEMO-0004`);
+  const panel = staff.getByTestId("record-match");
+  await panel.getByRole("checkbox", { name: "Update Residential address" }).check();
+  await panel.getByRole("button", { name: "Send selected changes for approval" }).click();
+  await expect(panel).toContainText("Proposed update for");
+  const officer = await as(browser, "manager");
+  await officer.goto(url);
+  await officer.getByRole("button", { name: "Apply to the record" }).click();
+  await expect(officer.getByTestId("record-match")).toContainText("Applied");
+  const owner = await as(browser, "DEMO-0004");
+  await owner.goto("/member/profile");
+  await expect(owner.locator("main")).toContainText("Line 7, Hyderabad");
   const content = await as(browser, "content");
   await content.goto("/admin/documents");
   await expect(content.getByRole("heading", { name: /not found/i })).toBeVisible();

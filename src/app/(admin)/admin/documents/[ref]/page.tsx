@@ -8,9 +8,10 @@ import { DocumentViewer } from "@/components/DocumentViewer";
 import { addDocumentFile, decideDocument, retryExtraction, reviewDocument } from "@/app/actions/documents";
 import { problem } from "@/lib/ocr/fields";
 import type { DigiDocument } from "@/data/types";
+import { RecordMatch } from "@/components/RecordMatch";
 
 const KINDS: [string, string][] = [["page", "Form page"], ["member-photo", "Member photograph"], ["nominee-photo", "Nominee photograph"], ["support", "Supporting document"]];
-export default async function Page({ params }: { params: Promise<{ ref: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ member?: string }> }) {
   const me = await requireAdmin("documents.read");
   const d = await rpc<DigiDocument | null>("digi_get", { p_ref: (await params).ref.slice(0, 30) });
   if (!d) notFound();
@@ -56,6 +57,8 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
           <p className="mt-2 text-sm text-muted">Approval files the document against the member. It changes no balance, loan or settlement.</p></section>}
       </section>
     </div>
+    {me.perms.includes("members.read") && !["Uploaded", "Rejected"].includes(d.status) && <RecordMatch docRef={d.ref} memberNo={(await searchParams).member?.slice(0, 30) ?? ""} fields={d.fields} extracted={d.extracted} labels={labels}
+      canPropose={me.perms.includes("documents.process")} canDecide={me.perms.includes("documents.approve")} />}
     <details className="card"><summary className="min-h-11 cursor-pointer font-bold">Audit history</summary>
       <ol className="space-y-2 text-sm">{d.history.map((h, i) => <li key={i}><strong>{h.action}</strong> · {h.by} · {new Date(h.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
         {h.detail?.changed && Object.entries(h.detail.changed).map(([k, [a, b]]) => <span key={k} className="block text-muted">{labels[k] ?? k}: {a ?? "blank"} → {b ?? "blank"}</span>)}

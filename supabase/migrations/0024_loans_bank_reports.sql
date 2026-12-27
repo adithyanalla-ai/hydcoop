@@ -62,6 +62,7 @@ create function app.voucher_total(p uuid) returns bigint language sql stable sec
 revoke execute on function app.matched_line(uuid), app.matched_voucher(uuid), app.voucher_total(uuid) from public, anon, authenticated;
 -- Money coming into the bank is positive. Payments out (disbursements, claims, withdrawals) match negative lines.
 create function app.money_sign(p_kind text) returns int language sql immutable set search_path = public as $$ select case when p_kind in ('withdrawal','loan_disbursement','benefit_payment') then -1 else 1 end $$;
+revoke execute on function app.money_sign(text) from public, anon, authenticated;
 
 create function public.bank_import(p_label text, p_hash text, p_rows jsonb) returns int language plpgsql security definer set search_path = public as $$
 declare s uuid; r jsonb; i int := 0;

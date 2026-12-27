@@ -591,6 +591,22 @@ set role authenticated; set request.jwt.claim.sub = :m;
 insert into t.results(name, ok) select 'overdue instalments are listed', public.books_report('overdue')::text like '%LN-SCHED%';
 reset role;
 
+-- ---------- Document-based record updates ----------
+reset role;
+insert into digi_documents(reference, category, status, source, member_id, fields, uploaded_by)
+  select 'DOC-MATCH-1', (select category from document_templates order by category limit 1), 'Review', 'upload', :ma, '{"address":"12 New Quarters","mobile":"9876501234","email":""}', :s;
+set role authenticated; set request.jwt.claim.sub = :a;
+select t.refused('a member cannot match documents', 'select public.record_match(''DOC-MATCH-1'')');
+set request.jwt.claim.sub = :s;
+select t.refused('an empty value is never proposed', format('select public.record_propose(''DOC-MATCH-1'', %L, ''["email"]'')', :ma));
+select public.record_propose('DOC-MATCH-1', :ma, '["address"]') as rc \gset
+select t.refused('the proposer cannot apply the update', format('select public.record_decide(%L, true)', :'rc'));
+set request.jwt.claim.sub = :m;
+select public.record_decide(:'rc', true);
+select t.refused('an update is applied only once', format('select public.record_decide(%L, true)', :'rc'));
+reset role;
+insert into t.results(name, ok) select 'only the selected field changed', address = '12 New Quarters' and mobile <> '9876501234' from members where id = :ma;
+
 reset role;
 
 \o

@@ -131,3 +131,13 @@ export async function actBankLine(_: FormState, f: FormData): Promise<FormState>
     else await rpc("bank_match", { p_line: s(f, "id", 40), p_voucher: s(f, "voucher", 30), p_amount: amount(f, "amount") });
   });
 }
+
+export async function proposeRecordUpdate(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    await rpc("record_propose", { p_ref: s(f, "ref", 30), p_member: s(f, "memberId", 40), p_fields: JSON.stringify(f.getAll("field").map(String)) });
+    return "Sent for approval. The record is unchanged until another officer applies it.";
+  });
+}
+export async function decideRecordUpdate(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("record_decide", { p_id: s(f, "id", 40), p_approve: s(f, "decision", 10) === "approve", p_reason: s(f, "reason", 200) }); });
+}
