@@ -77,3 +77,12 @@ A = implemented and verified (automated tests) · B = implemented, not verified 
 ## 7. Production
 
 Nothing was merged or deployed to Production. Real financial operations should not start until the rules above are approved, opening balances reconciled, accounts provisioned, security tested and a restore verified.
+
+## V1.2: loan disbursement (migration 0021)
+
+- The officer with `finance.prepare` records a payment already made (date, mode, reference) on the Loans screen. An officer with `finance.approve` then approves it under Posting and approvals. Approval creates the loan account, links the sureties named on the application, updates the application, notifies the member and writes the audit record, in one transaction.
+- The officer who sanctioned the loan cannot prepare the disbursement, and the preparer cannot approve it.
+- A status change can no longer mark a loan Disbursed. A disbursement can be reversed (with approval) only while no repayment stands against the loan; the account is kept and marked cancelled.
+- Recovery imports can be checked but not posted. Earlier receipt records are unchanged.
+- Not included: EMI, repayment schedule, part disbursement and accounting journals. These await official Society rules.
+- Applications already marked Disbursed with no loan account are flagged on screen and left unchanged.

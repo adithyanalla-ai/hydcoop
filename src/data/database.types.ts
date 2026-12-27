@@ -37,7 +37,7 @@ export interface Database {
       integration_status: { Row: { system: string; mode: string; last_success: string | null; data_as_of: string | null; message: string | null } };
       leadership_positions: { Row: { id: string; title: string; sort_order: number; active: boolean } };
       ledger_entries: { Row: { id: number; account_id: string; member_id: string; entry_date: string; kind: string; amount_paise: number; narration: string; reverses_id: number | null; source_ref: string | null; created_at: string } };
-      loan_accounts: { Row: { id: string; reference: string; member_id: string; scheme_id: string; application_id: string | null; sanctioned_on: string; disbursed_on: string | null; sanctioned_paise: number; rate_bps: number; months: number; outstanding_principal_paise: number; interest_due_paise: number; closed_on: string | null; paid_instalments: number; emi_paise: number | null } };
+      loan_accounts: { Row: { id: string; reference: string; member_id: string; scheme_id: string; application_id: string | null; sanctioned_on: string; disbursed_on: string | null; sanctioned_paise: number; rate_bps: number; months: number; outstanding_principal_paise: number; interest_due_paise: number; closed_on: string | null; paid_instalments: number; emi_paise: number | null; cancelled_on: string | null } };
       loan_application_history: { Row: { id: number; application_id: string; member_id: string; stage: Database["public"]["Enums"]["loan_stage"]; actor: string | null; actor_name: string; at: string } };
       loan_applications: { Row: { id: string; reference: string; member_id: string; scheme_id: string; amount_paise: number; months: number; purpose: string; stage: Database["public"]["Enums"]["loan_stage"]; created_at: string; sureties: string[]; files: string[] } };
       loan_schemes: { Row: { id: string; name: string; annual_rate_bps: number; max_months: number; max_amount_paise: number; eligibility: string | null; required_documents: string[]; surety_count: number; approved_by: string | null; active: boolean; slug: string | null } };
@@ -72,7 +72,7 @@ export interface Database {
       user_profiles: { Row: { id: string; display_name: string; preferred_language: string; created_at: string; login: string | null } };
       user_roles: { Row: { user_id: string; role: Database["public"]["Enums"]["app_role"]; granted_by: string | null; granted_at: string } };
       voucher_lines: { Row: { id: number; voucher_id: string; line: number; member_id: string; component: string; amount_paise: number; account_id: string | null; loan_id: string | null; ledger_id: number | null; loan_txn_id: number | null; interest_due_applied_paise: number } };
-      vouchers: { Row: { id: string; reference: string; kind: string; status: string; effective_date: string; narration: string; source_ref: string; recovery_month: string | null; idempotency_key: string; reverses_id: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null } };
+      vouchers: { Row: { id: string; reference: string; kind: string; status: string; effective_date: string; narration: string; source_ref: string; recovery_month: string | null; idempotency_key: string; reverses_id: string | null; prepared_by: string; prepared_at: string; decided_by: string | null; decided_at: string | null; decision_reason: string | null; application_id: string | null; payment_mode: string | null } };
       welfare_applications: { Row: { request_id: string; scheme_id: string; member_id: string } };
       welfare_schemes: { Row: { id: string; name: string; kind: string; eligibility: string | null; documents: string | null; opens_on: string | null; closes_on: string | null; benefit: string | null; published: boolean } };
     };
@@ -140,6 +140,8 @@ export interface Database {
       digi_submit: { Args: { p_ref: string }; Returns: string };
       digi_template_save: { Args: { p_category: string; p_fields: Json }; Returns: undefined };
       digi_templates: { Args: Record<string, never>; Returns: Json };
+      disbursement_list: { Args: Record<string, never>; Returns: Json };
+      disbursement_prepare: { Args: { p_application: string; p_paid_on: string; p_mode: string; p_reference: string; p_key: string }; Returns: string };
       event_photos: { Args: { p_content: string }; Returns: Json };
       file_meta: { Args: { p_id: string }; Returns: Json };
       gallery_change: { Args: { p_content: string; p_add?: string; p_alt?: string; p_remove?: string }; Returns: undefined };

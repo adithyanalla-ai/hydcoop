@@ -39,7 +39,7 @@ export const IMPORT_RULES: Record<ImportKind, string> = {
   loans: "Inserts a new loan reference, or updates outstanding principal and instalments paid for an existing one.",
   repayments: "Inserts repayment history. A reference already imported is rejected. Outstanding balances are not changed.",
   demands: "Inserts a month's demand. A demand that already exists for the month is rejected.",
-  recoveries: "Inserts a recovery against an existing demand. A reference already imported is rejected.",
+  recoveries: "Checking only. Recoveries are posted under Posting and approvals, so balances and receipts change together.",
   sureties: "Links a surety to a loan. An existing link is left as it is.",
 };
 /** Suggests a column for each field; the officer confirms or changes it. */

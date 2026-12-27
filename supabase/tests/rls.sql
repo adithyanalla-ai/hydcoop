@@ -476,6 +476,44 @@ insert into ledger_entries(account_id, member_id, entry_date, kind, amount_paise
 set role authenticated; set request.jwt.claim.sub = :a;
 insert into t.results(name, ok) select 'the statement shows a withdrawal as money out',
   exists (select 1 from jsonb_array_elements(public.member_history()) h where h->>'detail' = 'w (withdrawal)' and h->>'type' = 'Debit' and (h->>'amount')::int = -40 and (h->>'closing')::int = 60);
+
+-- ---------- Loan disbursement ----------
+reset role;
+insert into loan_applications(id, reference, member_id, scheme_id, amount_paise, months, purpose, stage)
+  values ('62000000-0000-0000-0000-000000000001','LA-DISB-1',:ma,'60000000-0000-0000-0000-000000000001', 40000, 12, 'Test', 'Approved');
+insert into loan_application_history(application_id, member_id, stage, actor, actor_name, at) values ('62000000-0000-0000-0000-000000000001',:ma,'Approved',:m,'Manager', now() - interval '1 day');
+\set app '''62000000-0000-0000-0000-000000000001'''
+\set pay 'public.disbursement_prepare(''62000000-0000-0000-0000-000000000001'', (now() at time zone ''Asia/Kolkata'')::date, ''Cheque'', ''CHQ-1'', ''key-disburse-0001'')'
+set role authenticated; set request.jwt.claim.sub = :s;
+select t.refused('a status change cannot disburse a loan', format('select public.loan_advance(%L, ''Disbursed'')', :app));
+select t.refused('staff cannot record a disbursement', 'select public.disbursement_prepare(''62000000-0000-0000-0000-000000000001'', x, ''CHQ-1'', ''key-disburse-0001'')');
+set request.jwt.claim.sub = :acc;
+select t.refused('a disbursement needs a payment reference', format('select public.disbursement_prepare(%L, x, '''', ''key-disburse-0000'')', :app));
+select :pay as did \gset
+insert into t.results(name, ok) select 'a retried disbursement request creates nothing new', :pay = :'did';
+select t.refused('an application cannot be disbursed twice', format('select public.disbursement_prepare(%L, x, ''CHQ-2'', ''key-disburse-0002'')', :app));
+reset role;
+insert into t.results(name, ok) select 'a prepared disbursement creates no loan yet', not exists (select 1 from loan_accounts where application_id = :app);
+set role authenticated; set request.jwt.claim.sub = :m;
+select public.voucher_decide(:'did', true);
+select t.refused('a disbursement cannot be posted twice', format('select public.voucher_decide(%L, true)', :'did'));
+reset role;
+insert into t.results(name, ok) select 'approval creates one active loan and marks the application', count(*) = 1 and min(outstanding_principal_paise) = 40000 and bool_and(closed_on is null and disbursed_on is not null)
+  and (select stage from loan_applications where id = :app) = 'Disbursed' from loan_accounts where application_id = :app;
+set role authenticated; set request.jwt.claim.sub = :a;
+insert into t.results(name, ok) select 'the member sees the disbursement', public.member_history()::text like '%LN-D%';
+set request.jwt.claim.sub = :acc;
+select public.voucher_reverse(:'did', 'Cheque was not honoured', 'key-disburse-rev1') as dref \gset
+reset role; select id as did2 from vouchers where reference = :'dref' \gset
+set role authenticated; set request.jwt.claim.sub = :m;
+select public.voucher_decide(:'did2', true);
+reset role;
+insert into t.results(name, ok) select 'reversal cancels the loan and reopens the sanction', bool_and(cancelled_on is not null and outstanding_principal_paise = 0 and disbursed_on is null)
+  and (select stage from loan_applications where id = :app) = 'Approved' and (select status from vouchers where id = :'did') = 'Reversed' from loan_accounts where application_id = :app;
+set role authenticated; set request.jwt.claim.sub = :acc;
+insert into t.results(name, ok) select 'a corrected payment can then be recorded', public.disbursement_prepare(:app, (now() at time zone 'Asia/Kolkata')::date, 'Bank transfer', 'UTR-9', 'key-disburse-0003') is not null;
+reset role;
+
 reset role;
 
 \o

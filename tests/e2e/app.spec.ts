@@ -353,6 +353,30 @@ test("member applies for a loan and officers move it along", async ({ browser })
   await expect(card).toContainText("Under document verification");
   await member.reload();
   await expect(member.locator("main")).toContainText("Under document verification");
+
+  // Verification, sanction, then a disbursement recorded by one officer and approved by another.
+  const move = async (page: Page, to: string) => {
+    const mine = page.locator("article", { hasText: ref });
+    await mine.getByRole("button", { name: `Move to: ${to}` }).click();
+    await expect(mine.getByText(to, { exact: true })).toBeVisible();
+  };
+  for (const to of ["Under eligibility verification", "Surety verification", "Pending approval"]) await move(staff, to);
+  const manager = await as(browser, "manager");
+  await manager.goto("/admin/loans");
+  await move(manager, "Approved");
+  const accounts = await as(browser, "accounts");
+  await accounts.goto("/admin/loans");
+  const mine = accounts.locator("article", { hasText: ref });
+  await expect(mine.getByRole("button", { name: "Move to: Disbursed" })).toHaveCount(0);
+  await mine.getByText("Record the disbursement").click();
+  await mine.getByLabel("Payment reference").fill(`UTR-${ref}`);
+  await mine.getByRole("button", { name: "Send for approval" }).click();
+  await accounts.waitForURL(/admin\/posting\/[0-9a-f-]{36}$/);
+  await manager.goto(accounts.url());
+  await manager.getByRole("button", { name: "Approve and post" }).click();
+  await expect(manager.locator("main")).toContainText("Posted");
+  await member.goto("/member/loans");
+  await expect(member.locator("main")).toContainText("LN-D");
 });
 
 test("roles limit what each administrator can open", async ({ browser }) => {

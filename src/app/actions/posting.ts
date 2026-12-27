@@ -64,3 +64,10 @@ export async function setPeriod(_: FormState, f: FormData): Promise<FormState> {
     return lock ? "Month locked." : "Month reopened.";
   });
 }
+
+export async function prepareDisbursement(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const id = await rpc<string>("disbursement_prepare", { p_application: s(f, "application", 40), p_paid_on: s(f, "paidOn", 10) || null, p_mode: s(f, "mode", 20), p_reference: s(f, "reference", 60), p_key: s(f, "key", 80) });
+    redirect(`/admin/posting/${id}`);
+  });
+}

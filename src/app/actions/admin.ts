@@ -53,7 +53,7 @@ export async function decideNomination(_: FormState, f: FormData): Promise<FormS
   return run(async () => { await rpc("nomination_decide", { p_version: s(f, "version", 40), p_approve: f.get("decision") === "approve" }); });
 }
 export async function advanceLoan(_: FormState, f: FormData): Promise<FormState> {
-  return run(async () => { await rpc("loan_advance", { p_id: s(f, "id", 40), p_to: s(f, "to", 40) }); return "Updated. No ledger entry is posted: accounting stays in Smart CBS."; });
+  return run(async () => { await rpc("loan_advance", { p_id: s(f, "id", 40), p_to: s(f, "to", 40) }); return "Updated."; });
 }
 
 export async function saveContent(_: FormState, f: FormData): Promise<FormState> {

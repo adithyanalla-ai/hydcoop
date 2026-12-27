@@ -12,7 +12,7 @@ import { formatINR } from "@/lib/money";
 interface Row { id: string; reference: string; kind: string; status: string; date: string; sourceRef: string; lines: number; total: number; preparedBy: string }
 interface List { count: number; rows: Row[]; periods: { month: string; locked: boolean; reason: string }[] }
 const STATUSES = ["", "Pending approval", "Posted", "Rejected", "Reversed"];
-const kindName = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? "Reversal";
+const kindName = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? (k === "loan_disbursement" ? "Loan disbursement" : "Reversal");
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
   const me = await requireAdmin("finance.prepare", "finance.approve", "financial.read");
