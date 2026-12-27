@@ -32,7 +32,7 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
     {a.verifiedBy && <div className="card"><h2 className="font-bold">Physical verification</h2><p>{a.verifiedBy} on {fmtDate(a.verifiedAt!)}: {a.verificationNote}</p></div>}
     {write && a.status === "Submitted" && <section className="card"><h2 className="mb-2 text-lg font-bold">Record physical verification</h2>
       <ActionForm action={verifyApplication}><input type="hidden" name="ref" value={a.ref} />
-        {CHECKS.map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name={k} className="size-5 accent-society" />{l}</label>)}
+        {CHECKS.map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name={k} className="size-5 accent-blue" />{l}</label>)}
         <Area label="Original documents seen" name="note" required /><Submit>Record verification</Submit></ActionForm></section>}
     {approve && open && <section className="card"><h2 className="mb-2 text-lg font-bold">Decision</h2>
       {a.status === "Submitted" && <p className="mb-2 text-muted">Approval becomes possible after physical verification.</p>}

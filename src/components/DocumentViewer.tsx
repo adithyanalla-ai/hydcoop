@@ -25,9 +25,9 @@ export function DocumentViewer({ files, extracted, labels }: { files: DigiDocume
         <button type="button" className="btn-2" onClick={() => setZoom(Math.max(1, zoom - 0.5))} disabled={zoom <= 1}>Zoom out</button>
         <button type="button" className="btn-2" onClick={() => setZoom(Math.min(4, zoom + 0.5))}>Zoom in</button>
         <button type="button" className="btn-2" onClick={() => setTurn((turn + 90) % 360)}>Rotate</button></div>}
-      {f.width !== null && f.height !== null && Math.min(f.width, f.height) < 1000 && <p role="note" className="rounded-xl bg-ivory p-2 text-sm font-semibold text-bronze-ink">Low resolution ({f.width} × {f.height}). Small print may be unreadable; rescan if in doubt.</p>}
+      {f.width !== null && f.height !== null && Math.min(f.width, f.height) < 1000 && <p role="note" className="rounded-xl bg-cloud p-2 text-sm font-semibold text-navy">Low resolution ({f.width} × {f.height}). Small print may be unreadable; rescan if in doubt.</p>}
       {f.duplicates.length > 0 && <p role="alert" className="rounded-xl bg-[#fdeceb] p-2 text-sm font-semibold text-[#9b1c14]">The same file is also on {f.duplicates.join(", ")}.</p>}
-      <div className="max-h-[70vh] overflow-auto rounded-xl border border-line bg-sage">
+      <div className="max-h-[70vh] overflow-auto rounded-xl border border-line bg-cloud">
         {image ? <div className="relative origin-top-left" style={{ width: `${zoom * 100}%`, rotate: `${turn}deg`, transformOrigin: "center" }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- private file, never through the public image optimiser */}
           <img src={`/api/documents/${f.id}`} alt={`Scan: ${f.name}`} className="block w-full" />

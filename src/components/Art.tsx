@@ -14,7 +14,7 @@ export function ServiceCard({ art, title, text, href }: { art: ArtName; title: s
       <Art name={art} size={112} className="art size-20 sm:size-28" />
       <h3 className="mt-2 font-bold">{title}</h3>
       <p className="mt-1 text-sm text-muted">{text}</p>
-      <ArrowRight size={18} aria-hidden className="mt-auto pt-1 text-society transition group-hover:translate-x-1" />
+      <ArrowRight size={18} aria-hidden className="mt-auto pt-1 text-blue transition group-hover:translate-x-1" />
     </Link>
   );
 }

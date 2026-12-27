@@ -122,8 +122,10 @@ export interface Database {
       category_save: { Args: { p_name: string; p_active: boolean; p_sla: number; p_order: number }; Returns: undefined };
       committee_move: { Args: { p_id: string; p_to: string }; Returns: undefined };
       committee_save: { Args: { p: Json }; Returns: string };
+      content_hindi: { Args: Record<string, never>; Returns: Json };
       content_move: { Args: { p_id: string; p_to: string }; Returns: undefined };
       content_save: { Args: { p: Json }; Returns: string };
+      content_translate: { Args: { p_id: string; p_lang: string; p_title: string; p_body: string }; Returns: undefined };
       digi_attach: { Args: { p_ref: string; p_kind: string; p_path: string; p_name: string; p_mime: string; p_size: number; p_sha: string; p_width?: number; p_height?: number; p_replaces?: string }; Returns: undefined };
       digi_create: { Args: { p_category: string; p_source: string }; Returns: Json };
       digi_decide: { Args: { p_ref: string; p_action: string; p_note: string }; Returns: undefined };

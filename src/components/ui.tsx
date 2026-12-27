@@ -22,35 +22,35 @@ export function PageHead({ title, intro, eyebrow, art, children }: { title: stri
   );
   return <header className="mb-6 flex flex-wrap items-end justify-between gap-4">{text}{children}</header>;
 }
-export function SectionHead({ title, href, link, eyebrow, art }: { title: string; href?: string; link?: string; eyebrow?: string; art?: ArtName }) {
+export function SectionHead({ title, href, link, eyebrow, art, term }: { term?: React.ReactNode; title: string; href?: string; link?: string; eyebrow?: string; art?: ArtName }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="title-section font-bold">{title}</h2></div></div>
+      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="title-section font-bold">{title}</h2></div>{term}</div>
       {href && <Link className="link shrink-0 whitespace-nowrap" href={href}>{link}<ArrowRight size={18} aria-hidden /></Link>}
     </div>
   );
 }
 const TONES: Record<string, string> = {
-  Approved: "bg-[#e3f3e9] text-society", Resolved: "bg-[#e3f3e9] text-society", Active: "bg-[#e3f3e9] text-society", Verified: "bg-[#e3f3e9] text-society",
-  Published: "bg-[#e3f3e9] text-society", Routed: "bg-[#e3f3e9] text-society", "Account Provisioned": "bg-[#e3f3e9] text-society", Disbursed: "bg-[#e3f3e9] text-society", Accepted: "bg-[#e3f3e9] text-society",
-  Rejected: "bg-[#fdeceb] text-[#9b1c14]", Inactive: "bg-sage text-muted", Closed: "bg-sage text-muted", Released: "bg-sage text-muted", Archived: "bg-sage text-muted",
+  Approved: "bg-[#e3f3e9] text-green", Resolved: "bg-[#e3f3e9] text-green", Active: "bg-[#e3f3e9] text-green", Verified: "bg-[#e3f3e9] text-green",
+  Published: "bg-[#e3f3e9] text-green", Routed: "bg-[#e3f3e9] text-green", "Account Provisioned": "bg-[#e3f3e9] text-green", Disbursed: "bg-[#e3f3e9] text-green", Accepted: "bg-[#e3f3e9] text-green",
+  Rejected: "bg-[#fdeceb] text-[#9b1c14]", Priority: "bg-[#fbeaed] text-crimson", Inactive: "bg-cloud text-muted", Closed: "bg-cloud text-muted", Released: "bg-cloud text-muted", Archived: "bg-cloud text-muted",
 };
 export function Badge({ value, label }: { value: string; label?: string }) {
-  return <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-ivory text-bronze-ink"}`}>{label ?? value}</span>;
+  return <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-pale text-navy"}`}>{label ?? value}</span>;
 }
 export function Avatar({ name, src, className = "size-14 text-lg" }: { name: string; src?: string; className?: string }) {
   return src
     // eslint-disable-next-line @next/next/no-img-element -- private files must not pass through the public image optimiser
     ? <img src={src} alt={name} className={`${className} shrink-0 rounded-2xl object-cover`} />
-    : <span aria-hidden className={`${className} grid shrink-0 place-items-center rounded-2xl border border-gold/50 bg-ivory font-bold text-bronze-ink`}>{initials(name)}</span>;
+    : <span aria-hidden className={`${className} grid shrink-0 place-items-center rounded-2xl border border-line bg-pale font-bold text-navy`}>{initials(name)}</span>;
 }
 export function Empty({ text }: { text: string }) {
-  return <div className="card flex items-center justify-center gap-2 py-4 text-center text-muted"><Inbox aria-hidden className="text-bronze" />{text}</div>;
+  return <div className="card flex items-center justify-center gap-2 py-4 text-center text-muted"><Inbox aria-hidden className="text-muted" />{text}</div>;
 }
-export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [string, React.ReactNode][]; cols?: string }) {
+export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [React.ReactNode, React.ReactNode][]; cols?: string }) {
   return (
     <dl className={`grid grid-cols-2 gap-x-5 gap-y-4 ${cols}`}>
-      {items.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-muted">{k}</dt><dd className="money font-semibold">{v}</dd></div>)}
+      {items.map(([k, v], i) => <div key={i} className="min-w-0"><dt className="text-sm text-muted">{k}</dt><dd className="money font-semibold">{v}</dd></div>)}
     </dl>
   );
 }
@@ -60,7 +60,7 @@ export function Table({ head, rows, empty = "Nothing to show yet." }: { head: st
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white">
       <table className="w-full text-left text-[15px]">
-        <thead className="bg-sage max-lg:sr-only"><tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
+        <thead className="bg-cloud max-lg:sr-only"><tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className="border-t border-line max-lg:block max-lg:p-3">
@@ -81,7 +81,7 @@ export function Timeline({ items }: { items: { title: string; meta: string; note
     <ol className="space-y-0">
       {items.map((s, i) => (
         <li key={i} className="relative border-l-2 border-line pb-4 pl-5 last:border-transparent last:pb-0">
-          <span className={`absolute -left-[7px] top-1.5 size-3 rounded-full ${i === items.length - 1 ? "bg-society ring-4 ring-[#e3f3e9]" : "bg-gold"}`} aria-hidden />
+          <span className={`absolute -left-[7px] top-1.5 size-3 rounded-full ${i === items.length - 1 ? "bg-green ring-4 ring-[#e3f3e9]" : "bg-blue"}`} aria-hidden />
           <p className="font-semibold">{s.title}</p><p className="text-sm text-muted">{s.meta}</p>{s.note && <p className="text-sm">{s.note}</p>}
         </li>
       ))}
@@ -90,8 +90,8 @@ export function Timeline({ items }: { items: { title: string; meta: string; note
 }
 export function Progress({ value, label }: { value: number; label: string }) {
   return (
-    <div role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-3 overflow-hidden rounded-full bg-sage">
-      <div className="grow-bar h-full rounded-full bg-society" style={{ width: `${value}%` }} />
+    <div role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-3 overflow-hidden rounded-full bg-cloud">
+      <div className="grow-bar h-full rounded-full bg-blue" style={{ width: `${value}%` }} />
     </div>
   );
 }

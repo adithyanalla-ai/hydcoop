@@ -20,11 +20,11 @@ export function EmiCalculator({ labels, defaults = { amount: "200000", rate: "10
         {schemes && <div><label className="label" htmlFor="scheme">Scheme</label><select id="scheme" className="input" onChange={(e) => { const s = schemes[Number(e.target.value)]; if (s) setV({ ...v, rate: s.rate, months: String(Math.min(months || s.maxMonths, s.maxMonths)) }); }}>{schemes.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}</select></div>}
         {input("amount", "emi-amount")}{input("rate", "emi-rate")}{input("months", "emi-months")}
       </div>
-      <div className="rounded-2xl bg-ivory p-5" aria-live="polite">
+      <div className="rounded-2xl bg-cloud p-5" aria-live="polite">
         {r ? <>
-          <p className="text-muted">{labels.emi}</p><p className="money text-4xl font-bold text-society" data-testid="emi">{formatINR(r.emi)}</p>
-          <dl className="mt-4 space-y-2">{([[labels.principal, r.totalPrincipal], [labels.interest, r.totalInterest], [labels.total, r.totalRepayment]] as const).map(([k, n]) => <div key={k} className="flex justify-between gap-3 border-b border-gold/30 pb-1"><dt>{k}</dt><dd className="money font-bold">{formatINR(n)}</dd></div>)}</dl>
-        </> : <p className="font-semibold text-bronze-ink">Enter an amount, a rate from 0 to 40% and a tenure from 1 to 360 months.</p>}
+          <p className="text-muted">{labels.emi}</p><p className="money text-4xl font-bold text-blue" data-testid="emi">{formatINR(r.emi)}</p>
+          <dl className="mt-4 space-y-2">{([[labels.principal, r.totalPrincipal], [labels.interest, r.totalInterest], [labels.total, r.totalRepayment]] as const).map(([k, n]) => <div key={k} className="flex justify-between gap-3 border-b border-line pb-1"><dt>{k}</dt><dd className="money font-bold">{formatINR(n)}</dd></div>)}</dl>
+        </> : <p className="font-semibold text-navy">Enter an amount, a rate from 0 to 40% and a tenure from 1 to 360 months.</p>}
         <p className="mt-4 text-sm text-muted"><strong>{labels.note}</strong> Basis: monthly reducing balance; monthly rate = annual rate ÷ 12; EMI rounded up to the next rupee; the last instalment absorbs rounding. Fees and insurance are not included.</p>
       </div>
     </div>

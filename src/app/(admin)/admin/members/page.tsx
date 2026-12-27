@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <Select label="Nominee" name="nominee" options={[["", "Any"], ["with", "Recorded"], ["without", "Not recorded"]]} defaultValue={f.nominee} />
       <Select label="Account" name="account" options={[["", "Any"], ["activated", "Activated"], ["pending", "Awaiting first sign-in"], ["suspended", "Suspended"], ["none", "No account"]]} defaultValue={f.account} /><button className="btn">Search</button></form>
     <Table head={["Member", "Society no", "Employee Code", "General no", "Rank", "Unit", "Status", "Nominees"]} empty="No member matches."
-      rows={r.rows.map((m) => [<Link key="l" className="flex items-center gap-2 font-semibold text-society hover:underline" href={`/admin/members/${m.id}`}><Avatar name={m.name} src={fileUrl(m.photoId)} className="size-10 text-sm" />{m.name}</Link>,
+      rows={r.rows.map((m) => [<Link key="l" className="flex items-center gap-2 font-semibold text-blue hover:underline" href={`/admin/members/${m.id}`}><Avatar name={m.name} src={fileUrl(m.photoId)} className="size-10 text-sm" />{m.name}</Link>,
         m.societyNo, m.employeeId || "—", m.generalNo || "—", m.rank || "—", m.unit || "—", <Badge key="s" value={m.status} label={`${m.status} · ${m.service}`} />, m.nominees])} />
     <Pager page={page} total={r.total} size={20} params={f} />
     {me.perms.includes("members.write") && <p className="card">New members join through <Link className="link" href="/admin/applications">Membership Applications</Link>: office verification first, then approval. Existing members are brought in through Data Imports.</p>}

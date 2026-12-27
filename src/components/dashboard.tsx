@@ -2,28 +2,33 @@ import Link from "next/link";
 import { formatINR } from "@/lib/money";
 import { METRICS, type Card } from "@/lib/metrics";
 import { getT } from "@/lib/i18n";
+import { Term } from "@/components/Term";
+import type { TermId } from "@/lib/glossary";
 
 /** One figure. It links to its rows only when this officer may see them. */
 export async function Figure({ id, card, query, big }: { id: string; card: Card; query: string; big?: boolean }) {
-  const m = METRICS[id], { t } = await getT();
+  const m = METRICS[id], { t, lang } = await getT();
+  const term = termFor(id);
   const value = card.unavailable ? t("Unavailable") : m.money ? formatINR(card.amount ?? 0) : String(card.count ?? 0);
-  const body = (
-    <>
-      <dt className="text-sm leading-snug text-muted">{t(m.label)}</dt>
-      <dd className={`money font-bold ${card.unavailable ? "text-base text-muted" : big ? "text-2xl text-society sm:text-[1.7rem]" : "text-2xl text-society"}`} data-testid={`stat-${m.label}`}>{value}</dd>
+  const link = card.open && !card.unavailable;
+  const amount = <span className={`money font-bold ${card.unavailable ? "text-base text-muted" : big ? "text-2xl text-navy sm:text-[1.7rem]" : "text-2xl text-navy"}`} data-testid={`stat-${m.label}`}>{value}</span>;
+  // The link covers the whole card; the explanation button sits above it rather than inside it.
+  return (
+    <div className={`card relative !p-3 ${link ? "art-card" : ""}`}>
+      <dt className="text-sm leading-snug text-muted">{t(m.label)} {term && <Term id={term} lang={lang} />}</dt>
+      <dd>{link ? <Link href={`/admin/dashboard/${id}?${query}`} aria-label={`${t(m.label)}: ${value}`} className="after:absolute after:inset-0 after:rounded-xl">{amount}</Link> : amount}</dd>
       <dd className="text-xs leading-snug text-muted">{card.unavailable ? t(card.unavailable) : m.money && card.count !== undefined ? `${card.count} ${t(card.count === 1 ? "record" : "records")}${m.note ? ` · ${t(m.note)}` : ""}` : m.note && t(m.note)}</dd>
-    </>
+    </div>
   );
-  return card.open && !card.unavailable
-    ? <Link href={`/admin/dashboard/${id}?${query}`} className="card !p-3 transition hover:border-society hover:shadow-raised">{body}</Link>
-    : <div className="card !p-3">{body}</div>;
 }
+const termFor = (id: string): TermId | undefined => ({ bal_share: "shareCapital", bal_thrift: "regularThrift", bal_voluntary: "voluntaryThrift", bal_mbf: "mbf" } as Record<string, TermId>)[id]
+  ?? (/outstanding/.test(id) ? "outstandingLoan" : /interest/.test(id) ? "interestRecovery" : /principal/.test(id) ? "principalRecovery" : /demand/.test(id) ? "deductions" : /overdue/.test(id) ? "overdue" : /saving/.test(id) ? "totalSavings" : undefined);
 export function Figures({ ids, cards, query, big, className = "" }: { ids: string[]; cards: Record<string, Card>; query: string; big?: boolean; className?: string }) {
   const shown = ids.filter((i) => cards[i]);
   return shown.length ? <dl className={`grid gap-2.5 ${big ? "grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" : "grid-cols-2 md:grid-cols-4 2xl:grid-cols-7"} ${className}`}>{shown.map((i) => <Figure key={i} id={i} card={cards[i]} query={query} big={big} />)}</dl> : null;
 }
 
-const SHADES = ["bg-society", "bg-gold", "bg-deep"];
+const SHADES = ["bg-blue", "bg-gold", "bg-navy"];
 /** Paired bars by month, drawn with plain elements so they print, scale and can be clicked. The table below carries the same numbers for screen readers. */
 export function MonthBars({ title, rows, series }: { title: string; rows: { month: string; values: number[]; hrefs: (string | null)[] }[]; series: string[] }) {
   const max = Math.max(1, ...rows.flatMap((r) => r.values));
@@ -49,7 +54,7 @@ export function ShareBars({ title, rows }: { title: string; rows: { label: strin
   return (
     <figure className="card"><figcaption className="mb-2 font-bold">{title}</figcaption>
       {rows.length ? <ul className="space-y-1.5">{rows.map((r) => { const body = <><span className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate">{r.label}</span><span className="money shrink-0 font-semibold">{r.text}</span></span>
-        <span className="block h-2 rounded-full bg-sage"><span className="block h-2 rounded-full bg-society" style={{ width: `${(r.value / max) * 100}%` }} /></span></>;
+        <span className="block h-2 rounded-full bg-cloud"><span className="block h-2 rounded-full bg-navy" style={{ width: `${(r.value / max) * 100}%` }} /></span></>;
         return <li key={r.label}>{r.href ? <Link href={r.href} className="block hover:opacity-75">{body}</Link> : body}</li>; })}</ul> : <p className="text-muted">No records.</p>}
     </figure>
   );

@@ -16,7 +16,7 @@ const useStill = () => {
 };
 const Toggle = ({ paused, onClick, pause, play }: { paused: boolean; onClick: () => void; pause: string; play: string }) =>
   <button type="button" onClick={onClick} aria-pressed={paused} aria-label={paused ? play : pause} title={paused ? play : pause}
-    className="absolute right-3 top-3 z-10 lg:bottom-3 lg:top-auto grid size-11 place-items-center rounded-full bg-deep/75 text-ivory hover:bg-deep">{paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}</button>;
+    className="absolute right-3 top-3 z-10 lg:bottom-3 lg:top-auto grid size-11 place-items-center rounded-full bg-navy/75 text-white hover:bg-navy">{paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}</button>;
 
 export function PhotoSequence({ slides, seconds = 5, pause, play }: { slides: Slide[]; seconds?: number; pause: string; play: string }) {
   const [at, setAt] = useState({ now: 0, before: -1 });
@@ -32,7 +32,7 @@ export function PhotoSequence({ slides, seconds = 5, pause, play }: { slides: Sl
     return () => clearTimeout(id);
   }, [at, paused, still, n, seconds]);
   return (
-    <div ref={box} className="relative size-full overflow-hidden bg-deep" data-testid="photo-sequence" data-paused={paused || still} style={{ "--move": `${seconds + 2}s` } as React.CSSProperties}>
+    <div ref={box} className="relative size-full overflow-hidden bg-navy" data-testid="photo-sequence" data-paused={paused || still} style={{ "--move": `${seconds + 2}s` } as React.CSSProperties}>
       {/* Only the previous, current and next photographs exist in the page. */}
       {slides.map((s, i) => (i === at.now || i === at.before || i === (at.now + 1) % n) && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -52,7 +52,7 @@ export function HomeVideo({ mp4, webm, poster, pause, play }: { mp4: string; web
   const [paused, setPaused] = useState(true);
   useEffect(() => { if (still) ref.current?.pause(); else ref.current?.play().catch(() => {}); }, [still]);
   return (
-    <div className="relative size-full bg-deep">
+    <div className="relative size-full bg-navy">
       <video ref={ref} className="size-full object-cover" muted loop playsInline preload={still ? "none" : "metadata"} poster={poster || undefined} onPlay={() => setPaused(false)} onPause={() => setPaused(true)}>
         {webm && <source src={webm} type="video/webm" />}{mp4 && <source src={mp4} type="video/mp4" />}
       </video>
