@@ -85,7 +85,7 @@ n = int(sql(f"select count(*) from vouchers where application_id='{app}' and sta
 check("one loan cannot be given two live disbursements", n == 1, f"{n} {r}")
 
 # Bank matching: two sessions each take the whole of one line.
-as_user(ACC, """select public.bank_import('Race statement', repeat('b',64), '[{"date":"2026-01-05","reference":"RACE-BANK","amount":100}]')""")
+as_user(ACC, """select public.bank_import_for('', 'Race statement', repeat('b',64), '[{"date":"2026-01-05","reference":"RACE-BANK","amount":100}]')""")
 line = sql("select id from bank_lines where reference='RACE-BANK'")
 ref = sql("select reference from vouchers where source_ref='RACE-APPROVE'")
 match = f"select public.bank_match('{line}', '{ref}')"

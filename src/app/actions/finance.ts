@@ -119,7 +119,7 @@ export async function importStatement(_: FormState, f: FormData): Promise<FormSt
       return { date, description: r[desc] ?? "", reference: r[ref] ?? "", amount: value };
     });
     if (errors.length) throw new UserError(errors.slice(0, 8).join(" "));
-    const n = await rpc<number>("bank_import", { p_label: s(f, "label", 80), p_hash: createHash("sha256").update(Buffer.from(bytes)).digest("hex"), p_rows: JSON.stringify(rows) });
+    const n = await rpc<number>("bank_import_for", { p_bank: s(f, "bank", 40), p_label: s(f, "label", 80), p_hash: createHash("sha256").update(Buffer.from(bytes)).digest("hex"), p_rows: JSON.stringify(rows) });
     return `${n} statement lines imported. Nothing has been posted.`;
   });
 }

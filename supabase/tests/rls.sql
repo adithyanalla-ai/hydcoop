@@ -40,7 +40,7 @@ insert into t.results(name, ok) select 'anonymous may call only the six public f
   from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute');
 insert into t.results(name, ok) select 'internal definer functions are not callable' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc, unnest(array['anon','authenticated']) r where pronamespace = 'app'::regnamespace and prosecdef
-  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties','is_application_file','is_member_content_file','is_digitised_file');
+  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties','is_application_file','is_member_content_file','is_digitised_file','is_financial_file');
 insert into t.results(name, ok) select 'every definer function pins its search path' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc where pronamespace in ('public'::regnamespace, 'app'::regnamespace) and prosecdef and (proconfig is null or not exists (select 1 from unnest(proconfig) c where c like 'search_path=%'));
 
@@ -563,8 +563,8 @@ insert into t.results(name, ok) select 'the claim payment is on the member state
 set request.jwt.claim.sub = :m;
 insert into t.results(name, ok) select 'trial balance totals agree', (r->-1->>3)::bigint = (r->-1->>4)::bigint from (select public.books_report('trial_balance')->'rows' r) q;
 set request.jwt.claim.sub = :acc;
-select public.bank_import('Test statement', repeat('a', 64), jsonb_build_array(jsonb_build_object('date', current_date, 'reference', 'CLM-CHQ-1', 'amount', -4000)));
-select t.refused('the same statement cannot be imported twice', 'select public.bank_import(''Again'', repeat(''a'', 64), ''[{"date":"2026-01-01","amount":1}]'')');
+select public.bank_import_for('', 'Test statement', repeat('a', 64), jsonb_build_array(jsonb_build_object('date', current_date, 'reference', 'CLM-CHQ-1', 'amount', -4000)));
+select t.refused('the same statement cannot be imported twice', 'select public.bank_import_for('''', ''Again'', repeat(''a'', 64), ''[{"date":"2026-01-01","amount":1}]'')');
 select (public.bank_open()->0->>'id') as bl \gset
 insert into t.results(name, ok) select 'the payment is suggested by its reference', public.bank_open()->0->'suggestions'->0->>'sourceRef' = 'CLM-CHQ-1';
 select reference as cvref from (select public.voucher_detail(:'cv')->>'reference' reference) q \gset
@@ -676,6 +676,98 @@ reset role; set request.jwt.claim.sub = :m; set role authenticated;
 select public.export_note('books: test', 3);
 reset role;
 insert into t.results(name, ok) select 'an officer''s export is recorded', exists (select 1 from audit_logs where action = 'Exported report');
+
+-- ---------- Least privilege, bank accounts, approval stages and completed imports ----------
+reset role;
+\set ac '''00000000-0000-0000-0000-0000000000d1'''
+\set m2 '''00000000-0000-0000-0000-0000000000d2'''
+\set cm '''00000000-0000-0000-0000-0000000000d3'''
+insert into auth.users(id) values (:ac),(:m2),(:cm);
+insert into user_profiles(id, display_name) values (:ac,'Accounts'),(:m2,'Manager two'),(:cm,'Committee');
+insert into user_roles(user_id, role) values (:ac,'accounts'),(:m2,'manager'),(:cm,'committee');
+insert into nomination_versions(id, member_id, version, effective_from, requested_by) values ('60000000-0000-0000-0000-000000000001', :mb, 9, current_date, :s);
+insert into nominees(version_id, member_id, full_name, relationship, date_of_birth, share_percent) values ('60000000-0000-0000-0000-000000000001', :mb, 'Private Nominee', 'Spouse', '1990-01-01', 100);
+insert into files(id, bucket, path, name, mime, size, owner_member, uploaded_by) values ('50000000-0000-0000-0000-0000000000d1','member-documents','10000000-0000-0000-0000-00000000000b/id.pdf','id.pdf','application/pdf',1,:mb,:s);
+insert into storage.objects(bucket_id, name) values ('member-documents','10000000-0000-0000-0000-00000000000b/id.pdf');
+
+set request.jwt.claim.sub = :s; set role authenticated;
+insert into t.results(name, ok) select 'staff still read nominee records', exists (select 1 from nominees where full_name = 'Private Nominee');
+select (public.digi_create('membership','upload')->>'ref') as private_doc \gset
+select public.digi_attach(:'private_doc', 'page', 'digitisation/' || (public.digi_get(:'private_doc')->>'id') || '/a.pdf', 'a.pdf', 'application/pdf', 10, repeat('1',64));
+reset role; set request.jwt.claim.sub = :ac; set role authenticated;
+insert into t.results(name, ok) select 'accounts cannot read nominee records', count(*) = 0 from nominees;
+insert into t.results(name, ok) select 'accounts cannot read member identity files', not exists (select 1 from files where id = '50000000-0000-0000-0000-0000000000d1') and not exists (select 1 from storage.objects where name like '%/id.pdf');
+insert into t.results(name, ok) select 'the member bundle gives accounts no nominees', jsonb_array_length(public.member_bundle(:mb)->'member'->'nominees') = 0;
+insert into t.results(name, ok) select 'accounts see no private scans', not exists (select 1 from files where path like 'digitisation/%/a.pdf') and public.digi_get(:'private_doc') is null and public.digi_list() @> '[]' and position(:'private_doc' in public.digi_list()::text) = 0;
+select t.refused('accounts cannot open membership applications', 'select public.admin_applications()');
+select t.refused('accounts cannot create a membership scan', 'select public.digi_create(''membership'',''upload'')');
+select t.refused('accounts cannot change a membership scan', format('select public.digi_save(%L, ''{}'', ''x'', '''')', :'private_doc'));
+select (public.digi_create('financial','upload')->>'ref') as money_doc \gset
+select public.digi_attach(:'money_doc', 'page', 'digitisation/' || (public.digi_get(:'money_doc')->>'id') || '/b.pdf', 'b.pdf', 'application/pdf', 10, repeat('2',64));
+insert into t.results(name, ok) select 'accounts read the financial scan they digitised', exists (select 1 from files where path like 'digitisation/%/b.pdf') and public.digi_get(:'money_doc') is not null;
+select public.quarantine_record(repeat('3',64), 10, 'Test refusal');
+select t.refused('quarantine entries cannot be listed by accounts', 'select public.quarantine_list()');
+reset role; set request.jwt.claim.sub = :a; set role authenticated;
+select t.refused('a member cannot read the quarantine', 'select public.quarantine_list()');
+select t.refused('a member cannot list bank accounts', 'select public.bank_account_list()');
+select t.refused('a member cannot see the approval queue', 'select public.approval_queue()');
+
+-- Bank accounts and approval stages
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+select public.gl_account_save('{"code":"T-BANK1","name":"Test bank one","type":"asset","money":"bank"}');
+select public.gl_account_save('{"code":"T-BANK2","name":"Test bank two","type":"asset","money":"bank"}');
+reset role; set request.jwt.claim.sub = :ac; set role authenticated;
+select public.bank_account_save('{"name":"Operating","bank":"Test Bank","last4":"1111","code":"T-BANK1"}') as b1 \gset
+select public.bank_account_save('{"name":"Welfare","bank":"Test Bank","last4":"2222","code":"T-BANK2"}') as b2 \gset
+select t.refused('a full account number is refused', 'select public.bank_account_save(''{"name":"Full","bank":"Test Bank","last4":"123456789","code":"T-BANK2"}'')');
+select t.refused('the proposer cannot approve a bank account', format('select public.bank_account_decide(%L, true)', :'b1'));
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+select public.bank_account_decide(:'b1', true); select public.bank_account_decide(:'b2', true);
+reset role; set request.jwt.claim.sub = :ac; set role authenticated;
+select (public.voucher_prepare(jsonb_build_object('kind','contribution','date', current_date,'narration','Bank route test','sourceRef','BANKTEST-1','key','banktest-0001',
+  'lines', '[{"societyNo":"T-B","component":"share","amount":"5000"}]'::jsonb))->>'id') as v1 \gset
+select public.rule_propose('approval.levels', '{"stages":[{"above_paise":"1000","by":"officer"},{"above_paise":"2000","by":"committee"}]}', 'Test stages only', current_date) as rl \gset
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+select t.refused('approval needs a bank or cash choice once accounts exist', format('select public.voucher_decide(%L, true)', :'v1'));
+select public.rule_decide(:'rl', true);
+reset role; set request.jwt.claim.sub = :ac; set role authenticated;
+select public.voucher_set_bank(:'v1', :'b1');
+reset role; set request.jwt.claim.sub = :cm; set role authenticated;
+select t.refused('the committee cannot act before its stage', format('select public.voucher_decide(%L, true)', :'v1'));
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+insert into t.results(name, ok) select 'first stage waits for more approvals', public.voucher_decide(:'v1', true) = 'Awaiting further approval';
+select t.refused('one officer cannot take two stages', format('select public.voucher_decide(%L, true)', :'v1'));
+select t.refused('the route is fixed after the first approval', format('select public.voucher_set_bank(%L, ''cash'')', :'v1'));
+reset role; set request.jwt.claim.sub = :cm; set role authenticated;
+insert into t.results(name, ok) select 'the committee sees only its queue', jsonb_array_length(public.approval_queue()) = 1 and (select count(*) from members) = 0;
+insert into t.results(name, ok) select 'committee endorsement records the second stage', public.voucher_decide(:'v1', true) = 'Awaiting further approval';
+reset role; set request.jwt.claim.sub = :m2; set role authenticated;
+insert into t.results(name, ok) select 'the final officer posts after every stage', public.voucher_decide(:'v1', true) = 'Posted';
+reset role;
+insert into t.results(name, ok) select 'the posted voucher keeps its bank account', bank_account_id = :'b1' from vouchers where id = :'v1';
+set request.jwt.claim.sub = :ac; set role authenticated;
+select t.refused('a statement needs its bank account', 'select public.bank_import_for('''', ''No account'', repeat(''c'',64), ''[{"date":"2026-01-02","amount":5000}]'')');
+select public.bank_import_for(:'b2', 'Welfare account statement', repeat('d',64), jsonb_build_array(jsonb_build_object('date', current_date, 'reference', 'BANKTEST-1', 'amount', 5000)));
+reset role; select l.id as bl from bank_lines l join bank_statements x on x.id = l.statement_id where x.file_hash = repeat('d',64) \gset
+set request.jwt.claim.sub = :ac; set role authenticated;
+select t.refused('a payment cannot be matched to another bank account', format('select public.bank_match(%L, (select reference from vouchers where id = %L))', :'bl', :'v1'));
+reset role; set request.jwt.claim.sub = :m; set role authenticated;
+select public.rule_decide(:'rl', false);
+
+-- Completed imports
+reset role; set request.jwt.claim.sub = :ac; set role authenticated;
+select public.import_create('history','h.csv','["a"]','[["1"]]') as hb \gset
+select public.import_stage(:'hb', '{}', '[{"line":2,"data":{"societyNo":"T-B","account":"share","date":"2020-04-30","amount":"700","reference":"OLD-T-1"},"errors":[]},{"line":3,"data":{"societyNo":"T-A","account":"share","date":"2020-04-30","amount":"900","reference":"OLD-T-2"},"errors":[]}]');
+reset role; insert into t.results(name, ok) select 'history rows validate', cardinality(errors) = 0 from import_records where batch_id = :'hb';
+select sum(amount_paise) as before from ledger_entries \gset
+set request.jwt.claim.sub = :m; set role authenticated;
+select public.import_decide(:'hb', true);
+reset role;
+insert into t.results(name, ok) select 'earlier transactions are recorded without changing balances', (select count(*) from historical_transactions where batch_id = :'hb') = 2 and (select sum(amount_paise) from ledger_entries) = :before;
+set request.jwt.claim.sub = :a; set role authenticated;
+insert into t.results(name, ok) select 'a member sees only their own earlier records, whatever id is asked for',
+  jsonb_array_length(public.history_records(:mb)) = 1 and public.history_records(:mb)->0->>'reference' = 'OLD-T-2';
+reset role;
 
 \o
 select name, case when ok then 'PASS' else 'FAIL' end as result from t.results order by n;
