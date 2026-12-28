@@ -79,6 +79,10 @@ Then redeploy that branch. The preview keeps the demonstration banner (the recor
 offer demonstration sign-in hints. Production is unchanged.
 
 ## 6. Administrators
+Forgotten passwords on the fictional staging project: `node scripts/staging-logins.mjs <your officer email>` resets
+that officer and the demonstration member `EMP-D5200`, and creates or resets `+accounts` and `+manager` test
+officers. The key and passwords are typed at hidden prompts.
+
 ```bash
 export NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
 read -rs -p "Secret key: " SUPABASE_SERVICE_ROLE_KEY; export SUPABASE_SERVICE_ROLE_KEY; echo
