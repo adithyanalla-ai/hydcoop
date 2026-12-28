@@ -1,12 +1,15 @@
-# HydCoop V1.2 report, 28 December 2026 (second update)
+# HydCoop V1.2 report, 28 December 2026 (third update)
 
 ## Readiness
-- **Public information site:** live at hydccs.vercel.app, from the production branch, **not** this pull request.
-- **Financial operation with real members: not ready.** Keep this pull request in draft.
-- **Staging is behind the code.** Migrations 0031 to 0035 are not applied: the Supabase connector asked for
-  confirmation and no answer came. Until they are, the Preview's new screens (approvals, bank accounts, bank statement
-  import, email settings, refused uploads, import posting) will fail, and officer access to some member and
-  application screens will be refused.
+- **Public information site:** live at hydccs.vercel.app. PR #17 (through commit c6d4d42) was merged by the repository
+  owner on 28 December 2026 and deployed. After deployment, member and administrator sign-in both showed "not open
+  yet". The translation and report-test changes made after that commit are in a follow-up pull request.
+- **Financial operation with real members: not ready.**
+- **Staging database is up to date.** Migrations 0031 to 0035 were applied on 28 December 2026. Member and financial
+  table row counts and content hashes were identical before and after; the only changes are three new permissions,
+  two new role grants and one setting (email off). The new functions match a local build of the same code.
+- **Preview connection not verified.** The staging logs showed no requests in the previous 24 hours, and the
+  documented Preview variables were limited to an earlier branch (STAGING.md, section 5).
 
 ## Completed and tested locally
 | Module | Note |
@@ -23,14 +26,14 @@
 | Storage backup and restore script | stand-in tests only |
 
 ## Not complete
-- **Translation:** detail screens were not audited; file-name labels, some fragments and role names remain English.
-  No native speaker has reviewed any translation.
+- **Translation:** record detail screens are now translated. Record contents, photograph buttons, the loan
+  application and calculator screens, and some composed lines remain partly English. No native speaker has reviewed.
 - **Signed-in hosted verification** (member and officer sign-in, voucher, approval, posting, statements, reports,
   isolation): not run.
 - **Hosted OCR:** not run; no provider configured (OCR.md).
 - **Hosted restore** of database and storage: not run (BACKUP-AND-RECOVERY.md).
 - **Staging performance:** not measured.
-- **Reports:** not re-checked for search, sorting and paging on every report.
+- **Reports:** search, sorting and paging are tested on the dashboard transaction detail, not on every report.
 
 ## Financial reconciliation
 Local, fictional data only: trial balance debits equal credits in the database tests; dashboard figures are identical
@@ -38,8 +41,10 @@ before and after optimisation; restored totals matched the source. **No reconcil
 
 ## Security
 Test results are in TEST_EVIDENCE.md, controls in SECURITY.md, the repository review in REPOSITORY_VISIBILITY.md.
-Supabase advisors were not re-run, because the new migrations are not applied; at the last run leaked-password
-protection was off.
+On staging after the migrations, the Accounts role (checked in a rolled-back transaction) saw the financial scan
+only: no membership scan, nominee record, member photograph or application list, and it could not create a
+membership document. Supabase advisors: the three functions open to visitors are the intended public ones, tables
+without policies are reached only through functions, and **leaked-password protection is off**.
 
 ## Configuration needed
 | Item | Where |
@@ -58,9 +63,9 @@ sign-in required; leaked-password protection on; scanner configured; hosted rest
 privacy and legal review.
 
 ## Your actions, in order
-1. Ask for the migrations to be applied to staging and approve the Supabase prompt.
-2. Create the two test officers (STAGING.md) and sign in when the journeys are run.
+1. Set the Preview variables for this branch and redeploy (STAGING.md, section 5).
+2. Create the two test officers (STAGING.md, section 6) and sign in when the journeys are run.
 3. Configure SMTP; decide on the scanner and the document reader.
 4. Decide on repository visibility after checking the Vercel plan.
 5. Supply the official inputs and arrange translation and independent review.
-6. Authorise merge and production separately. Neither has been done.
+6. Review the follow-up pull request. Production financial operation needs separate authorisation.

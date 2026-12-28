@@ -6,9 +6,10 @@ import { LANGS, type Lang } from "./lang";
 import { LAUNCH_STRINGS } from "./launch-strings";
 import { ADMIN_STRINGS } from "./admin-strings";
 import { UI_STRINGS } from "./ui-strings";
+import { DETAIL_STRINGS } from "./detail-strings";
 
 // Existing dictionaries win; these fill the gaps.
-const extra = [...UI_STRINGS, ...ADMIN_STRINGS, ...LAUNCH_STRINGS];
+const extra = [...DETAIL_STRINGS, ...UI_STRINGS, ...ADMIN_STRINGS, ...LAUNCH_STRINGS];
 const words = {
   te: { ...Object.fromEntries(extra.map(([en, x]) => [en, x])), ...te },
   hi: { ...Object.fromEntries(extra.map(([en, , x]) => [en, x])), ...hi },

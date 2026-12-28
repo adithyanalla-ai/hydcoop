@@ -28,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const qs = (over: Record<string, string>) => { const u = new URLSearchParams(periodQuery(p)); for (const [k, v] of Object.entries({ ...filters, sort, dir, ...over })) if (v) u.set(k, v); return u.toString(); };
   const head = (label: string, key?: string) => <th key={label} className="px-3 py-2 text-left" aria-sort={key === sort ? (dir === "asc" ? "ascending" : "descending") : undefined}>{key ? <Link className="hover:underline" href={`${base}?${qs({ sort: key, dir: key === sort && dir === "desc" ? "asc" : "desc" })}`}>{t(label)}{key === sort ? (dir === "asc" ? " ↑" : " ↓") : ""}</Link> : t(label)}</th>;
   const has = (k: keyof Row) => d.rows.some((r) => r[k] !== null && r[k] !== "");
-  const pick = (name: "category" | "account" | "status", label: string, options: string[]) => options.length > 1 && <label className="block"><span className="label">{t(label)}</span><select name={name} className="input !w-auto" defaultValue={filters[name]}><option value="">{t("All")}</option>{options.sort().map((o) => <option key={o}>{o}</option>)}</select></label>;
+  const pick = (name: "category" | "account" | "status", label: string, options: string[]) => options.length > 1 && <label className="block"><span className="label">{t(label)}</span><select name={name} className="input !w-auto" defaultValue={filters[name]}><option value="">{t("All")}</option>{options.sort().map((o) => <option key={o} value={o}>{t(o)}</option>)}</select></label>;
   const pages = Math.max(1, Math.ceil(d.count / 25));
   return <div className="space-y-4">
     <Link className="link" href={`/admin/dashboard?${periodQuery(p)}`}>← {t("Back to dashboard")}</Link>

@@ -63,7 +63,8 @@ Without `psql`: paste each file, in the same order, into the SQL Editor and run 
 
 ## 5. Vercel variables (Preview only, for one branch)
 Project `hydccs` → Settings → Environment Variables. For each, select **Preview** only and choose the staging branch
-(`feature/hydcoop-live-supabase-demo` before merge).
+(`feature/hydcoop-v1-2-complete-launch` while PR #17 is open). Variables limited to an earlier branch do
+not reach this one, and its Preview then runs on demonstration data.
 
 | Name | Value |
 |---|---|

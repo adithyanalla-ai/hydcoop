@@ -36,7 +36,7 @@ This is the developer's own testing. It is **not** an independent review, certif
 - The in-memory rate limit applies to each server instance separately.
 - Uploads get signature, size and structural checks; virus scanning needs a ClamAV daemon, which is not configured.
 
-## Changes of 28 December 2026 (database changes not yet on staging)
+## Changes of 28 December 2026 (on staging since 28 December)
 | Control | Checked by |
 |---|---|
 | Accounts role cannot read nominees, member photographs or documents, or applications; only financial scans | database tests |
@@ -45,4 +45,4 @@ This is the developer's own testing. It is **not** an independent review, certif
 | A bank account needs a second officer; statements match only transactions of the same account | database tests |
 | Queued mail holds no amounts or passwords and is closed to browser roles | database tests |
 
-Until migrations 0031 to 0035 are applied, **staging still lets the accounts role read nominee and member files**.
+The Accounts restriction was also checked on staging in a rolled-back transaction. The production database has not been changed.

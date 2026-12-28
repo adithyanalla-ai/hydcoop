@@ -27,13 +27,13 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
       <Table head={["Name", "Relationship", "Date of birth", "Share"]} rows={a.nominees.map((n) => [n.name, n.relation || "—", n.dob || "—", n.share ? `${n.share}%` : "—"])} />
       <p className="mt-2 text-sm text-muted"><T s="These are not yet nominations. Record them under Nominees after membership is approved." /></p></section>}
     <section className="card space-y-3"><h2 className="text-lg font-bold"><T s="Documents" /></h2>
-      <ul>{a.documents.map((d) => <li key={d.id}><a className="link" href={`/api/files/${d.id}`}>{KIND[d.kind]}: {d.name}</a></li>)}{!a.documents.length && <li className="text-muted"><T s="No document yet." /></li>}</ul>
+      <ul>{a.documents.map((d) => <li key={d.id}><a className="link" href={`/api/files/${d.id}`}><T s={KIND[d.kind]} />: {d.name}</a></li>)}{!a.documents.length && <li className="text-muted"><T s="No document yet." /></li>}</ul>
       {write && a.status === "Submitted" && <ActionForm action={attachApplicationDoc} className="grid gap-3 md:grid-cols-3"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="ref" value={a.ref} />
         <Select label="Kind" name="kind" defaultValue="signed-form" options={Object.entries(KIND)} /><Field label="File (PDF or image, under 4 MB)" name="document" type="file" accept="application/pdf,image/*" required /><div className="self-end"><Submit className="btn-2"><T s="Upload" /></Submit></div></ActionForm>}</section>
     {a.verifiedBy && <div className="card"><h2 className="font-bold"><T s="Physical verification" /></h2><p>{a.verifiedBy} on {fmtDate(a.verifiedAt!)}: {a.verificationNote}</p></div>}
     {write && a.status === "Submitted" && <section className="card"><h2 className="mb-2 text-lg font-bold"><T s="Record physical verification" /></h2>
       <ActionForm action={verifyApplication}><input type="hidden" name="ref" value={a.ref} />
-        {CHECKS.map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name={k} className="size-5 accent-blue" />{l}</label>)}
+        {CHECKS.map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" name={k} className="size-5 accent-blue" /><T s={l} /></label>)}
         <Area label="Original documents seen" name="note" required /><Submit><T s="Record verification" /></Submit></ActionForm></section>}
     {approve && open && <section className="card"><h2 className="mb-2 text-lg font-bold"><T s="Decision" /></h2>
       {a.status === "Submitted" && <p className="mb-2 text-muted"><T s="Approval becomes possible after physical verification." /></p>}

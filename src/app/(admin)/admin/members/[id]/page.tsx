@@ -12,17 +12,19 @@ import { show, fileUrl } from "@/components/records";
 import { setMemberPhoto, updateMember } from "@/app/actions/admin";
 import { formatINR } from "@/lib/money";
 import { fmtDate, fmtMonth, mask } from "@/lib/rules";
+import { getT } from "@/lib/i18n";
 
 const TABS = ["Overview", "Personal", "Service", "Nominees", "Loans", "Savings", "Deductions", "Grievances", "Audit History"];
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const me = await requireAdmin("members.read");
+  const { t } = await getT();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const data = await bundle(id);
   const m = data.member;
   if (!m) notFound();
   const wanted = (await searchParams).tab;
-  const tab = TABS.find((t) => t === wanted) ?? "Overview";
+  const tab = TABS.find((x) => x === wanted) ?? "Overview";
   const can = (p: string) => me.perms.includes(p);
   const money = can("financial.read");
   const d = (v: string | null) => show(v && fmtDate(v));
@@ -36,14 +38,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const restricted = <p className="card text-muted"><T s="Your role does not include financial records." /></p>;
 
   return <div className="space-y-4">
-    <PageHead title={m.name} intro={`${m.societyNo} · ${m.rank || "Rank not recorded"}`}><Badge value={m.status} label={`${m.status} · ${m.service}`} /></PageHead>
-    <nav aria-label="Member sections" className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1">{TABS.map((t) => <Link key={t} href={`?tab=${encodeURIComponent(t)}`} aria-current={t === tab ? "page" : undefined} className={`flex min-h-11 shrink-0 items-center rounded-xl px-3 font-semibold ${t === tab ? "bg-navy text-white" : "hover:bg-cloud"}`}>{t}</Link>)}</nav>
+    <PageHead title={m.name} intro={`${m.societyNo} · ${m.rank || "Rank not recorded"}`}><Badge value={m.status} label={`${t(m.status)} · ${t(m.service)}`} /></PageHead>
+    <nav aria-label="Member sections" className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1">{TABS.map((x) => <Link key={x} href={`?tab=${encodeURIComponent(x)}`} aria-current={x === tab ? "page" : undefined} className={`flex min-h-11 shrink-0 items-center rounded-xl px-3 font-semibold ${x === tab ? "bg-navy text-white" : "hover:bg-cloud"}`}>{t(x)}</Link>)}</nav>
 
     {tab === "Overview" && <>
       <section className="card flex flex-col gap-4 sm:flex-row"><Avatar name={m.name} src={fileUrl(m.photoId)} className="h-40 w-32 text-3xl" />
         <div className="flex-1"><Facts cols="sm:grid-cols-3" items={[["Society number", m.societyNo], ["Employee Code", show(m.employeeId)], ["General number", show(m.generalNo)], ["Mobile", show(m.mobile)], ["Unit", show(m.unit)], ["Nominees", m.nominees.filter((n) => n.active).length], ["Active loans", data.loans.filter((l) => !l.closed).length], ["Requests", data.grievances.length], ["Records as of", d(data.asOf)]]} /></div></section>
       {can("financial.read") && <p className="card"><Link className="link" href={`/admin/financial-records/history?member=${m.id}`}><T s="Complete transaction history" /></Link></p>}
-      {can("members.write") && <section className="card"><h2 className="mb-2 font-bold">{m.photoId ? "Replace photograph" : "Upload photograph"}</h2><PhotoEditor action={setMemberPhoto} fields={{ member: m.id }} needReason />
+      {can("members.write") && <section className="card"><h2 className="mb-2 font-bold"><T s={m.photoId ? "Replace photograph" : "Upload photograph"} /></h2><PhotoEditor action={setMemberPhoto} fields={{ member: m.id }} needReason />
         {m.photoHistory.length > 0 && <p className="mt-2 text-sm text-muted">{m.photoHistory.length}{" "}<T s="earlier photograph(s) kept in history." /></p>}</section>}
     </>}
 

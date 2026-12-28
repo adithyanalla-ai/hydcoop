@@ -8,9 +8,10 @@ a test of the hosted site.**
 |---|---|
 | Type check, lint, production build | clean |
 | Unit tests | 51 passed |
+| Staging after migrations 0031 to 0035 | records unchanged; new functions match a local build; Accounts restriction checked (rolled back) |
 | Database permission and workflow tests | 325 passed |
 | Concurrency | 8 passed |
-| Browser tests | 53 in the full run: 52 passed, 1 failed (a glossary title tripped the public-launch wording check). Renamed; that test and its companion then passed. The full suite was not run again |
+| Browser tests | 54 in the full run: 53 passed, 1 failed because the test browser ran out of memory in the public accessibility audit. That test passed when run alone |
 
 ## Hosted public site (production branch, not this pull request)
 PageSpeed Insights for https://hydccs.vercel.app/, one run each, 27 December 2026 20:00 UTC, lab data only (no
