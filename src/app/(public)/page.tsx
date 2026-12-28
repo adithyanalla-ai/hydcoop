@@ -4,7 +4,7 @@ import { SOCIETY_PHOTOS } from "@/lib/society-photos";
 import { PUBLIC_PAGE } from "@/lib/service-info";
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
-import { published, publicBundle, pageBlock, loc } from "@/data/public";
+import { published, publicBundle, pageBlock, board, loc } from "@/data/public";
 import { BoardGrid } from "@/components/board";
 import { SectionHead } from "@/components/ui";
 import { NoticeList, ActivityCards } from "@/components/public";
@@ -23,7 +23,9 @@ export default async function Home() {
   const launch = isLaunchPresentation();
   // Only what the Society has published is shown; an unconfigured block is left out rather than left empty.
   const stats = ["Total members", "Serving members", "Retired members", "Years of service"].flatMap((k) => { const v = statistics.find((s) => s.title === k)?.body; return v ? [{ k, v }] : []; });
-  const { schemes, board } = bundle;
+  const { schemes } = bundle;
+  // The homepage shows the top row only; the whole directory is on the Board page.
+  const leads = (await board()).filter((m) => m.tier === 1);
   const wrap = "wrap section";
   // Without a member backend the protected journeys lead to their public information pages instead.
   const to = (href: string) => (!hasBackend && launch ? PUBLIC_PAGE[href] ?? href : href);
@@ -75,7 +77,7 @@ export default async function Home() {
         </div>
       </div></section>
 
-      {board.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Board of Co-op Credit Society")} href="/board" link={t("View details")} /><BoardGrid members={board} /></div></section>}
+      {leads.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Board of Co-op Credit Society")} href="/board" link={t("View details")} /><BoardGrid members={leads} /></div></section>}
 
       {welfare.length > 0 && <section className="border-t border-line bg-cloud"><div className={wrap}>
         <SectionHead title={t("Welfare and Scholarships")} href="/welfare" link={t("View details")} />

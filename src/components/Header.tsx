@@ -11,11 +11,13 @@ import { isLaunchPresentation } from "@/lib/presentation";
 
 export const NAV: { label: string; short?: string; href?: string; items?: [string, string][] }[] = [
   { label: "Home", href: "/" },
-  { label: "About Us", items: [["About the Society", "/about"], ["History and Objectives", "/history"], ["Membership", "/membership"], ["Society Activities", "/activities"], ["Photo Gallery", "/gallery"], ["Transparency and Governance", "/transparency"], ["Former Committees", "/former-committees"]] },
+  { label: "About Us", items: [["About the Society", "/about"], ["History and Objectives", "/history"], ["Society Activities", "/activities"], ["Photo Gallery", "/gallery"], ["Transparency and Governance", "/transparency"], ["Former Committees", "/former-committees"]] },
   { label: "Board of Co-op Credit Society", short: "Board", href: "/board" },
-  { label: "Member Services", items: [["Member Login", "/member/login"], ["Apply for Membership", "/membership/apply"], ["Account Activation", "/member/forgot-password#activation"], ["Forms and Downloads", "/downloads"], ["Frequently Asked Questions", "/faq"]] },
-  { label: "Loans and Savings", items: [["Loan Schemes", "/loan-schemes"], ["Savings and Deposits", "/savings"]] },
-  { label: "Welfare", href: "/welfare" }, { label: "Notices", href: "/notices" }, { label: "Contact", href: "/contact" },
+  { label: "Member Services", items: [["Membership", "/membership"], ["Membership Application", "/membership/apply"], ["Nominee Services", "/services/nominee-services"], ["Surety Services", "/services/surety"], ["Monthly Deductions", "/services/monthly-deductions"], ["Financial Statements", "/services/financial-statements"], ["Retirement Services", "/services/retirement"], ["Grievances and Requests", "/services/grievances"], ["Forms and Downloads", "/downloads"]] },
+  { label: "Loans and Savings", items: [["Loan Schemes", "/loan-schemes"], ["Loan Calculator", "/loan-schemes#calculator"], ["Savings and Thrift", "/savings"], ["Share Capital", "/services/share-capital"], ["Voluntary Thrift", "/savings#voluntary"], ["MBF information", "/savings#mbf"]] },
+  { label: "Welfare", items: [["Welfare programmes", "/welfare"], ["Scholarships", "/welfare#scholarships"], ["Member and family assistance", "/welfare#assistance"]] },
+  { label: "Notices", items: [["Notices and Circulars", "/notices"], ["Official Announcements", "/notices/announcements"]] },
+  { label: "Contact", items: [["Society Office", "/contact"], ["Member Helpdesk", "/contact#helpdesk"], ["Frequently Asked Questions", "/faq"]] },
 ];
 
 export async function LangSwitch() {
@@ -68,7 +70,7 @@ export async function Header() {
               : (
                 <details data-menu key={n.label} name="topnav" className="group relative">
                   <summary className={`${top} cursor-pointer list-none`}>{t(n.label)}<ChevronDown size={14} aria-hidden className="transition group-open:rotate-180" /></summary>
-                  <div className="absolute left-0 top-full z-50 w-72 group-last-of-type:left-auto group-last-of-type:right-0 rounded-xl border border-line bg-white p-1.5 shadow-raised">
+                  <div className="absolute left-0 top-full z-50 w-72 group-[:nth-last-of-type(-n+2)]:left-auto group-[:nth-last-of-type(-n+2)]:right-0 rounded-xl border border-line bg-white p-1.5 shadow-raised">
                     {n.items!.map(([l, h]) => <Link key={h} href={h} className="flex min-h-11 items-center rounded-lg px-3 hover:bg-cloud hover:text-blue">{t(l)}</Link>)}
                   </div>
                 </details>
@@ -84,7 +86,7 @@ export async function Header() {
                 {nav.map((n) => (
                   <div key={n.label}>
                     {n.href ? <Link className="flex min-h-11 items-center border-b border-line font-semibold" href={n.href}>{t(n.label)}</Link>
-                      : <><p className="eyebrow mt-4">{t(n.label)}</p>{n.items!.map(([l, h]) => <Link key={h} className="flex min-h-11 items-center" href={h}>{t(l)}</Link>)}</>}
+                      : <><p className="eyebrow mt-4">{t(n.label)}</p>{n.items!.map(([l, h]) => <Link key={h} className="flex min-h-11 items-center pl-2" href={h}>{t(l)}</Link>)}</>}
                   </div>
                 ))}
                 <Link href="/admin/login" className="link mt-3">{t("Staff portal")}</Link>

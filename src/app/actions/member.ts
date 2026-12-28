@@ -4,6 +4,7 @@ import { rpc, UserError } from "@/data/rpc";
 import { requireMember } from "@/lib/session";
 import { saveUpload, saveUploads } from "@/lib/files";
 import { parsePaise } from "@/lib/money";
+import { CORRECTION_GROUPS } from "@/lib/corrections";
 import { rateLimit } from "@/lib/ratelimit";
 import { run, s } from "./run";
 import type { FormState } from "@/components/client";
@@ -35,6 +36,27 @@ export async function submitGrievance(_: FormState, f: FormData): Promise<FormSt
       p_change: cat.kind === "correction" && cat.field && value !== undefined ? { field: cat.field, value } : null, p_remarks: s(f, "remarks", 500) || null, p_files: files,
     });
     redirect(`/member/grievances/${ref}`);
+  });
+}
+/** One request, many details. Nothing on the record changes until an officer approves each one. */
+export async function submitCorrection(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const me = await requireMember();
+    if (!rateLimit(`req:${me.memberId}`, 20, 3600_000)) throw new UserError("Request limit reached. Please try again later.");
+    const items = CORRECTION_GROUPS.flatMap((g) => g.fields).map((x) => ({ field: x.field, value: s(f, x.field, 300) })).filter((x) => x.value);
+    const photo = await saveUpload(f.get("photo"), "member-documents", "image", me.memberId);
+    if (photo) items.push({ field: "photo", value: photo });
+    const files = await saveUploads(f.getAll("files"), "member-documents", me.memberId);
+    await rpc("correction_submit", { p_reason: s(f, "reason", 1000), p_items: items, p_files: files });
+    redirect("/member/profile/corrections");
+  });
+}
+export async function replyCorrection(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const me = await requireMember();
+    const files = await saveUploads(f.getAll("files"), "member-documents", me.memberId);
+    await rpc("correction_reply", { p_ref: s(f, "ref", 30), p_remark: s(f, "remark", 500), p_files: files });
+    return "Sent to the Society office.";
   });
 }
 export async function replyGrievance(_: FormState, f: FormData): Promise<FormState> {

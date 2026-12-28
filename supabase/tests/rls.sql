@@ -36,11 +36,11 @@ insert into t.results(name, ok) select 'every table has row level security' || c
 insert into t.results(name, ok) select 'API roles hold no direct write privilege' || coalesce(': ' || string_agg(distinct c.relname, ', '), ''), count(*) = 0
   from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['insert','update','delete','truncate']) v
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v') and has_table_privilege(r, c.oid, v);
-insert into t.results(name, ok) select 'anonymous may call only the six public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'content_hindi,file_meta,home_media,public_bundle,public_extras,verify_card'
+insert into t.results(name, ok) select 'anonymous may call only the public functions: ' || string_agg(proname, ', ' order by proname), string_agg(proname, ',' order by proname) = 'board_details,content_hindi,file_meta,home_media,public_bundle,public_extras,verify_card'
   from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute');
 insert into t.results(name, ok) select 'internal definer functions are not callable' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc, unnest(array['anon','authenticated']) r where pronamespace = 'app'::regnamespace and prosecdef
-  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties','is_application_file','is_member_content_file','is_digitised_file','is_financial_file');
+  and has_function_privilege(r, pg_proc.oid, 'execute') and proname not in ('member_id','has_role','has_perm','is_admin','loan_sureties','is_application_file','is_member_content_file','is_digitised_file','is_financial_file','is_my_surety_photo');
 insert into t.results(name, ok) select 'every definer function pins its search path' || coalesce(': ' || string_agg(proname, ', '), ''), count(*) = 0
   from pg_proc where pronamespace in ('public'::regnamespace, 'app'::regnamespace) and prosecdef and (proconfig is null or not exists (select 1 from unnest(proconfig) c where c like 'search_path=%'));
 
@@ -53,6 +53,9 @@ insert into t.results(name, ok) select 'member can see how fresh the records are
 insert into t.results(name, ok) select 'member sees only own ledger', count(*) = 1 and sum(amount_paise) = 100 from ledger_entries;
 insert into t.results(name, ok) select 'member cannot read another member by id', count(*) = 0 from members where id = :mb;
 insert into t.results(name, ok) select 'member cannot see another file or object', (select count(*) from files) = 0 and (select count(*) from storage.objects) = 0;
+set request.jwt.claim.sub = :b;
+insert into t.results(name, ok) select 'member can open their own stored file', (select count(*) from files) = 1 and (select count(*) from storage.objects) = 1;
+set request.jwt.claim.sub = :a;
 insert into t.results(name, ok) select 'member bundle for another id is empty', coalesce(public.member_bundle(:mb)::text, '') not like '%Test B%';
 select t.refused('member cannot update own record', 'update members set address = ''hack''');
 select t.refused('member cannot change the ledger', 'update ledger_entries set amount_paise = 999');
@@ -837,6 +840,54 @@ insert into t.results(name, ok) select 'recent transactions are the newest rows 
   (select jsonb_agg(to_jsonb(x)) from (select * from app.metric_rows('transactions', '2000-01-01', app.today_ist()) order by on_date desc, id desc limit 8) x)
   is not distinct from (select jsonb_agg(to_jsonb(y)) from (select * from app.recent_transactions('2000-01-01', app.today_ist()) order by on_date desc, id desc limit 8) y);
 
+reset role;
+
+-- V1.3: consolidated corrections, surety photographs
+reset role;
+update member_logins set status = 'active', must_change = false where member_id in (:ma,:mb);
+select address as addr_before from members where id = :ma \gset
+select mobile as mobile_before from members where id = :ma \gset
+select * from member_account_links where member_id = :ma \gset link_
+set role authenticated; set request.jwt.claim.sub = :'link_user_id';
+select public.correction_submit('Moved house and new phone', '[{"field":"address","value":"New A road"},{"field":"mobile","value":"9000000009"},{"field":"rank","value":""}]') as cref \gset
+insert into t.results(name, ok) select 'one request holds several corrections', jsonb_array_length(public.my_corrections()->0->'items') = 2;
+insert into t.results(name, ok) select 'a correction does not change the record by itself', (select address from members) = :'addr_before';
+select t.refused('a second open request for the same detail is refused', 'select public.correction_submit(''again please'', ''[{"field":"address","value":"Third"}]'')');
+select t.refused('a member cannot list officer corrections', 'select public.admin_corrections()');
+select t.refused('a member cannot verify', format('select public.correction_verify(%L)', :'cref'));
+select t.refused('a member cannot read the correction table', 'select * from correction_requests');
+set request.jwt.claim.sub = :b;
+insert into t.results(name, ok) select 'another member sees no corrections', public.my_corrections() = '[]'::jsonb;
+reset role;
+select id as item_address from correction_items where field = 'address' \gset
+select id as item_mobile from correction_items where field = 'mobile' \gset
+set role authenticated; set request.jwt.claim.sub = :s;
+select t.refused('staff cannot approve a correction', format('select public.correction_decide(%L, ''approve'')', :'item_address'));
+select public.correction_verify(:'cref', 'seen');
+set request.jwt.claim.sub = :m;
+select public.correction_decide(:'item_address', 'approve');
+select public.correction_decide(:'item_mobile', 'reject', 'Number not verified');
+reset role;
+insert into t.results(name, ok) select 'approval changes only the approved detail', address = 'New A road' and mobile = :'mobile_before' from members where id = :ma;
+insert into t.results(name, ok) select 'an approved correction is in the record history', exists (select 1 from record_corrections where member_id = :ma and field = 'address' and made_by <> approved_by);
+
+insert into files(id, bucket, path, name, mime, size, owner_member) values ('50000000-0000-0000-0000-0000000000f5','member-photos','10000000-0000-0000-0000-00000000000b/face.png','face.png','image/png',1,:mb);
+insert into storage.objects(bucket_id, name) values ('member-photos','10000000-0000-0000-0000-00000000000b/face.png');
+update member_photographs set replaced_at = now() where member_id = :mb and replaced_at is null;
+insert into member_photographs(member_id, storage_path, approved, file_id) values (:mb, 'v13-face', true, '50000000-0000-0000-0000-0000000000f5');
+set role authenticated; set request.jwt.claim.sub = :'link_user_id';
+insert into t.results(name, ok) select 'no surety, no photograph of another member', not exists (select 1 from files where id = '50000000-0000-0000-0000-0000000000f5') and not exists (select 1 from storage.objects where name like '%/face.png');
+reset role;
+insert into loan_accounts(id, reference, member_id, scheme_id, sanctioned_on, disbursed_on, sanctioned_paise, rate_bps, months, outstanding_principal_paise) select '30000000-0000-0000-0000-0000000000f5', 'LN-V13', :ma, id, current_date, current_date, 100000, 900, 12, 100000 from loan_schemes limit 1;
+insert into sureties(loan_id, guarantor_member_id, start_date) values ('30000000-0000-0000-0000-0000000000f5', :mb, current_date);
+set role authenticated; set request.jwt.claim.sub = :'link_user_id';
+insert into t.results(name, ok) select 'a borrower sees the surety photograph', exists (select 1 from storage.objects where name like '%/face.png');
+insert into t.results(name, ok) select 'a borrower sees surety identity only', public.member_loan_sureties('30000000-0000-0000-0000-0000000000f5')->0->>'societyNo' = 'T-B' and not (public.member_loan_sureties(null)->0 ? 'mobile');
+insert into t.results(name, ok) select 'the surety stays unreadable as a member record', not exists (select 1 from members where id = :mb);
+reset role;
+update sureties set released_on = current_date where loan_id = '30000000-0000-0000-0000-0000000000f5';
+set role authenticated; set request.jwt.claim.sub = :'link_user_id';
+insert into t.results(name, ok) select 'a released surety photograph is closed again', not exists (select 1 from storage.objects where name like '%/face.png');
 reset role;
 
 \o

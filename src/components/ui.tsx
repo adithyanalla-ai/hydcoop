@@ -3,7 +3,6 @@ import { Art } from "./Art";
 import { useId } from "react";
 import Link from "next/link";
 import { ArrowRight, Inbox } from "lucide-react";
-import { initials } from "@/lib/rules";
 import { T } from "./T";
 
 export function PageHead({ title, intro, eyebrow, art, children }: { title: string; intro?: string; eyebrow?: string; art?: ArtName; children?: React.ReactNode }) {
@@ -39,23 +38,20 @@ const TONES: Record<string, string> = {
 export function Badge({ value, label }: { value: string; label?: string }) {
   return <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-pale text-navy"}`}><T s={label ?? value} /></span>;
 }
-export function Avatar({ name, src, className = "size-14 text-lg" }: { name: string; src?: string; className?: string }) {
-  return src
-    // eslint-disable-next-line @next/next/no-img-element -- private files must not pass through the public image optimiser
-    ? <img src={src} alt={name} className={`${className} shrink-0 rounded-2xl object-cover`} />
-    : <span aria-hidden className={`${className} grid shrink-0 place-items-center rounded-2xl border border-line bg-pale font-bold text-navy`}>{initials(name)}</span>;
-}
+export { Avatar } from "./Avatar";
 export function Empty({ text }: { text: string }) {
   return <div className="card flex items-center justify-center gap-2 py-4 text-center text-muted"><Inbox aria-hidden className="text-muted" /><T s={text} /></div>;
 }
 export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [React.ReactNode, React.ReactNode][]; cols?: string }) {
   return (
     <dl className={`grid grid-cols-2 gap-x-5 gap-y-4 ${cols}`}>
-      {items.map(([k, v], i) => <div key={i} className="min-w-0"><dt className="text-sm text-muted">{typeof k === "string" ? <T s={k} /> : k}</dt><dd className="money font-semibold">{v}</dd></div>)}
+      {items.map(([k, v], i) => <div key={i} className="min-w-0"><dt className="text-sm text-muted">{typeof k === "string" ? <T s={k} /> : k}</dt><dd className={`money font-semibold ${isAmount(v) ? "whitespace-nowrap" : ""}`}>{v}</dd></div>)}
     </dl>
   );
 }
 /** Tables collapse into labelled cards on small screens, so no page scrolls sideways. */
+/** A rupee figure is never broken across lines. */
+const isAmount = (v: React.ReactNode) => typeof v === "string" && /^[-−+]?\s?₹[\d,.]+$/.test(v);
 export function Table({ head, rows, empty = "Nothing to show yet." }: { head: string[]; rows: React.ReactNode[][]; empty?: string }) {
   if (!rows.length) return <Empty text={empty} />;
   return (
@@ -67,7 +63,7 @@ export function Table({ head, rows, empty = "Nothing to show yet." }: { head: st
             <tr key={i} className="border-t border-line max-lg:block max-lg:p-3">
               {r.map((c, j) => (
                 <td key={j} className="money px-4 py-3 align-top max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:px-1 max-lg:py-1.5">
-                  <span className="text-sm text-muted lg:hidden"><T s={head[j] ?? ""} /></span><span className="min-w-0 max-lg:text-right">{c}</span>
+                  <span className="text-sm text-muted lg:hidden"><T s={head[j] ?? ""} /></span><span className={`min-w-0 max-lg:text-right ${isAmount(c) ? "whitespace-nowrap" : ""}`}>{c}</span>
                 </td>
               ))}
             </tr>

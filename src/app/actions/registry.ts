@@ -118,6 +118,9 @@ export async function addEventPhoto(_: FormState, f: FormData): Promise<FormStat
 export async function removeEventPhoto(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => { await rpc("gallery_change", { p_content: s(f, "id", 40), p_remove: s(f, "file", 40) }); return "Removed. The event is back in Draft for approval."; });
 }
+export async function updateEventPhoto(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("event_photo_update", { p_content: s(f, "id", 40), p_file: s(f, "file", 40), p_alt: s(f, "alt", 150), p_move: Number(s(f, "move", 2)) || 0 }); return "Saved. The event is back in Draft for approval."; });
+}
 export async function saveCommittee(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => {
     const members = s(f, "members", 5000).split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [name, designation] = l.split("|").map((x) => x.trim()); return { name, designation: designation ?? "" }; });

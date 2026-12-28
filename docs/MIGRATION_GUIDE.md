@@ -114,3 +114,6 @@ Columns: Society Number*, File Name*, Document Type*
 
 ## Exceptions report
 Reports → failed import rows downloads every rejected row with its reason.
+
+## 0036 (V1.3)
+Correction requests, board tiers, surety photographs, and the fix for private files not opening. Additive apart from the replaced storage read policy. Apply to staging first; see V1_3_REPORT.md.

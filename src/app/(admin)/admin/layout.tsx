@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LayoutDashboard, Users, UsersRound, Wallet, Landmark, CalendarMinus, MessagesSquare, Contact, FileEdit, Upload, FileBarChart, KeyRound, History, Settings, Mail, UserCheck, Lock, ShieldCheck, ClipboardCheck, ScanLine, Images, ArrowLeftRight, PieChart, PiggyBank, Coins, HeartHandshake } from "lucide-react";
+import { LayoutDashboard, Users, UsersRound, Wallet, Landmark, CalendarMinus, MessagesSquare, Contact, FileEdit, Upload, FileBarChart, KeyRound, History, Settings, Mail, UserCheck, Lock, ShieldCheck, ClipboardCheck, ScanLine, Images, ArrowLeftRight, PieChart, PiggyBank, Coins, HeartHandshake, Megaphone, Info, Image as ImageIcon, UserPen } from "lucide-react";
 import { requireAdmin } from "@/lib/session";
 import { PortalShell, type NavItem } from "@/components/portal";
 
@@ -28,10 +28,14 @@ const ITEMS: [string, string, string, typeof Users, string[]][] = [
   ["Financial operations", "/admin/financial-records", "Financial Records", Wallet, ["financial.read"]],
   ["Welfare and retirement", "/admin/claims", "Claims and settlements", HeartHandshake, ["claims.process", "claims.approve", "finance.prepare", "finance.approve"]],
   ["Document management", "/admin/documents", "Document Digitisation", ScanLine, ["documents.read", "documents.financial"]],
+  ["Grievances", "/admin/corrections", "Member correction requests", UserPen, ["grievances.manage", "grievances.approve"]],
   ["Grievances", "/admin/grievances", "Grievances & Requests", MessagesSquare, ["grievances.manage"]],
   ["Grievances", "/admin/correspondence", "Inward & Outward", Mail, ["correspondence"]],
   ["Reports", "/admin/books", "Books and registers", FileBarChart, ["financial.read", "finance.prepare", "finance.approve"]],
   ["Reports", "/admin/reports", "Reports", FileBarChart, ["reports"]],
+  ["Public website", "/admin/announcements", "Official announcements", Megaphone, ["content.edit", "content.publish"]],
+  ["Public website", "/admin/about", "About the Society", Info, ["content.edit", "content.publish"]],
+  ["Public website", "/admin/gallery", "Photo gallery and albums", ImageIcon, ["content.edit", "content.publish"]],
   ["Public website", "/admin/home-media", "Homepage Media", Images, ["content.edit", "content.publish"]],
   ["Public website", "/admin/board", "Board Management", Contact, ["content.edit", "content.publish"]],
   ["Public website", "/admin/committees", "Committee History", History, ["content.edit", "content.publish"]],
