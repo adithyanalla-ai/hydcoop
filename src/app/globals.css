@@ -19,6 +19,8 @@ h1,h2,h3,h4 { font-family: var(--font-display); line-height: 1.2; letter-spacing
 .on-dark :is(h1,h2,h3,h4) { color: inherit; }
 html:is([lang="te"],[lang="hi"]) :is(h1,h2,h3) { line-height: 1.4; letter-spacing: 0; }
 .money { font-variant-numeric: tabular-nums; }
+/* A headline amount stays on one line: it shrinks with its card (which must be an @container) instead of wrapping. */
+.amount { display: block; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: clamp(1rem, 12.5cqi, 1.75rem); line-height: 1.35; }
 .on-dark :focus-visible { outline-color: #fff; }
 :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
 

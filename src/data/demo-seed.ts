@@ -79,7 +79,12 @@ export async function seedDemo(db: PGlite) {
   }
   // Only the two positions the Society has named. No other posts, names or committee strength are invented.
   for (const [i, designation] of ["Director", "Secretary"].entries())
-    await ins("office_bearer_profiles", { id: demoId(`board-${designation}`), full_name: "Name to be supplied", full_name_te: "పేరు అందవలసి ఉంది", designation, featured: true, sort_order: i + 1, author: demoId("content"), approved_by: demoId("manager"), state: "Published" });
+    await ins("office_bearer_profiles", { id: demoId(`board-${designation}`), full_name: "Name to be supplied", full_name_te: "పేరు అందవలసి ఉంది", designation, featured: true, tier: 1, sort_order: i + 1, author: demoId("content"), approved_by: demoId("manager"), state: "Published" });
+
+  // Fictional examples that show the whole directory layout. They say so in their names.
+  for (const [n, [designation, tier, former]] of ([["Chairman", 2, false], ["Vice-Chairman", 2, false], ["Treasurer", 2, false], ["Director", 3, false], ["Director", 3, false], ["Committee Member", 4, false], ["Committee Member", 4, false], ["Secretary", 1, true]] as const).entries())
+    await ins("office_bearer_profiles", { id: demoId(`board-example-${n}`), full_name: `Fictional ${designation} ${n + 1}`, designation, tier, former, featured: tier === 1, sort_order: n + 10,
+      tenure_start: former ? "2020-04-01" : null, tenure_end: former ? "2023-03-31" : null, author: demoId("content"), approved_by: demoId("manager"), state: "Published" });
 
   // Sample grievances and loan applications, created through the same functions the site uses.
   const as = async (uid: string, sql: string, v: unknown[]) => db.transaction(async (tx) => {

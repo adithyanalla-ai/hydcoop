@@ -15,7 +15,7 @@ export default async function Page() {
   const show = !isLaunchPresentation();
   return <PageShell title={t("Contact and Helpdesk")}>
     {(office.length > 0 || show) && <Block title={t("Office")}>{office.length > 0 ? <Facts cols="sm:grid-cols-2" items={office} /> : <Placeholder><T s="Verified office address and contact channels." /></Placeholder>}</Block>}
-    <Block title={t("Helpdesk")}>
+    <Block id="helpdesk" title={t("Helpdesk")}>
       <p>{hasBackend ? t("Sign in to raise a grievance, attach documents and follow the response. This keeps your details private.") : t("Please visit the Society office with your membership details.")}</p>
       <p className="flex flex-wrap gap-2">{hasBackend && <Link className="btn" href="/member/grievances/new?category=General%20Grievance">{t("Raise a Grievance")}</Link>}<Link className={hasBackend ? "btn-2" : "btn"} href="/faq">{t("Frequently Asked Questions")}</Link><Link className="btn-2" href="/faq#glossary">{t("Financial Glossary")}</Link></p>
     </Block></PageShell>;

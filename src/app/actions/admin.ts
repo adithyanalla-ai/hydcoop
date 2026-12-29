@@ -72,6 +72,29 @@ export async function saveContent(_: FormState, f: FormData): Promise<FormState>
     return "Saved as Draft. Send it for review when ready.";
   });
 }
+export async function saveAnnouncement(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => {
+    const attachment = await saveUpload(f.get("attachment"), "public-content", "document", null);
+    const show = ["public", "members"].includes(s(f, "show", 10)) ? s(f, "show", 10) : "both";
+    const link = s(f, "link", 500);
+    if (link && !/^(\/(?![\/\\])|https:\/\/)/.test(link)) throw new UserError("Enter a path on this site or an https address.");
+    const meta = { show, ...(s(f, "start", 10) && { start: s(f, "start", 10) }), ...(link && { link }), ...(s(f, "disabled", 4) === "true" && { disabled: "true" }) };
+    const id = await rpc<string>("content_save", { p: {
+      ...Object.fromEntries(["id", "title", "titleTe", "body", "bodyTe", "date", "expires", "order"].map((k) => [k, s(f, k, 2000)])),
+      type: "notice", category: "Announcement", audience: show === "members" ? "members" : "public", pinned: false, priority: true, meta, attachmentId: attachment ?? "" } });
+    await rpc("content_translate", { p_id: id, p_lang: "hi", p_title: s(f, "titleHi", 2000), p_body: s(f, "bodyHi", 2000) });
+    return "Saved as Draft. Send it for review when ready.";
+  });
+}
+export async function toggleAnnouncement(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("announcement_toggle", { p_id: s(f, "id", 40), p_on: s(f, "on", 1) === "1" }); return s(f, "on", 1) === "1" ? "Switched on." : "Switched off."; });
+}
+export async function verifyCorrection(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { await rpc("correction_verify", { p_ref: s(f, "ref", 30), p_remark: s(f, "remark", 500) }); return "Verified. A different officer can now approve each detail."; });
+}
+export async function decideCorrection(_: FormState, f: FormData): Promise<FormState> {
+  return run(async () => { const d = s(f, "decision", 10); await rpc("correction_decide", { p_item: s(f, "item", 40), p_decision: d, p_remark: s(f, "remark", 500) }); return d === "approve" ? "Approved and recorded." : d === "reject" ? "Rejected." : "Information requested from the member."; });
+}
 export async function moveContent(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => { await rpc("content_move", { p_id: s(f, "id", 40), p_to: s(f, "to", 20) }); return `Now ${s(f, "to", 20)}.`; });
 }
@@ -90,8 +113,8 @@ export async function saveBoard(_: FormState, f: FormData): Promise<FormState> {
   return run(async () => {
     const photo = await saveUpload(f.get("photo"), "public-content", "image", null);
     await rpc("board_save", { p: {
-      ...Object.fromEntries(["id", "name", "nameTe", "designation", "policeDesignation", "tenureStart", "tenureEnd", "biography", "responsibilities", "order"].map((k) => [k, s(f, k, 3000)])),
-      featured: f.get("featured") === "on", active: f.get("active") === "on", photoId: photo ?? "" } });
+      ...Object.fromEntries(["id", "name", "nameTe", "designation", "policeDesignation", "unit", "tier", "tenureStart", "tenureEnd", "biography", "responsibilities", "order"].map((k) => [k, s(f, k, 3000)])),
+      featured: s(f, "tier", 1) === "1", former: f.get("former") === "on", active: f.get("active") === "on", photoId: photo ?? "" } });
     return "Saved as Draft. It appears publicly after a different officer approves and publishes it.";
   });
 }

@@ -50,7 +50,7 @@ export interface Content {
 }
 export interface BoardMember {
   id: string; name: string; nameTe?: string | null; designation: string; policeDesignation?: string | null; tenureStart?: string | null; tenureEnd?: string | null;
-  biography?: string | null; responsibilities?: string | null; order: number; featured: boolean; active?: boolean; photoId?: string | null; state?: ContentState; author?: string;
+  biography?: string | null; responsibilities?: string | null; order: number; featured: boolean; tier?: number; unit?: string | null; former?: boolean; active?: boolean; photoId?: string | null; state?: ContentState; author?: string;
 }
 export interface Batch {
   id: string; kind: import("@/lib/import").ImportKind; file: string; status: string; at: string; mine: boolean; headers: string[]; mapping?: Record<string, number> | null;

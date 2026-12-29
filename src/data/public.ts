@@ -13,10 +13,12 @@ export const publicBundle = cache(async () => {
 /** Approved Hindi text by content id. Empty until migration 0019 is applied. */
 export const hindiContent = async () => rpc<Record<string, { titleHi: string; bodyHi: string }>>("content_hindi").catch(() => ({} as Record<string, { titleHi: string; bodyHi: string }>));
 
+/** Switched on and started. Expiry is applied by `published`. */
+export const isLive = (n: Content, today: string) => !!n.priority && n.meta?.disabled !== "true" && (n.meta?.start || n.date) <= today;
 /** Priority notices that have started and not expired, in the administrator's display order. */
-export async function announcements() {
+export async function announcements(members = false) {
   const today = new Date().toISOString().slice(0, 10);
-  return (await published("notice")).filter((n) => n.priority && n.date <= today)
+  return (await published("notice", members)).filter((n) => isLive(n, today) && (members ? n.meta?.show !== "public" : n.meta?.show !== "members"))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || b.date.localeCompare(a.date)).slice(0, 8);
 }
 /** An optional link typed by an editor is used only if it is a path on this site or an https address. */
@@ -26,13 +28,18 @@ export const announcementHref = (c: Content) => (/^(\/(?![\/\\])|https:\/\/)/.te
 export async function published(type?: Content["type"], members = false) {
   const today = new Date().toISOString().slice(0, 10);
   return (await publicBundle()).content
-    .filter((c) => (!type || c.type === type) && (c.audience === "public" || members) && (!c.expires || c.expires >= today))
+    .filter((c) => (!type || c.type === type) && c.meta?.disabled !== "true" && (c.meta?.start ?? "") <= today && (c.audience === "public" || members) && (!c.expires || c.expires >= today))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (a.order ?? 0) - (b.order ?? 0) || b.date.localeCompare(a.date));
 }
 export const publishedById = async (id: string, type: Content["type"], members = false) => (await published(type, members)).find((c) => c.id === id);
 /** Editable page blocks (history, contact and so on) are published content of type "page", keyed by category. */
 export const pageBlock = async (slot: string) => (await published("page")).find((c) => c.category === slot);
-export const board = async () => (await publicBundle()).board;
+export type BoardDetails = Record<string, { tier: number; unit: string | null; former: boolean }>;
+/** Hierarchy tier, unit and current or former committee. Empty until migration 0036 is applied. */
+export const boardDetails = cache(async (): Promise<BoardDetails> => (hasBackend ? rpc<BoardDetails>("board_details").catch(() => ({})) : {}));
+const everyProfile = async () => { const [b, d] = await Promise.all([publicBundle(), boardDetails()]); return b.board.map((m): BoardMember => ({ ...m, ...(d[m.id] ?? { tier: m.featured ? 1 : 3 }) })); };
+export const board = async () => (await everyProfile()).filter((m) => !m.former);
+export const formerMembers = async () => (await everyProfile()).filter((m) => m.former).sort((a, b) => (b.tenureStart ?? "").localeCompare(a.tenureStart ?? "") || a.order - b.order);
 export const loc = (c: Content, lang: string) => ({ title: (lang === "te" && c.titleTe) || (lang === "hi" && c.titleHi) || c.title, body: (lang === "te" && c.bodyTe) || (lang === "hi" && c.bodyHi) || c.body });
 
 export interface Committee { id: string; name: string; startsOn: string; endsOn: string | null; photoId: string | null; state: string; author: string | null; members: { name: string; designation: string }[] }

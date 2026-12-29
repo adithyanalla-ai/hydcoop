@@ -21,6 +21,8 @@ export default async function Page() {
       <Block title={t("Member Welfare")}><p>{t("Scheme details are published here after the Society approves them.")}</p></Block>
       <Block id="scholarships" title={t("Scholarships")}><p>{t("Scheme details are published here after the Society approves them.")}</p></Block>
     </>}
+    <div id="assistance" className="mt-4 scroll-mt-28"><Block title={t("Member and family assistance")}><p>{t("A member or a member's family can ask the Society office for help. Every request is recorded and answered; whether assistance is given depends on the approved rules of each programme.")}</p>
+      <Link className="link" href={hasBackend ? "/member/claims" : "/contact"}>{t(hasBackend ? "Benefit claims" : "Contact Society Office")}</Link></Block></div>
     <p className="mt-6"><Link className="btn-2" href="/contact">{t("Contact Society Office")}</Link></p>
   </PageShell>;
 }

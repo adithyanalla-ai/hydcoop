@@ -21,6 +21,9 @@ export interface Database {
       committee_tenures: { Row: { id: string; profile_id: string; position_id: string; starts_on: string; ends_on: string | null } };
       content_items: { Row: { id: string; type: string; title: string; body: string; category: string; audience: string; audience_group: string | null; pinned: boolean; priority: boolean; publish_date: string | null; expires_on: string | null; venue: string | null; attachment_path: string | null; cover_path: string | null; state: Database["public"]["Enums"]["content_state"]; author: string; approved_by: string | null; meta: Json; attachment_file: string | null; image_file: string | null; sort_order: number } };
       content_translations: { Row: { content_id: string; language: string; title: string; body: string; approved: boolean } };
+      correction_files: { Row: { request_id: string; file_id: string; added_at: string } };
+      correction_items: { Row: { id: string; request_id: string; member_id: string; field: string; old_value: string | null; new_value: string; status: string; remark: string | null; decided_by: string | null; decided_at: string | null } };
+      correction_requests: { Row: { id: string; reference: string; member_id: string; reason: string; submitted_at: string; verified_by: string | null; verified_at: string | null; officer_remark: string | null; updated_at: string } };
       correspondence: { Row: { id: string; direction: string; reference: string; party: string; subject: string; on_date: string; mode: string | null; their_reference: string | null; handled_by: string | null; remarks: string | null; created_by: string | null; created_at: string; cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null } };
       digi_documents: { Row: { id: string; reference: string; category: string; status: string; source: string; member_id: string | null; application_id: string | null; ocr_status: string; ocr_provider: string | null; extracted: Json; fields: Json; notes: string | null; uploaded_by: string; uploaded_at: string; submitted_by: string | null; decided_by: string | null; decided_at: string | null; decision_note: string | null; record_ref: string | null; ocr_attempts: number; ocr_error: string | null } };
       digi_events: { Row: { id: number; document_id: string; at: string; actor: string; action: string; detail: Json | null } };
@@ -70,7 +73,7 @@ export interface Database {
       nominee_photographs: { Row: { id: string; nominee_id: string; member_id: string; storage_path: string } };
       nominees: { Row: { id: string; version_id: string; member_id: string; full_name: string; relationship: string; date_of_birth: string; phone: string | null; address: string | null; share_percent: number; guardian_name: string | null; photo_file: string | null; document_file: string | null } };
       notifications: { Row: { id: number; member_id: string; title: string; href: string; read_at: string | null; created_at: string } };
-      office_bearer_profiles: { Row: { id: string; full_name: string; position_id: string | null; department_designation: string | null; biography: string | null; responsibilities: string | null; contributions: string | null; official_contact: string | null; contact_public: boolean; photo_path: string | null; sort_order: number; state: Database["public"]["Enums"]["content_state"]; full_name_te: string | null; designation: string; police_designation: string | null; tenure_start: string | null; tenure_end: string | null; featured: boolean; active: boolean; photo_file: string | null; author: string | null; approved_by: string | null } };
+      office_bearer_profiles: { Row: { id: string; full_name: string; position_id: string | null; department_designation: string | null; biography: string | null; responsibilities: string | null; contributions: string | null; official_contact: string | null; contact_public: boolean; photo_path: string | null; sort_order: number; state: Database["public"]["Enums"]["content_state"]; full_name_te: string | null; designation: string; police_designation: string | null; tenure_start: string | null; tenure_end: string | null; featured: boolean; active: boolean; photo_file: string | null; author: string | null; approved_by: string | null; tier: number; unit: string | null; former: boolean } };
       permissions: { Row: { code: string } };
       quarantined_files: { Row: { id: number; at: string; sha256: string; size: number; reason: string; uploaded_by: string | null; stored_path: string | null } };
       reconciliation_records: { Row: { id: number; batch_id: string; member_id: string | null; field: string; ledger_paise: number | null; source_paise: number | null; resolved_by: string | null; resolution: string | null } };
@@ -112,6 +115,7 @@ export interface Database {
       admin_balances: { Args: { p_q?: string; p_page?: number }; Returns: Json };
       admin_committees: { Args: Record<string, never>; Returns: Json };
       admin_content: { Args: Record<string, never>; Returns: Json };
+      admin_corrections: { Args: { p_ref?: string }; Returns: Json };
       admin_correspondence: { Args: Record<string, never>; Returns: Json };
       admin_dashboard: { Args: { p_from: string; p_to: string }; Returns: Json };
       admin_drill: { Args: { p_metric: string; p_from: string; p_to: string; p_q?: string; p_category?: string; p_account?: string; p_status?: string; p_sort?: string; p_dir?: string; p_page?: number; p_all?: boolean }; Returns: Json };
@@ -127,6 +131,7 @@ export interface Database {
       admin_reports: { Args: Record<string, never>; Returns: Json };
       admin_update_member: { Args: { p_member: string; p_changes: Json; p_reason: string }; Returns: number };
       admin_users: { Args: Record<string, never>; Returns: Json };
+      announcement_toggle: { Args: { p_id: string; p_on: boolean }; Returns: undefined };
       application_attach: { Args: { p_ref: string; p_kind: string; p_path: string; p_name: string; p_mime: string; p_size: number }; Returns: string };
       application_attach_online: { Args: { p_ref: string; p_kind: string; p_path: string; p_name: string; p_mime: string; p_size: number }; Returns: undefined };
       application_decide: { Args: { p_ref: string; p_action: string; p_note: string; p_society_no?: string }; Returns: string };
@@ -147,6 +152,7 @@ export interface Database {
       bank_note: { Args: { p_line: string; p_note: string }; Returns: undefined };
       bank_open: { Args: Record<string, never>; Returns: Json };
       bank_unmatch: { Args: { p_match: number }; Returns: undefined };
+      board_details: { Args: Record<string, never>; Returns: Json };
       board_move: { Args: { p_id: string; p_to: string }; Returns: undefined };
       board_save: { Args: { p: Json }; Returns: string };
       books_overview: { Args: Record<string, never>; Returns: Json };
@@ -162,6 +168,10 @@ export interface Database {
       content_move: { Args: { p_id: string; p_to: string }; Returns: undefined };
       content_save: { Args: { p: Json }; Returns: string };
       content_translate: { Args: { p_id: string; p_lang: string; p_title: string; p_body: string }; Returns: undefined };
+      correction_decide: { Args: { p_item: string; p_decision: string; p_remark?: string }; Returns: undefined };
+      correction_reply: { Args: { p_ref: string; p_remark: string; p_files?: Json }; Returns: undefined };
+      correction_submit: { Args: { p_reason: string; p_items: Json; p_files?: Json }; Returns: string };
+      correction_verify: { Args: { p_ref: string; p_remark?: string }; Returns: undefined };
       digi_attach: { Args: { p_ref: string; p_kind: string; p_path: string; p_name: string; p_mime: string; p_size: number; p_sha: string; p_width?: number; p_height?: number; p_replaces?: string }; Returns: undefined };
       digi_create: { Args: { p_category: string; p_source: string }; Returns: Json };
       digi_decide: { Args: { p_ref: string; p_action: string; p_note: string }; Returns: undefined };
@@ -181,6 +191,7 @@ export interface Database {
       document_reference_attach: { Args: { p_id: string; p_file: string }; Returns: undefined };
       email_set: { Args: { p_enabled: boolean }; Returns: undefined };
       email_status: { Args: Record<string, never>; Returns: Json };
+      event_photo_update: { Args: { p_content: string; p_file: string; p_alt: string; p_move?: number }; Returns: undefined };
       event_photos: { Args: { p_content: string }; Returns: Json };
       export_note: { Args: { p_what: string; p_rows: number }; Returns: undefined };
       file_meta: { Args: { p_id: string }; Returns: Json };
@@ -225,6 +236,8 @@ export interface Database {
       mark_notifications_read: { Args: Record<string, never>; Returns: undefined };
       member_bundle: { Args: { p_member?: string }; Returns: Json };
       member_history: { Args: { p_member?: string; p_from?: string; p_to?: string }; Returns: Json };
+      member_loan_sureties: { Args: { p_loan?: string }; Returns: Json };
+      my_corrections: { Args: Record<string, never>; Returns: Json };
       my_sureties: { Args: Record<string, never>; Returns: Json };
       my_surety_commitments: { Args: Record<string, never>; Returns: Record<string, Json>[] };
       nomination_decide: { Args: { p_version: string; p_approve: boolean }; Returns: undefined };
@@ -257,6 +270,7 @@ export interface Database {
       settings_save: { Args: { p_max_nominees: number }; Returns: undefined };
       status_save: { Args: { p_code: string; p_label: string }; Returns: undefined };
       surety_list: { Args: Record<string, never>; Returns: Json };
+      surety_photos: { Args: Record<string, never>; Returns: Json };
       surety_release: { Args: { p_id: string; p_reason: string }; Returns: undefined };
       toggle_task: { Args: { p_id: string }; Returns: undefined };
       verify_card: { Args: { p_member: string }; Returns: Json };

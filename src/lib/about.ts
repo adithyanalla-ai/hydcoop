@@ -1,0 +1,16 @@
+/** The About page. Each section shows the approved text an administrator has published for its slot; until then it
+    shows this general description, which states no date, number, history or regulatory claim. */
+export interface AboutSection { slot: string; title: string; text: string; links?: [string, string][] }
+export const ABOUT_SECTIONS: AboutSection[] = [
+  { slot: "about", title: "Introduction", text: "The City Police Co-operative Credit Society is a member-owned co-operative credit institution serving the Hyderabad City Police fraternity. Members save together, and the Society lends to members under approved schemes.", links: [["Membership", "/membership"]] },
+  { slot: "history", title: "History and development", text: "The Society's approved history and milestones are published here." , links: [["History and Objectives", "/history"]] },
+  { slot: "vision", title: "Vision", text: "A dependable institution that stands by every member through financial support, responsible savings, member welfare and accessible service." },
+  { slot: "mission", title: "Mission", text: "To encourage regular saving, lend responsibly, support members and their families in times of need, and keep every member able to see and follow their own records." },
+  { slot: "objectives", title: "Objectives", text: "Thrift: a regular habit of saving.\nResponsible credit: loans that a member can repay.\nFinancial assistance: help through approved schemes.\nWelfare: support for members and families.\nService: clear records and timely answers." },
+  { slot: "who", title: "Who we serve", text: "Serving police personnel, retired members and eligible families, subject to the official membership rules.", links: [["Membership Application", "/membership/apply"]] },
+  { slot: "services", title: "Financial and member services", text: "Loans, share capital, regular thrift, voluntary thrift, the Member Benefit Fund, nominations, scholarships and retirement services.", links: [["Loan Schemes", "/loan-schemes"], ["Savings and Thrift", "/savings"], ["Welfare programmes", "/welfare"], ["Nominee Services", "/services/nominee-services"], ["Retirement Services", "/services/retirement"]] },
+  { slot: "governance", title: "Governance and transparency", text: "The Board directs the Society and its office carries out the day's work. On this platform a change to a member's record or to money is prepared by one officer and approved by another, and each step is recorded. Official reports appear here when the Society releases them.", links: [["Board of Co-op Credit Society", "/board"], ["Transparency and Governance", "/transparency"]] },
+  { slot: "digital", title: "Digital transformation", text: "One member platform brings together statements, loan and savings information, nominations, applications and requests, in English, Telugu and Hindi.", links: [["Member Login", "/member/login"]] },
+];
+/** Official facts have no default wording at all. Each appears only once published. */
+export const OFFICIAL_FIELDS: [string, string][] = [["established", "Year of establishment"], ["registration", "Registration number"], ["address", "Registered address"], ["jurisdiction", "Jurisdiction"], ["membership", "Membership statistics"], ["hours", "Office hours"], ["phone", "Office telephone"], ["email", "Office email"]];

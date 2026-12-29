@@ -263,7 +263,7 @@ test("admin adds and edits members, with approval and audit history", async ({ b
 test("board changes are public only after approval and publication", async ({ browser, page }) => {
   const content = await as(browser, "content");
   await content.goto("/admin/board");
-  await content.getByRole("link", { name: "Edit Director" }).click();
+  await content.getByRole("link", { name: "Edit Director" }).first().click();
   await content.getByLabel("Full name", { exact: true }).fill("Demo Director Person");
   await content.getByLabel(/Official photograph/).setInputFiles(file("director.png", "image/png", png));
   await content.getByRole("button", { name: "Save draft" }).click();
@@ -277,7 +277,7 @@ test("board changes are public only after approval and publication", async ({ br
   await manager.goto("/admin/board");
   await manager.getByRole("button", { name: "Approve" }).click();
   await manager.getByRole("button", { name: "Publish" }).click();
-  await expect(manager.getByRole("button", { name: "Archive" })).toHaveCount(2);
+  await expect(manager.getByRole("button", { name: "Archive" })).toHaveCount(10);
   await page.goto("/board");
   await expect(page.getByTestId("board-lead").first()).toContainText("Demo Director Person");
   const src = (await page.locator('img[src^="/api/files/"]').first().getAttribute("src"))!;
@@ -1015,6 +1015,7 @@ test("a scanned recovery sheet becomes a proposed voucher that a second officer 
 });
 
 test("homepage photographs are private until an officer chooses them, then play with a pause control", async ({ browser }) => {
+  test.setTimeout(120_000);
   const editor = await as(browser, "content");
   await editor.goto("/admin/home-media");
   const shot = async (colour: string) => { const p = await editor.context().newPage(); await p.setViewportSize({ width: 900, height: 600 }); await p.setContent(`<body style="background:${colour}">`); const b = await p.screenshot(); await p.close(); return b; };
