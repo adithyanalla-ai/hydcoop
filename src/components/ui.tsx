@@ -24,10 +24,11 @@ export function PageHead({ title, intro, eyebrow, art, children }: { title: stri
   return <header className="mb-6 flex flex-wrap items-end justify-between gap-4">{text}{children}</header>;
 }
 export function SectionHead({ title, href, link, eyebrow, art, term }: { term?: React.ReactNode; title: string; href?: string; link?: string; eyebrow?: string; art?: ArtName }) {
+  // The side link drops under the heading as soon as both no longer fit on one line.
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="title-section font-bold"><T s={title} /></h2></div>{term}</div>
-      {href && <Link className="link shrink-0 whitespace-nowrap" href={href}>{link}<ArrowRight size={18} aria-hidden /></Link>}
+    <div data-testid="section-head" className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <div className="flex min-w-0 max-w-full items-center gap-3">{art && <Art name={art} size={56} className="size-12 sm:size-14" />}<div>{eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}<h2 className="title-section font-bold"><T s={title} /></h2></div>{term}</div>
+      {href && <Link className="link max-w-full" href={href}>{link}<ArrowRight size={18} aria-hidden className="shrink-0" /></Link>}
     </div>
   );
 }
@@ -37,7 +38,7 @@ const TONES: Record<string, string> = {
   Rejected: "bg-[#fdeceb] text-[#9b1c14]", Priority: "bg-[#fbeaed] text-crimson", Inactive: "bg-cloud text-muted", Closed: "bg-cloud text-muted", Released: "bg-cloud text-muted", Archived: "bg-cloud text-muted",
 };
 export function Badge({ value, label }: { value: string; label?: string }) {
-  return <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-pale text-navy"}`}><T s={label ?? value} /></span>;
+  return <span className={`inline-flex max-w-full items-center rounded-full px-3 py-0.5 text-sm font-semibold ${TONES[value] ?? "bg-pale text-navy"}`}><T s={label ?? value} /></span>;
 }
 export { Avatar } from "./Avatar";
 export function Empty({ text }: { text: string }) {
@@ -45,8 +46,8 @@ export function Empty({ text }: { text: string }) {
 }
 export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items: [React.ReactNode, React.ReactNode][]; cols?: string }) {
   return (
-    <dl className={`grid grid-cols-2 gap-x-5 gap-y-4 ${cols}`}>
-      {items.map(([k, v], i) => <div key={i} className="min-w-0"><dt className="text-sm text-muted">{typeof k === "string" ? <T s={k} /> : k}</dt><dd className={`money font-semibold ${isAmount(v) ? "whitespace-nowrap" : ""}`}>{v}</dd></div>)}
+    <dl className={`grid grid-cols-1 gap-x-5 gap-y-4 min-[360px]:grid-cols-2 ${cols}`}>
+      {items.map(([k, v], i) => <div key={i} className={`min-w-0 ${typeof v === "string" && (v.includes("@") || v.length > 22) ? "max-md:col-span-full" : ""}`}><dt className="text-sm text-muted">{typeof k === "string" ? <T s={k} /> : k}</dt><dd className={`money font-semibold [&>span]:[overflow-wrap:anywhere] ${isAmount(v) ? "whitespace-nowrap" : ""}`}>{v}</dd></div>)}
     </dl>
   );
 }

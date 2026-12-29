@@ -27,8 +27,8 @@ export async function Hero({ media, body, src = (p) => p.src ?? `/api/home-media
           <HeroWord lead={t("Your")} words={WORDS.map((w) => t(w))} tail={t("Always Within Reach.")} />
           <p className="mt-3 max-w-xl text-sm text-white/90 sm:text-lg">{body ?? t("Access your savings, loans, membership and welfare services through one convenient digital platform.")}</p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-            <Link className="btn !bg-white !px-3 !text-navy hover:!bg-pale sm:!px-5" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden className="max-[420px]:hidden" /></Link>
-            <Link className="btn-2 !border-white/50 !bg-transparent !px-3 !text-white hover:!bg-white/10 sm:!px-5" href="/#services">{t("Explore Services")}</Link>
+            <Link className="btn !bg-white !px-3 !text-navy max-[420px]:!px-2 max-[420px]:!text-sm hover:!bg-pale sm:!px-5" href="/member/login">{t("Access My Account")}<ArrowRight size={18} aria-hidden className="max-[420px]:hidden" /></Link>
+            <Link className="btn-2 !border-white/50 !bg-transparent !px-3 !text-white max-[420px]:!px-2 max-[420px]:!text-sm hover:!bg-white/10 sm:!px-5" href="/#services">{t("Explore Services")}</Link>
           </div>
         </div>
       </div>

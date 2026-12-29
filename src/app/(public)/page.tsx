@@ -45,16 +45,34 @@ export default async function Home() {
       <section id="services" className="scroll-mt-24">
         <div className={wrap}>
           <SectionHead title={t("Quick digital services")} href="/services" link={t("View All Services")} />
-          <ServiceTiles items={QUICK} t={t} className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 lg:grid-cols-5" more={{ href: "/services", label: t("All services") }} />
+          <ServiceTiles items={QUICK} t={t} className="grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,100%),1fr))] gap-2.5 lg:grid-cols-5" more={{ href: "/services", label: t("All services") }} />
         </div>
       </section>
 
+      <section className="border-t border-line"><div className={`${wrap} grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-center`}>
+        <Image src={photo.src} alt={t(photo.alt)} width={photo.width} height={photo.height} sizes="(min-width:1024px) 40vw, 100vw" className="aspect-[3/2] w-full rounded-xl object-cover max-lg:max-h-64" />
+        <div>
+          <SectionHead title={t("About the Society")} />
+          <p className="text-muted">{about ? loc(about, lang).body : t("The Society is a member-owned co-operative serving police personnel, retired members and their families through thrift, credit and welfare.")}</p>
+          {stats.length > 0 && <dl aria-label={t("Society at a glance")} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{stats.map((s) => <div key={s.k} className="border-l-4 border-navy pl-3"><dt className="text-sm text-muted">{t(s.k)}</dt><dd className="money text-2xl font-bold text-navy">{s.v}</dd></div>)}</dl>}
+          <p className="mt-3"><Link className="link" href="/about">{t("Read about the Society")}<ArrowRight size={16} aria-hidden /></Link></p>
+        </div>
+      </div></section>
+
       <section className="border-t border-line bg-cloud"><div className={wrap}>
+        <SectionHead title={t("Member resources and official documents")} href="/transparency" link={t("Transparency and Governance")} />
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {[["Forms and Downloads", "/downloads"], ...(!launch || documents.length > 0 ? ["Annual report", "Audit summary", "Society bylaws", "Financial disclosure"].map((d) => [d, `/transparency?q=${encodeURIComponent(d)}`]) : [["Privacy and policies", "/privacy"]])].map(([d, href]) =>
+            <li key={d}><Link href={href} className="card art-card flex h-full min-h-14 items-center gap-3 !p-3 text-sm font-semibold"><span className="tile-icon">{href === "/downloads" ? <Download size={20} aria-hidden /> : <Scale size={20} aria-hidden />}</span>{t(d)}</Link></li>)}
+        </ul>
+      </div></section>
+
+      <section className="border-t border-line"><div className={wrap}>
         <SectionHead title={t("Loans, savings and thrift")} />
         {schemes.length > 0 && <div className="mb-4 overflow-x-auto rounded-xl border border-line bg-white">
-          <table className="w-full min-w-[20rem] text-left text-sm">
-            <thead className="bg-cloud"><tr><th scope="col" className="px-3 py-2.5">{t("Scheme")}</th><th scope="col" className="px-3 py-2.5">{t("Rate")} <Term id="interestRate" lang={lang} /></th><th scope="col" className="px-3 py-2.5">{t("Up to")} <Term id="sanctionAmount" lang={lang} /></th><th scope="col" className="px-3 py-2.5">{t("Months")}</th></tr></thead>
-            <tbody>{schemes.map((s) => <tr key={s.slug} className="border-t border-line"><th scope="row" className="px-3 py-2.5 font-semibold">{s.name}</th><td className="money px-3 py-2.5">{s.rateBps / 100}%</td><td className="money px-3 py-2.5">{formatINR(s.maxAmount)}</td><td className="money px-3 py-2.5">{s.maxMonths}</td></tr>)}</tbody>
+          <table className="w-full text-left text-sm max-sm:block sm:min-w-[20rem]">
+            <thead className="bg-cloud max-sm:block"><tr className="max-sm:grid max-sm:grid-cols-[1fr_1.5fr_1fr]"><th scope="col" className="px-3 py-2.5 max-sm:sr-only">{t("Scheme")}</th><th scope="col" className="px-3 py-2.5">{t("Rate")} <Term id="interestRate" lang={lang} /></th><th scope="col" className="px-3 py-2.5">{t("Up to")} <Term id="sanctionAmount" lang={lang} /></th><th scope="col" className="px-3 py-2.5">{t("Months")}</th></tr></thead>
+            <tbody className="max-sm:block">{schemes.map((s) => <tr key={s.slug} className="border-t border-line max-sm:grid max-sm:grid-cols-[1fr_1.5fr_1fr]"><th scope="row" className="px-3 py-2.5 font-semibold max-sm:col-span-3 max-sm:pb-0">{s.name}</th><td className="money px-3 py-2.5">{s.rateBps / 100}%</td><td className="money px-3 py-2.5">{formatINR(s.maxAmount)}</td><td className="money px-3 py-2.5">{s.maxMonths}</td></tr>)}</tbody>
           </table>
         </div>}
         <div className="grid gap-3 lg:grid-cols-2">
@@ -62,18 +80,8 @@ export default async function Home() {
             <h3 className="mb-1 flex items-center gap-3 font-bold"><span className="tile-icon"><Icon size={20} strokeWidth={1.75} aria-hidden /></span>{t(title)}</h3>
             <ul className="divide-y divide-line">{items.map(([h, b, href, term]) => <li key={h} className="flex items-center gap-2 py-1">
               <Link href={to(href)} className="group flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3"><span className="min-w-0"><span className="block font-semibold group-hover:underline">{t(h)}</span><span className="block text-sm text-muted">{t(b)}</span></span><ArrowRight size={16} aria-hidden className="shrink-0 text-blue" /></Link>
-              <span className="w-6 shrink-0">{term && <Term id={term} lang={lang} />}</span></li>)}</ul>
+              <span className="grid w-11 shrink-0 place-items-center">{term && <Term id={term} lang={lang} />}</span></li>)}</ul>
           </div>)}
-        </div>
-      </div></section>
-
-      <section><div className={`${wrap} grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-center`}>
-        <Image src={photo.src} alt={t(photo.alt)} width={photo.width} height={photo.height} sizes="(min-width:1024px) 40vw, 100vw" className="aspect-[3/2] w-full rounded-xl object-cover max-lg:max-h-64" />
-        <div>
-          <SectionHead title={t("About the Society")} />
-          <p className="text-muted">{about ? loc(about, lang).body : t("The Society is a member-owned co-operative serving police personnel, retired members and their families through thrift, credit and welfare.")}</p>
-          {stats.length > 0 && <dl aria-label={t("Society at a glance")} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{stats.map((s) => <div key={s.k} className="border-l-4 border-navy pl-3"><dt className="text-sm text-muted">{t(s.k)}</dt><dd className="money text-2xl font-bold text-navy">{s.v}</dd></div>)}</dl>}
-          <p className="mt-3"><Link className="link" href="/about">{t("Read about the Society")}<ArrowRight size={16} aria-hidden /></Link></p>
         </div>
       </div></section>
 
@@ -87,18 +95,10 @@ export default async function Home() {
       {notices.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Notices and Circulars")} href="/notices" link={t("View all")} /><NoticeList items={notices.slice(0, 3)} /></div></section>}
       {activities.length > 0 && <section className="border-t border-line"><div className={wrap}><SectionHead title={t("Recent society activities")} href="/gallery" link={t("Photo Gallery")} /><ActivityCards items={activities.slice(0, 3)} /></div></section>}
 
-      <section className="border-t border-line bg-cloud"><div className={wrap}>
-        <SectionHead title={t("Member resources and official documents")} href="/transparency" link={t("Transparency and Governance")} />
-        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          {[["Forms and Downloads", "/downloads"], ...(!launch || documents.length > 0 ? ["Annual report", "Audit summary", "Society bylaws", "Financial disclosure"].map((d) => [d, `/transparency?q=${encodeURIComponent(d)}`]) : [["Privacy and policies", "/privacy"]])].map(([d, href]) =>
-            <li key={d}><Link href={href} className="card art-card flex h-full min-h-14 items-center gap-3 !p-3 text-sm font-semibold"><span className="tile-icon">{href === "/downloads" ? <Download size={20} aria-hidden /> : <Scale size={20} aria-hidden />}</span>{t(d)}</Link></li>)}
-        </ul>
-      </div></section>
-
       <section aria-labelledby="assist" data-testid="assistance">
         <div className="wrap section">
           <h2 id="assist" className="title-section mb-3 font-bold">{t("Member assistance")}</h2>
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,100%),1fr))] gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {assist.map(([l, href, Icon]) => <li key={l}><Link href={href} className="card art-card flex h-full min-h-14 items-center gap-2 !p-3 text-sm font-semibold leading-snug"><Icon size={20} aria-hidden className="shrink-0 text-blue" />{t(l)}</Link></li>)}
           </ul>
         </div>
