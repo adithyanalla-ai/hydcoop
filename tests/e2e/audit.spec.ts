@@ -2,9 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920];
-const PUBLIC = ["/", "/services", "/services/monthly-deductions", "/about", "/board", "/loan-schemes", "/savings", "/welfare", "/faq", "/contact", "/transparency", "/notices", "/membership", "/membership/apply", "/member/login", "/admin/login", "/admin/forgot", "/admin/reset?token_hash=x", "/downloads"];
-const MEMBER = ["/member/dashboard", "/member/profile", "/member/accounts", "/member/loans", "/member/deductions", "/member/statements", "/member/transactions", "/member/nominees", "/member/sureties", "/member/settings", "/member/grievances"];
-const ADMIN = ["/admin/dashboard", "/admin/members", "/admin/reports", "/admin/content", "/admin/home-media", "/admin/applications", "/admin/documents", "/admin/loans", "/admin/grievances", "/admin/board", "/admin/posting", "/admin/accounting", "/admin/reconciliation", "/admin/books", "/admin/claims", "/admin/rules", "/admin/sureties", "/admin/imports"];
+const PUBLIC = ["/", "/services", "/services/monthly-deductions", "/about", "/board", "/loan-schemes", "/savings", "/welfare", "/faq", "/contact", "/transparency", "/notices", "/membership", "/membership/apply", "/member/login", "/admin/login", "/admin/forgot", "/admin/reset?token_hash=x", "/downloads", "/gallery", "/history", "/former-committees", "/privacy", "/activities", "/membership/status", "/member/forgot-password"];
+const MEMBER = ["/member/dashboard", "/member/profile", "/member/accounts", "/member/loans", "/member/deductions", "/member/statements", "/member/transactions", "/member/nominees", "/member/sureties", "/member/settings", "/member/grievances", "/member/accounts/share", "/member/id-card", "/member/claims", "/member/welfare", "/member/retirement", "/member/notifications", "/member/loans/apply", "/member/loans/calculator", "/member/profile/corrections/new", "/member/grievances/new"];
+const ADMIN = ["/admin/dashboard", "/admin/members", "/admin/reports", "/admin/content", "/admin/home-media", "/admin/applications", "/admin/documents", "/admin/loans", "/admin/grievances", "/admin/board", "/admin/posting", "/admin/accounting", "/admin/reconciliation", "/admin/books", "/admin/claims", "/admin/rules", "/admin/sureties", "/admin/imports", "/admin/about", "/admin/accounts", "/admin/announcements", "/admin/approvals", "/admin/audit-logs", "/admin/committees", "/admin/corrections", "/admin/documents/templates", "/admin/financial-records", "/admin/financial-records/history", "/admin/gallery", "/admin/nominees", "/admin/password", "/admin/recoveries"];
 
 async function signIn(page: Page, id: string, path: string) {
   await page.goto(path);
@@ -60,4 +60,15 @@ test("audit: administrator portal", async ({ page }) => {
   expect.soft(await sweep(page, ADMIN), "width").toEqual([]);
   await page.context().addCookies([{ name: "lang", value: "en", url: "http://localhost:3200" }]);
   expect.soft(await axe(page, ADMIN), "accessibility").toEqual([]);
+});
+// Earlier journeys change some officers' passwords, so these use the second demonstration with untouched data.
+test.describe(() => {
+  test.use({ baseURL: "http://localhost:3203" });
+  for (const [who, paths] of [["staff", ["/admin/correspondence"]], ["content", ["/admin/content/new"]], ["admin", ["/admin/settings", "/admin/users"]]] as const)
+    test(`audit: screens only the ${who} role opens`, async ({ page }) => {
+      await signIn(page, who, "/admin/login");
+      expect.soft(await sweep(page, [...paths]), "width").toEqual([]);
+      await page.context().addCookies([{ name: "lang", value: "en", url: "http://localhost:3200" }]);
+      expect.soft(await axe(page, [...paths]), "accessibility").toEqual([]);
+    });
 });

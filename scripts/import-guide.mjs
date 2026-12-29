@@ -1,7 +1,7 @@
 // Writes docs/MIGRATION_GUIDE.md from the import definitions, so the guide cannot drift from the templates.
 //   npx tsx scripts/import-guide.mjs
-import { writeFileSync } from "node:fs";
-import { IMPORT_KINDS, IMPORT_RULES } from "../src/lib/import.ts";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { IMPORT_KINDS, IMPORT_RULES, toCsv } from "../src/lib/import.ts";
 
 const head = `# Migration and import guide
 
@@ -18,6 +18,9 @@ of every column, before any real load. Test with fictional or redacted files on 
 Each upload has its own batch record. An executed batch cannot run again. Load in the order listed: members first,
 then service details, nominees, balances, loans, sureties and demands.
 
+Blank CSV templates for every type are in the import-templates folder beside this guide. The signed-in screen also offers Excel
+templates with instructions. Column names are assumptions until checked against real exports.
+
 ## Import types
 `;
 const body = Object.entries(IMPORT_KINDS).map(([k, v]) =>
@@ -29,3 +32,8 @@ const foot = `
 Reports → failed import rows downloads every rejected row with its reason.
 `;
 writeFileSync(new URL("../docs/MIGRATION_GUIDE.md", import.meta.url), head + "\n" + body + foot);
+
+// Blank templates: headings only, so no sample row can be loaded by mistake.
+const dir = new URL("../docs/import-templates/", import.meta.url);
+mkdirSync(dir, { recursive: true });
+for (const [k, v] of Object.entries(IMPORT_KINDS)) writeFileSync(new URL(`${k}.csv`, dir), toCsv([v.columns.map((c) => c.label)]) + "\r\n");
