@@ -12,7 +12,7 @@ export async function Figure({ id, card, query, big }: { id: string; card: Card;
   const term = termFor(id);
   const value = card.unavailable ? t("Unavailable") : m.money ? formatINR(card.amount ?? 0) : String(card.count ?? 0);
   const link = card.open && !card.unavailable;
-  const amount = <span className={`money font-bold ${card.unavailable ? "text-base text-muted" : big ? "text-2xl text-navy sm:text-[1.7rem]" : "text-2xl text-navy"}`} data-testid={`stat-${m.label}`}>{value}</span>;
+  const amount = <span className={`money font-bold ${card.unavailable ? "text-base text-muted" : big ? "block whitespace-nowrap text-lg text-navy min-[400px]:text-2xl sm:text-[1.7rem]" : "text-2xl text-navy"}`} data-testid={`stat-${m.label}`}>{value}</span>;
   // The link covers the whole card; the explanation button sits above it rather than inside it.
   return (
     <div className={`card relative !p-3 ${link ? "art-card" : ""}`}>
@@ -31,7 +31,7 @@ const TERMS: Record<string, TermId> = {
 const termFor = (id: string): TermId | undefined => TERMS[id];
 export function Figures({ ids, cards, query, big, className = "" }: { ids: string[]; cards: Record<string, Card>; query: string; big?: boolean; className?: string }) {
   const shown = ids.filter((i) => cards[i]);
-  return shown.length ? <dl className={`grid gap-2.5 ${big ? "grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" : "grid-cols-2 md:grid-cols-4 2xl:grid-cols-7"} ${className}`}>{shown.map((i) => <Figure key={i} id={i} card={cards[i]} query={query} big={big} />)}</dl> : null;
+  return shown.length ? <dl className={`grid gap-2.5 ${big ? "grid-cols-1 min-[340px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" : "grid-cols-2 md:grid-cols-4 2xl:grid-cols-7"} ${className}`}>{shown.map((i) => <Figure key={i} id={i} card={cards[i]} query={query} big={big} />)}</dl> : null;
 }
 
 const SHADES = ["bg-blue", "bg-gold", "bg-navy"];

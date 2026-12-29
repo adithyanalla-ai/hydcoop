@@ -6,7 +6,7 @@ import { getT } from "@/lib/i18n";
 export async function PeriodFilter({ p, action, extra }: { p: Period; action: string; extra?: Record<string, string> }) {
   const { t } = await getT();
   return (
-    <form method="get" action={action} className="card flex flex-wrap items-end gap-2 !p-3" aria-label="Reporting period">
+    <form method="get" action={action} className="filters card flex flex-wrap items-end gap-2 !p-3" aria-label="Reporting period">
       {Object.entries(extra ?? {}).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
       <label className="block"><span className="label">{t("Period")}</span><select name="range" className="input !w-auto" defaultValue={p.range}>{PRESETS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></label>
       <label className="block"><span className="label">{t("From")}</span><input className="input !w-40" type="date" name="from" defaultValue={p.from} /></label>

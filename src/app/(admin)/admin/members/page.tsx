@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const r = await rpc<{ total: number; rows: Row[]; ranks: string[]; units: string[] }>("admin_members", { p_q: f.q, p_rank: f.rank, p_unit: f.unit, p_status: f.status, p_service: f.service, p_page: page, p_photo: f.photo, p_nominee: f.nominee, p_account: f.account });
   const any = (xs: string[]): [string, string][] => [["", "Any"], ...xs.map((x): [string, string] => [x, x])];
   return <div className="space-y-4"><PageHead title="Members" />
-    <form method="get" role="search" className="card grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-5">
+    <form method="get" role="search" className="filters card grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-5">
       <Field label="Name, number, GL ID, rank or unit" name="q" type="search" defaultValue={f.q} /><Select label="Rank" name="rank" options={any(r.ranks)} defaultValue={f.rank} /><Select label="Unit" name="unit" options={any(r.units)} defaultValue={f.unit} />
       <Select label="Status" name="status" options={any(["Active", "Inactive", "Closed"])} defaultValue={f.status} /><Select label="Service" name="service" options={any(["Serving", "Retired"])} defaultValue={f.service} /><Select label="Photograph" name="photo" options={[["", "Any"], ["with", "With photograph"], ["without", "Without photograph"]]} defaultValue={f.photo} />
       <Select label="Nominee" name="nominee" options={[["", "Any"], ["with", "Recorded"], ["without", "Not recorded"]]} defaultValue={f.nominee} />

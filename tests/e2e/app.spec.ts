@@ -576,7 +576,7 @@ test("phone: no sideways scrolling and the menu reaches every member section", a
     await page.goto(p);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), p).toBeLessThanOrEqual(1);
   }
-  await page.locator("header summary", { hasText: "menu" }).click();
+  await page.getByTestId("more-button").click();
   await page.getByRole("navigation", { name: "All pages" }).getByRole("link", { name: "Surety Details" }).click();
   await expect(page).toHaveURL(/sureties/);
 });
@@ -866,7 +866,10 @@ test("announcements, event gallery and committee history go public only after ap
   await expect(page.getByRole("region", { name: "Announcements" }).getByText("Office closed on Friday")).toHaveCount(0);
   await publish("/admin/content", "Office closed on Friday");
   await page.goto("/");
-  await expect(page.getByRole("region", { name: "Announcements" }).getByRole("link", { name: "Office closed on Friday" })).toBeVisible();
+  // Choosing an announcement opens it in full, with a link to its page.
+  await page.getByRole("region", { name: "Announcements" }).getByRole("button", { name: /Office closed on Friday/ }).click({ force: true });
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Open notice" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await content.goto("/admin/content/new");
   await content.getByLabel("Type").selectOption("activity");

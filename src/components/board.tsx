@@ -17,7 +17,7 @@ export async function BoardGrid({ members, detail }: { members: BoardMember[]; d
     const name = (lang === "te" && m.nameTe) || m.name;
     return (
       <li key={m.id} data-testid={big ? "board-lead" : "board-member"} className={`flex overflow-hidden rounded-2xl border border-line bg-white transition hover:border-blue hover:shadow-raised ${big ? "flex-row" : "flex-col"}`}>
-        <div className={big ? "w-28 shrink-0 self-stretch sm:w-36 [&>*]:h-full" : ""}><PhotoSlot id={m.photoId ?? undefined} alt={name} /></div>
+        <div className={big ? "w-24 shrink-0 self-stretch min-[400px]:w-28 sm:w-36 [&>*]:h-full" : ""}><PhotoSlot id={m.photoId ?? undefined} alt={name} /></div>
         <div className={`min-w-0 flex-1 border-navy ${big ? "border-l-4 p-4 sm:p-5" : "border-t-4 p-3 sm:p-4"}`}>
           <p className="eyebrow">{t(m.designation)}</p>
           <h3 className={`mt-1 font-bold ${big ? "text-lg sm:text-xl" : "text-base sm:text-lg"}`}>{name}</h3>
@@ -31,7 +31,7 @@ export async function BoardGrid({ members, detail }: { members: BoardMember[]; d
     );
   };
   const lead = sorted.filter((m) => tier(m) === 1), second = sorted.filter((m) => tier(m) === 2);
-  const grid = "grid grid-cols-[repeat(auto-fit,minmax(9.5rem,14rem))] justify-center gap-3 sm:gap-4";
+  const grid = "grid grid-cols-1 min-[340px]:grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(9.5rem,14rem))] sm:justify-center sm:gap-4";
   return (
     <div className="space-y-5">
       {lead.length > 0 && <ul className="auto-grid mx-auto max-w-4xl items-stretch [--col:19rem]">{lead.map((m) => card(m, true))}</ul>}

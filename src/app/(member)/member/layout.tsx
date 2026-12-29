@@ -17,6 +17,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     n("/member/nominees", "My Nominees", Users, "Member services"), n("/member/welfare", "Welfare and Scholarships", HeartHandshake, "Member services"), n("/member/retirement", "Retirement and settlement", Sunset, "Member services"), n("/member/claims", "Benefit claims", Wallet, "Member services"),
     n("/member/loans/apply", "Apply for Loan", ClipboardList, "Support"), n("/member/grievances", "Grievances & Requests", MessagesSquare, "Support"), n("/member/notifications", "Notifications", Bell, "Support"), n("/contact", "Member Helpdesk", LifeBuoy, "Support"),
     n("/member/settings", "Settings", Settings, "Settings")];
-  const bottom = [n("/member/dashboard", "Home", LayoutDashboard), n("/member/accounts", "Accounts", Wallet), n("/member/loans", "Loans", Landmark), n("/member/grievances", "Requests", MessagesSquare), n("/member/profile", "Profile", UserRound)];
+  // Phones: four tabs and "More", which holds every other service.
+  const bottom = [n("/member/dashboard", "Home", LayoutDashboard), n("/member/loans", "Loans", Landmark), n("/member/accounts", "Finances", Wallet), n("/member/profile", "Profile", UserRound)];
   return <PortalShell items={items} bottom={bottom} who={me.name} signOut={t("Sign out")} unread={data.notifications.filter((x) => !x.read).length}>{children}</PortalShell>;
 }
