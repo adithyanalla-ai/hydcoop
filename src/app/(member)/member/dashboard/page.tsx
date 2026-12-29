@@ -3,6 +3,7 @@ import { BadgeCheck, CalendarMinus, Download, FileText, HeartHandshake, IdCard, 
 import { ServiceTiles } from "@/components/ServiceTiles";
 import type { Service } from "@/lib/services";
 import { Term } from "@/components/Term";
+import { More } from "@/components/More";
 import type { TermId } from "@/lib/glossary";
 import { getT } from "@/lib/i18n";
 import { myRecords, mySureties, grievanceSetup, loanSureties, myCorrections } from "@/data/member";
@@ -75,8 +76,9 @@ export default async function Dashboard() {
           <article key={l.id} className="card !p-4" data-testid="loan-card">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-lg font-bold">{l.scheme}</h3><p className="text-sm text-muted">{t("Loan account number")} {l.ref}</p></div><p className="sm:text-right"><span className="text-sm text-muted">{t("Outstanding principal")}</span><br /><span className="money whitespace-nowrap text-2xl font-bold text-navy">{formatINR(l.outstanding)}</span></p></div>
             <div className="mb-1 flex justify-between text-sm"><span>{t("Repayment progress")}</span><span className="money font-bold">{l.progress}%</span></div><Progress value={l.progress} label={`${l.scheme} repayment`} />
-            <div className="mt-3"><Facts cols="sm:grid-cols-4" items={[[<>{t("Sanctioned amount")} <Term id="sanctionAmount" lang={lang} /></>, formatINR(l.amount)], [<>{t("Interest rate")} <Term id="interestRate" lang={lang} /></>, `${l.rateBps / 100}%`], [<>{t("Monthly EMI")} <Term id="emi" lang={lang} /></>, formatINR(l.emi)], [t("Completed instalments"), l.paid], [t("Remaining instalments"), l.remaining], [t("Latest recovery"), show(l.repayments.length ? fmtMonth(l.repayments.at(-1)!.month) : null)], [t("Expected completion"), show(l.disbursed ? fmtDate(l.closure) : null)]]} /></div>
-            <Link className="btn-2 mt-3" href={`/member/loans/${l.id}`}>{t("View Loan Details")}</Link>
+            <div className="mt-3 sm:hidden"><Facts items={[[<>{t("Monthly EMI")} <Term id="emi" lang={lang} /></>, formatINR(l.emi)], [t("Latest recovery"), show(l.repayments.length ? fmtMonth(l.repayments.at(-1)!.month) : null)]]} /></div>
+            <More label="All loan details"><div className="mt-3"><Facts cols="sm:grid-cols-4" items={[[<>{t("Sanctioned amount")} <Term id="sanctionAmount" lang={lang} /></>, formatINR(l.amount)], [<>{t("Interest rate")} <Term id="interestRate" lang={lang} /></>, `${l.rateBps / 100}%`], [<>{t("Monthly EMI")} <Term id="emi" lang={lang} /></>, formatINR(l.emi)], [t("Completed instalments"), l.paid], [t("Remaining instalments"), l.remaining], [t("Latest recovery"), show(l.repayments.length ? fmtMonth(l.repayments.at(-1)!.month) : null)], [t("Expected completion"), show(l.disbursed ? fmtDate(l.closure) : null)]]} /></div></More>
+            <Link className="btn-2 mt-3 w-full sm:w-auto" href={`/member/loans/${l.id}`}>{t("View Loan Details")}</Link>
           </article>))}</div>}
       </section>
 
@@ -101,12 +103,13 @@ export default async function Dashboard() {
 
       <section><SectionHead title={t("Recent transactions")} href="/member/transactions" link={t("View all")} />
         {!recent.length ? <Empty text="No transactions recorded yet." /> : <ul className="card divide-y divide-line !py-1">{recent.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><div className="min-w-0"><p className="font-semibold">{r.source} · {r.account}</p><p className="text-sm text-muted">{fmtDate(r.date)} · {r.id}</p></div>
+          <li key={r.id} className="max-sm:[&:nth-child(n+4)]:hidden flex flex-wrap items-center justify-between gap-2 py-3"><div className="min-w-0"><p className="font-semibold">{r.source} · {r.account}</p><p className="text-sm text-muted">{fmtDate(r.date)} · {r.id}</p></div>
             <p className="money font-bold">{formatINR(r.amount)} <span className="text-sm font-normal text-muted">{r.type}</span></p></li>))}</ul>}
       </section>
 
       <section><SectionHead title={t("Quick services")} />
-        <ServiceTiles items={quick} t={t} className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4" />
+        <ServiceTiles items={quick.slice(0, 6)} t={t} className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4" />
+        <More label="All services"><ServiceTiles items={quick.slice(6)} t={t} className="mt-3 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4" /></More>
       </section>
 
       <section className="space-y-3"><SectionHead title={t("Nominees and sureties")} href="/member/nominees" link={t("My Nominees")} />

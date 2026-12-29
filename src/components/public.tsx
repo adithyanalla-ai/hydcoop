@@ -29,7 +29,7 @@ export async function NoticeList({ items, base = "/notices" }: { items: Content[
               {n.pinned && <Pin size={16} aria-label="Pinned" className="text-blue" />}{n.priority && <Badge value="Priority" />}
               <span className="text-sm text-muted">{n.category}<span className="sm:hidden"> · {fmtDate(n.date)}</span></span>
             </div>
-            <Link href={`${base}/${n.id}`} className="block py-1 text-lg font-bold hover:text-blue">{loc(n, lang).title}</Link>
+            <Link href={`${base}/${n.id}`} className="block py-2 text-lg font-bold hover:text-blue">{loc(n, lang).title}</Link>
             {n.attachmentId && <a className="link" href={`/api/files/${n.attachmentId}`}><Download size={16} aria-hidden /><T s="Download attachment" /></a>}
           </div>
         </li>

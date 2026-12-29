@@ -154,4 +154,12 @@ export const V13_STRINGS: [string, string, string][] = [
   ["Submit request", "అభ్యర్థన పంపండి", "अनुरोध भेजें"],
   ["Request Correction", "సవరణ కోరండి", "सुधार का अनुरोध"],
   ["Thrift: a regular habit of saving.\nResponsible credit: loans that a member can repay.\nFinancial assistance: help through approved schemes.\nWelfare: support for members and families.\nService: clear records and timely answers.", "పొదుపు: క్రమం తప్పని పొదుపు అలవాటు.\nబాధ్యతాయుత రుణం: సభ్యుడు తీర్చగలిగే రుణాలు.\nఆర్థిక సహాయం: ఆమోదిత పథకాల ద్వారా తోడ్పాటు.\nసంక్షేమం: సభ్యులకు, కుటుంబాలకు అండ.\nసేవ: స్పష్టమైన రికార్డులు, సకాలంలో సమాధానాలు.", "बचत: नियमित बचत की आदत।\nजिम्मेदार ऋण: ऐसे ऋण जिन्हें सदस्य चुका सके।\nवित्तीय सहायता: स्वीकृत योजनाओं से मदद।\nकल्याण: सदस्यों और परिवारों का सहयोग।\nसेवा: स्पष्ट अभिलेख और समय पर उत्तर।"],
+  // Phones (version 1.3.1)
+  ["Finances", "ఆర్థికాలు", "वित्त"],
+  ["More details", "మరిన్ని వివరాలు", "और विवरण"],
+  ["Login", "లాగిన్", "लॉगिन"],
+  ["Show fields", "వివరాలు చూపించు", "फ़ील्ड दिखाएँ"],
+  ["All loan details", "రుణం పూర్తి వివరాలు", "ऋण का पूरा विवरण"],
+  ["Open notice", "ప్రకటన తెరవండి", "सूचना खोलें"],
+  ["All details", "పూర్తి వివరాలు", "पूरा विवरण"],
 ];

@@ -20,7 +20,7 @@ export default async function Page() {
   const official = OFFICIAL_FIELDS.filter(([k]) => meta[k]).map(([k, label]) => [t(label), meta[k]] as [string, string]);
   const photos = (await albums(lang)).flatMap((a) => a.photos).slice(0, 4);
   return <PageShell title={t("About the Society")} intro={t("A member-owned co-operative credit society for the Hyderabad city police fraternity.")}>
-    <nav aria-label={t("On this page")} className="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">{ABOUT_SECTIONS.map((s) => <a key={s.slot} className="link" href={`#${s.slot}`}>{t(s.title)}</a>)}</nav>
+    <nav aria-label={t("On this page")} data-scroll className="-mx-3 mb-4 flex gap-x-5 overflow-x-auto whitespace-nowrap px-3 min-[360px]:-mx-4 min-[360px]:px-4 text-sm sm:mx-0 sm:mb-6 sm:flex-wrap sm:gap-y-1 sm:px-0">{ABOUT_SECTIONS.map((s) => <a key={s.slot} className="link" href={`#${s.slot}`}>{t(s.title)}</a>)}</nav>
     {GALLERY_APPROVED && <Image src={SOCIETY_PHOTOS[1].src} alt={t("A Society gathering")} width={1280} height={851} sizes="(min-width: 1280px) 1200px, 100vw" className="mb-6 aspect-[21/8] w-full rounded-2xl object-cover" />}
     {ABOUT_SECTIONS.map((s) => {
       const b = block(s.slot);

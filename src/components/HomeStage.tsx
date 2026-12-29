@@ -6,7 +6,13 @@ export interface Slide { src: string; alt: string; width: number; height: number
 /** Each photograph is held for the chosen time (five seconds unless changed). Crossfade and camera moves are in globals.css. */
 export function PhotoSequence({ slides, seconds = 5 }: { slides: Slide[]; seconds?: number }) {
   const [at, setAt] = useState({ now: 0, before: -1 });
+  const [loaded, setLoaded] = useState(false);
   const { paused, still } = useMotion(), box = useRef<HTMLDivElement>(null), n = slides.length;
+  useEffect(() => {
+    const done = () => setLoaded(true);
+    if (document.readyState === "complete") done(); else window.addEventListener("load", done, { once: true });
+    return () => window.removeEventListener("load", done);
+  }, []);
   useEffect(() => {
     if (paused || still || n < 2) return;
     const id = setTimeout(function next() {
@@ -18,8 +24,9 @@ export function PhotoSequence({ slides, seconds = 5 }: { slides: Slide[]; second
   }, [at, paused, still, n, seconds]);
   return (
     <div ref={box} className="relative size-full overflow-hidden bg-navy" data-testid="photo-sequence" data-paused={paused || still} style={{ "--move": `${seconds + 2}s` } as React.CSSProperties}>
-      {/* Only the previous, current and next photographs exist in the page. */}
-      {slides.map((s, i) => (i === at.now || i === at.before || i === (at.now + 1) % n) && (
+      {/* Only the previous, current and next photographs exist in the page, and the next one
+          is not asked for until the page has loaded, so it never slows the first photograph. */}
+      {slides.map((s, i) => (i === at.now || i === at.before || (loaded && !still && i === (at.now + 1) % n)) && (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={s.src} data-slide={i} src={s.src} alt={i === at.now ? s.alt : ""} aria-hidden={i !== at.now} width={s.width} height={s.height}
           fetchPriority={i === 0 ? "high" : "low"} decoding="async"

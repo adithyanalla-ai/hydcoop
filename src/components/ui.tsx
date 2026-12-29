@@ -3,6 +3,7 @@ import { Art } from "./Art";
 import { useId } from "react";
 import Link from "next/link";
 import { ArrowRight, Inbox } from "lucide-react";
+import { Disclose } from "./Disclose";
 import { T } from "./T";
 
 export function PageHead({ title, intro, eyebrow, art, children }: { title: string; intro?: string; eyebrow?: string; art?: ArtName; children?: React.ReactNode }) {
@@ -50,24 +51,32 @@ export function Facts({ items, cols = "sm:grid-cols-2 lg:grid-cols-4" }: { items
   );
 }
 /** Tables collapse into labelled cards on small screens, so no page scrolls sideways. */
+/** Columns that stay visible on a phone: money, state and anything to press. */
+const PRIMARY = /amount|status|balance|outstanding|total|action|^$/i;
 /** A rupee figure is never broken across lines. */
 const isAmount = (v: React.ReactNode) => typeof v === "string" && /^[-−+]?\s?₹[\d,.]+$/.test(v);
-export function Table({ head, rows, empty = "Nothing to show yet." }: { head: string[]; rows: React.ReactNode[][]; empty?: string }) {
+export function Table({ head, rows, empty = "Nothing to show yet.", primary }: { primary?: string[]; head: string[]; rows: React.ReactNode[][]; empty?: string }) {
   if (!rows.length) return <Empty text={empty} />;
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white">
       <table className="w-full text-left text-[15px]">
         <thead className="bg-cloud max-lg:sr-only"><tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold"><T s={h} /></th>)}</tr></thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} className="border-t border-line max-lg:block max-lg:p-3">
-              {r.map((c, j) => (
-                <td key={j} className="money px-4 py-3 align-top max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:px-1 max-lg:py-1.5">
-                  <span className="text-sm text-muted lg:hidden"><T s={head[j] ?? ""} /></span><span className={`min-w-0 max-lg:text-right ${isAmount(c) ? "whitespace-nowrap" : ""}`}>{c}</span>
-                </td>
-              ))}
-            </tr>
-          ))}
+          {rows.map((r, i) => {
+            // On a phone a long record shows its first fields and the ones that decide something; the rest open on request.
+            const extra = head.map((h, j) => (primary ? !primary.includes(h) : j > 2 && !PRIMARY.test(h)));
+            const collapse = extra.filter(Boolean).length > 1;
+            return (
+              <tr key={i} className="row border-t border-line max-lg:block max-lg:p-3">
+                {r.map((c, j) => (
+                  <td key={j} className={`money px-4 py-3 align-top max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:px-1 max-lg:py-1 ${collapse && extra[j] ? "extra" : ""}`}>
+                    <span className="text-sm text-muted lg:hidden"><T s={head[j] ?? ""} /></span><span className={`min-w-0 max-lg:text-right ${isAmount(c) ? "whitespace-nowrap" : ""}`}>{c}</span>
+                  </td>
+                ))}
+                {collapse && <td className="block lg:hidden"><Disclose className="row-toggle flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-semibold text-blue" label={<T s="All details" />} /></td>}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

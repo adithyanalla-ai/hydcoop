@@ -116,8 +116,31 @@ details[open]::details-content { opacity: 1; }
   .hero-with-media .hero-words { padding-top: 1.25rem; }
 }
 
-/* Mobile navigation slides in from the right. */
-@media (prefers-reduced-motion: no-preference) { details[open] > .drawer { animation: drawer-in .22s ease-out; } }
+/* Phone held sideways: words beside the photograph, so both buttons stay on the first screen. */
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
+  .hero-with-media { min-height: 0; justify-content: center; }
+  .hero-media { inset: 0 0 0 34%; height: auto; }
+  .hero-shade { background: linear-gradient(to right, var(--color-navy) 38%, color-mix(in srgb, var(--color-navy) 60%, transparent) 52%, transparent 70%); }
+  .hero-with-media .hero-words { padding-block: .75rem; padding-top: .75rem; }
+  .hero-words > div { max-width: 55%; }
+  .hero-words h1 { font-size: 1.625rem !important; line-height: 1.2 !important; }
+  .hero-words h1 + p, .hero-words .eyebrow { display: none; }
+  .hero-words .grid { margin-top: .625rem; }
+}
+
+/* Phone menus and panels (native dialog). */
+.sheet { margin: 0; padding: 0; border: 0; background: #fff; color: var(--color-ink); max-width: none; }
+.sheet::backdrop { background: rgb(19 43 80 / .45); }
+.sheet-body { max-height: inherit; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+.sheet-bottom { inset: auto 0 0 0; width: 100%; max-width: 40rem; margin-inline: auto; max-height: 85dvh; border-radius: 1rem 1rem 0 0; }
+.sheet-bottom .sheet-body { max-height: 85dvh; height: auto; }
+.sheet-right { inset: 0 0 0 auto; width: min(22rem, 90vw); height: 100dvh; max-height: 100dvh; }
+html:has(dialog.sheet[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-right[open] { animation: drawer-in .22s ease-out; }
+  .sheet-bottom[open] { animation: sheet-in .22s ease-out; }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
 
 /* Explanations: a small card beside the icon on wide screens, a sheet from the bottom on phones. */
@@ -127,5 +150,27 @@ details[open]::details-content { opacity: 1; }
   .tip::backdrop { background: rgb(19 43 80 / .45); }
   html:has(.tip:popover-open) { overflow: hidden; }
 }
+/* Secondary details wait behind a button on phones only. */
+.more-label { display: none; }
+@media (max-width: 639px) {
+  .more-label { display: flex; width: 100%; min-height: 2.75rem; cursor: pointer; align-items: center; justify-content: center; gap: .375rem; font-size: .875rem; font-weight: 600; color: var(--color-blue); }
+  .more > .more-label[aria-expanded="false"] + .more-body { display: none; }
+}
+
+/* Phones: two-column filter forms, and table rows that keep secondary fields one tap away. */
+@media (max-width: 639px) {
+  .filters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; align-items: end; }
+  .filters > * { min-width: 0; margin: 0 !important; }
+  .filters .input { width: 100%; min-width: 100%; max-width: 100%; }
+  .filters > p, .filters > .col-full, .filters > label:has(input[type=search]), .filters > label:has(input[name=q]), .filters > div:has(> input[name=q]) { grid-column: 1 / -1; }
+}
+@media (max-width: 1023px) {
+  .row:not(:has(.row-toggle[aria-expanded="true"])) > .extra { display: none; }
+  /* The bottom bar leaves while the keyboard is up, and never covers the field being typed in. */
+  html { scroll-padding-bottom: 6rem; }
+  html:has(:is(input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=file]), textarea):focus) .bottom-bar { display: none; }
+}
+@media (max-width: 359px) { .wrap { padding-inline: .75rem; } }
+
 /* Closed menus use system fonts, so English pages do not download the Telugu and Hindi web fonts. */
 details:not([open]) button[lang] { font-family: system-ui, sans-serif; }

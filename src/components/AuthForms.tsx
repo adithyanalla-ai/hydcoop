@@ -18,7 +18,7 @@ function Input({ f, error, show, hide }: { f: FieldDef; error?: string; show: st
         <Icon size={20} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
         <input id={id} name={f.name} className={`input !pl-11 ${f.type === "password" ? "!pr-14" : ""} ${error ? "!border-[#9b1c14]" : ""}`}
           type={f.type === "password" && !visible ? "password" : "text"} placeholder={f.placeholder} autoComplete={f.autoComplete} required maxLength={100}
-          autoCapitalize={f.type === "code" ? "characters" : "none"} autoCorrect="off" spellCheck={false} aria-invalid={!!error} aria-describedby={note} />
+          autoCapitalize={f.type === "code" ? "characters" : "none"} enterKeyHint={f.type === "password" ? "go" : "next"} autoCorrect="off" spellCheck={false} aria-invalid={!!error} aria-describedby={note} />
         {f.type === "password" && (
           <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible} aria-label={visible ? hide : show}
             className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-ink">

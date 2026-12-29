@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [r, setup] = await Promise.all([rpc<{ total: number; rows: Row[] }>("admin_grievances", { p_view: f.view, p_q: f.q, p_category: f.category, p_sort: f.sort, p_page: page }), grievanceSetup()]);
   return <div className="space-y-4"><PageHead title="Grievances & Requests" />
     <nav aria-label="Views" className="flex gap-2 overflow-x-auto pb-1">{VIEWS.map(([v, l]) => <Link key={v} className={`shrink-0 ${v === f.view ? "btn" : "btn-2"}`} aria-current={v === f.view ? "page" : undefined} href={`?${new URLSearchParams({ ...f, view: v })}`}>{l}</Link>)}</nav>
-    <form method="get" role="search" className="card grid items-end gap-3 sm:grid-cols-4"><input type="hidden" name="view" value={f.view} />
+    <form method="get" role="search" className="filters card grid items-end gap-3 sm:grid-cols-4"><input type="hidden" name="view" value={f.view} />
       <Field label="Search reference, member or subject" name="q" type="search" defaultValue={f.q} />
       <Select label="Category" name="category" defaultValue={f.category} options={[["", "All categories"], ...setup.categories.map((c): [string, string] => [c.name, c.name])]} />
       <Select label="Sort by" name="sort" defaultValue={f.sort} options={[["newest", "Newest first"], ["oldest", "Oldest first"], ["due", "Due date"], ["updated", "Recently updated"]]} /><button className="btn"><T s="Apply" /></button></form>

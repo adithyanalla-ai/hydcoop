@@ -6,6 +6,8 @@ import { LANGS, LANG_NAMES } from "@/lib/lang";
 import { setLanguage } from "@/app/actions-lang";
 import { hasBackend } from "@/lib/config";
 import { MenuCloser } from "./client";
+import { Sheet } from "./Sheet";
+import { MobileMenu } from "./nav-client";
 import { showsFictional, pageBlock, published, board, publicExtras } from "@/data/public";
 import { isLaunchPresentation } from "@/lib/presentation";
 
@@ -24,7 +26,7 @@ export async function LangSwitch() {
   const { lang, t } = await getT();
   return (
     <details data-menu name="topnav" className="relative shrink-0">
-      <summary className="btn-2 list-none !gap-1.5 !px-2.5 text-sm" aria-label={`${lang === "en" ? "EN" : LANG_NAMES[lang]}, ${t("Language")}`} data-testid="lang-menu"><Globe size={16} aria-hidden /><span lang={lang} className="max-[379px]:sr-only">{lang === "en" ? "EN" : LANG_NAMES[lang]}</span></summary>
+      <summary className="btn-2 min-w-11 list-none !gap-1.5 !px-2.5 text-sm" aria-label={`${lang === "en" ? "EN" : LANG_NAMES[lang]}, ${t("Language")}`} data-testid="lang-menu"><Globe size={16} aria-hidden /><span lang={lang} className="max-[479px]:sr-only">{lang === "en" ? "EN" : LANG_NAMES[lang]}</span></summary>
       <form action={setLanguage} className="absolute right-0 top-full z-50 mt-1 w-40 rounded-xl border border-line bg-white p-1.5 shadow-raised">
         {LANGS.map((l) => <button key={l} name="lang" value={l} lang={l} aria-current={l === lang} className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left font-semibold hover:bg-cloud aria-[current=true]:text-blue">{LANG_NAMES[l]}{l === lang && <Check size={16} aria-hidden />}</button>)}
       </form>
@@ -59,9 +61,9 @@ export async function Header() {
       <DemoBar />
       <header className="sticky top-0 z-40 border-b border-line bg-white">
         <MenuCloser />
-        <div className="wrap flex min-h-16 flex-wrap items-center gap-x-3">
-          <Link href="/" className="shrink-0" aria-label={t("City Police Co-operative Credit Society Ltd., Hyderabad")}>
-            <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={232} height={50} priority className="h-auto w-[150px] min-[380px]:w-[180px]" />
+        <div className="wrap flex min-h-16 flex-wrap items-center gap-x-2 sm:gap-x-3">
+          <Link href="/" className="flex min-h-11 shrink-0 items-center" aria-label={t("City Police Co-operative Credit Society Ltd., Hyderabad")}>
+            <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={232} height={50} priority className="h-auto w-[132px] min-[400px]:w-[170px] sm:w-[180px]" />
           </Link>
           {/* Wraps to its own line when a language needs more room than one row gives. */}
           <nav aria-label="Primary" className="order-3 hidden w-full flex-wrap items-center justify-between border-t border-line py-0.5 text-sm lg:flex min-[1320px]:order-none min-[1320px]:w-auto min-[1320px]:flex-1 min-[1320px]:justify-center min-[1320px]:border-t-0">
@@ -76,22 +78,18 @@ export async function Header() {
                 </details>
               ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <LangSwitch />
-            <Link href="/member/login" className="btn !hidden sm:!inline-flex !px-4"><LogIn size={18} aria-hidden />{t("Member Login")}</Link>
-            <details data-menu className="lg:hidden">
-              <summary className="btn-2 !px-3 list-none" aria-label="Menu"><Menu aria-hidden /></summary>
-              <nav aria-label="Mobile" className="drawer absolute right-0 top-full h-[calc(100dvh-4rem)] w-[min(22rem,90vw)] overflow-y-auto overscroll-contain border-l border-line bg-white p-4 pb-32 shadow-[0_0_0_100vmax_rgb(19_43_80/0.45)]">
-                <Link href="/member/login" className="btn mb-3 w-full">{t("Member Login")}</Link>
-                {nav.map((n) => (
-                  <div key={n.label}>
-                    {n.href ? <Link className="flex min-h-11 items-center border-b border-line font-semibold" href={n.href}>{t(n.label)}</Link>
-                      : <><p className="eyebrow mt-4">{t(n.label)}</p>{n.items!.map(([l, h]) => <Link key={h} className="flex min-h-11 items-center pl-2" href={h}>{t(l)}</Link>)}</>}
-                  </div>
-                ))}
-                <Link href="/admin/login" className="link mt-3">{t("Staff portal")}</Link>
-              </nav>
-            </details>
+            <Link href="/member/login" aria-label={t("Member Login")} className="btn min-w-11 !gap-1.5 !px-2.5 text-sm sm:!px-4 sm:text-base"><LogIn size={18} aria-hidden /><span className="hidden min-[360px]:inline min-[640px]:hidden">{t("Login")}</span><span className="hidden sm:inline">{t("Member Login")}</span></Link>
+            <span className="lg:hidden">
+              <Sheet side="right" title={t("Menu")} close={t("Close")} triggerLabel={t("Menu")} triggerClass="btn-2 min-w-11 !px-2.5" trigger={<Menu aria-hidden />} testId="menu-button">
+                <nav aria-label="Mobile">
+                  <Link href="/member/login" className="btn mb-2 w-full">{t("Member Login")}</Link>
+                  <MobileMenu sections={nav.map((n) => ({ label: t(n.label), href: n.href, items: n.items?.map(([l, h]) => [t(l), h] as [string, string]) }))} />
+                  <Link href="/admin/login" className="link mt-2 px-3">{t("Staff portal")}</Link>
+                </nav>
+              </Sheet>
+            </span>
           </div>
         </div>
       </header>
@@ -104,7 +102,7 @@ export async function Footer() {
   // Office details come from the published contact page; nothing is shown until the Society supplies them.
   const contact = (await pageBlock("contact"))?.meta ?? {};
   const office = [["Office address", contact.address], ["Office telephone", contact.phone], ["Office email", contact.email], ["Working hours", contact.hours]].filter((x) => x[1]);
-  const link = "inline-flex min-h-8 items-center text-sm text-white/85 hover:text-white hover:underline";
+  const link = "inline-flex min-h-11 items-center sm:min-h-8 text-sm text-white/85 hover:text-white hover:underline";
   const columns: [string, [string, string][]][] = [
     ["Member Services", [["Member Login", "/member/login"], ["Loans", "/loan-schemes"], ["Savings and Thrift", "/savings"], ["Financial Statements", hasBackend ? "/member/statements" : "/services"], ["All services", "/services"]]],
     ["Society information", [["About the Society", "/about"], ["Board", "/board"], ["Notices and Circulars", "/notices"], ["Transparency and Governance", "/transparency"], ["Forms and Downloads", "/downloads"]]],
@@ -112,8 +110,8 @@ export async function Footer() {
   ];
   return (
     <footer className="on-dark bg-navy text-white">
-      <div className="wrap grid gap-x-6 gap-y-5 py-8 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
+      <div className="wrap grid grid-cols-2 gap-x-4 gap-y-4 py-6 sm:gap-x-6 sm:gap-y-5 sm:py-8 lg:grid-cols-4">
+        <div className="col-span-2 sm:col-span-1">
           <span className="inline-block rounded-lg bg-white p-2"><Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={260} height={56} className="h-auto w-full max-w-[220px]" /></span>
           <p className="mt-3 text-sm text-white/85">{t("City Police Co-operative Credit Society Ltd., Hyderabad")}</p>
           <p className="mt-1 text-sm font-semibold">{t("Your Society. Always Within Reach.")}</p>

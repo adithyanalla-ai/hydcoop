@@ -20,7 +20,7 @@ export function Term({ id, lang }: { id: TermId; lang: Lang }) {
   return (
     <>
       <button ref={button} type="button" popoverTarget={uid} aria-label={`${TIP_TEXT[lang].about}: ${GLOSSARY[id][lang].name}`} data-testid={`term-${id}`}
-        className="relative z-10 -my-2 inline-grid size-8 shrink-0 place-items-center rounded-full align-middle text-blue hover:bg-pale"><Info size={16} aria-hidden /></button>
+        className="relative z-10 -my-3 -mx-1 inline-grid size-11 shrink-0 place-items-center rounded-full align-middle text-blue hover:bg-pale"><Info size={16} aria-hidden /></button>
       <div ref={pop} id={uid} popover="auto" role="dialog" aria-labelledby={`${uid}-h`} className="tip" lang={shown} onToggle={(e) => { if (e.newState === "open") place(); else setShown(lang); }}>
         <div className="flex items-start justify-between gap-2">
           <p id={`${uid}-h`} className="text-base font-bold text-navy">{entry.name}</p>
