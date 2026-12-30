@@ -8,7 +8,7 @@ select relname from pg_class where relnamespace = 'public'::regnamespace and rel
 select r as role, c.relname, v as privilege from pg_class c, unnest(array['anon','authenticated']) r, unnest(array['insert','update','delete','truncate']) v
 where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v') and has_table_privilege(r, c.oid, v);
 
--- 3. Functions anonymous visitors can call. EXPECT exactly: file_meta, public_bundle, public_extras, verify_card.
+-- 3. Functions anonymous visitors can call. EXPECT exactly: board_details, content_hindi, file_meta, home_media, public_bundle, public_extras, verify_card.
 select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1;
 
 -- 4. Server-only sign-in functions reachable from a browser session.

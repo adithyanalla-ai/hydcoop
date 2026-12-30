@@ -18,8 +18,8 @@ export default async function Page() {
       {!active.length && <Empty text="No nominee is recorded." />}
       <ul className="grid gap-4 lg:grid-cols-2">{active.map((n) => (
         <li key={n.id} className="card">
-          <div className="mb-4 flex gap-4"><Avatar name={n.name} src={fileUrl(n.photoId)} className="h-32 w-24 text-2xl" />
-            <div><h2 className="text-xl font-bold">{n.name}</h2><p className="text-muted">{n.relation}</p><p className="money text-3xl font-bold text-blue">{n.share}%</p><Badge value={n.verified ? "Verified" : "Pending"} label={t(n.verified ? "Verified" : "Not verified")} /></div></div>
+          <div className="mb-4 flex flex-wrap gap-4"><Avatar name={n.name} src={fileUrl(n.photoId)} className="h-32 w-24 text-2xl" />
+            <div className="min-w-0 flex-1 basis-32"><h2 className="text-xl font-bold">{n.name}</h2><p className="text-muted">{n.relation}</p><p className="money text-3xl font-bold text-blue">{n.share}%</p><Badge value={n.verified ? "Verified" : "Pending"} label={t(n.verified ? "Verified" : "Not verified")} /></div></div>
           <Facts cols="sm:grid-cols-3" items={[[t("Date of birth"), show(n.dob && fmtDate(n.dob))], [t("Age"), show(n.dob ? age(n.dob, new Date()) : null)], ["Contact", show(n.phone)], ["Guardian", n.guardian || "Not applicable"], ["Nominated on", fmtDate(n.nominatedOn)], ["Address", show(n.address)]]} />
           <div className="mt-4 flex flex-wrap gap-2"><CorrectionLink category="Nominee Information Correction" related={`Nominee: ${n.name}`} label={t("Request Correction")} />
             <CorrectionLink category="Nominee Photograph Update" related={`Nominee: ${n.name}`} label={t("Request photograph update")} /></div>

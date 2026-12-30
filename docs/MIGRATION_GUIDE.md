@@ -13,6 +13,9 @@ of every column, before any real load. Test with fictional or redacted files on 
 Each upload has its own batch record. An executed batch cannot run again. Load in the order listed: members first,
 then service details, nominees, balances, loans, sureties and demands.
 
+Blank CSV templates for every type are in the import-templates folder beside this guide. The signed-in screen also offers Excel
+templates with instructions. Column names are assumptions until checked against real exports.
+
 ## Import types
 
 ### Member master data
@@ -114,6 +117,3 @@ Columns: Society Number*, File Name*, Document Type*
 
 ## Exceptions report
 Reports → failed import rows downloads every rejected row with its reason.
-
-## 0036 (V1.3)
-Correction requests, board tiers, surety photographs, and the fix for private files not opening. Additive apart from the replaced storage read policy. Apply to staging first; see V1_3_REPORT.md.

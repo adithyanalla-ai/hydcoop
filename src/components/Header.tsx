@@ -63,7 +63,7 @@ export async function Header() {
         <MenuCloser />
         <div className="wrap flex min-h-16 flex-wrap items-center gap-x-2 sm:gap-x-3">
           <Link href="/" className="flex min-h-11 shrink-0 items-center" aria-label={t("City Police Co-operative Credit Society Ltd., Hyderabad")}>
-            <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={232} height={50} priority className="h-auto w-[132px] min-[400px]:w-[170px] sm:w-[180px]" />
+            <Image src="/brand/logo-full.png" alt="City Police Co-op. Credit Society Ltd, Hyderabad" width={232} height={50} priority className="h-auto w-[132px] min-[360px]:w-[150px] min-[400px]:w-[170px] sm:w-[180px]" />
           </Link>
           {/* Wraps to its own line when a language needs more room than one row gives. */}
           <nav aria-label="Primary" className="order-3 hidden w-full flex-wrap items-center justify-between border-t border-line py-0.5 text-sm lg:flex min-[1320px]:order-none min-[1320px]:w-auto min-[1320px]:flex-1 min-[1320px]:justify-center min-[1320px]:border-t-0">
@@ -80,7 +80,7 @@ export async function Header() {
           </nav>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <LangSwitch />
-            <Link href="/member/login" aria-label={t("Member Login")} className="btn min-w-11 !gap-1.5 !px-2.5 text-sm sm:!px-4 sm:text-base"><LogIn size={18} aria-hidden /><span className="hidden min-[360px]:inline min-[640px]:hidden">{t("Login")}</span><span className="hidden sm:inline">{t("Member Login")}</span></Link>
+            <Link href="/member/login" aria-label={t("Member Login")} className="btn min-w-11 !gap-1.5 !px-2.5 text-sm sm:!px-4 sm:text-base"><LogIn size={18} aria-hidden className="min-[360px]:max-[399px]:hidden" /><span className="hidden min-[360px]:inline min-[640px]:hidden">{t("Login")}</span><span className="hidden sm:inline">{t("Member Login")}</span></Link>
             <span className="lg:hidden">
               <Sheet side="right" title={t("Menu")} close={t("Close")} triggerLabel={t("Menu")} triggerClass="btn-2 min-w-11 !px-2.5" trigger={<Menu aria-hidden />} testId="menu-button">
                 <nav aria-label="Mobile">

@@ -134,3 +134,16 @@ test("phone accessibility: no serious problems on the main screens, menus and pa
   await signIn(page, "/admin/login", "manager");
   for (const p of ["/admin/dashboard", "/admin/members"]) { await page.goto(p); await check(p); }
 });
+
+test("the gallery shows the nine approved photographs two to a row, with a viewer", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  // The second demonstration server: no earlier journey has added gallery items to it.
+  await page.goto("http://localhost:3203/gallery");
+  const photos = page.locator("main ul img");
+  await expect(photos).toHaveCount(9);
+  const [a, b] = [await photos.nth(0).boundingBox(), await photos.nth(1).boundingBox()];
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(5);
+  await photos.nth(0).click();
+  await expect(page.getByTestId("lightbox-image")).toBeVisible();
+  await expect.poll(() => page.getByTestId("lightbox-image").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});

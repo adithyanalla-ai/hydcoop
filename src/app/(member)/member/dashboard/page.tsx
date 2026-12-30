@@ -84,12 +84,12 @@ export default async function Dashboard() {
 
       <section><SectionHead title={t("Savings, share capital and contributions")} />
         <p className="mb-2 text-sm text-muted">{t("Thrift savings in total")} <Term id="totalSavings" lang={lang} />: <strong className="money whitespace-nowrap text-ink">{formatINR(savings)}</strong></p>
-        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,100%),1fr))] gap-3 xl:grid-cols-4">
           {balances.map(([k, key, v, term, note]) => <div key={key} className="card-navy art-card @container relative !p-3 sm:!p-4" data-testid="balance"><p className="text-sm text-white/80">{t(k)} <span className="[&>button]:text-white [&>button:hover]:bg-white/15"><Term id={term} lang={lang} /></span></p>
             <Link href={`/member/accounts/${key}`} aria-label={`${t(k)}: ${v === null ? t(UNAVAILABLE) : formatINR(v)}`} className="block font-bold after:absolute after:inset-0 after:rounded-xl">{v === null ? <span className="text-base text-white/80">{t(UNAVAILABLE)}</span> : <span className="amount"><Counter paise={v} /></span>}</Link>{note && <p className="text-xs text-white/75">{t(note)}{key === "mbf" && m.mbfDue > 0 ? ` · ${t("MBF dues")} ${formatINR(m.mbfDue)}` : ""}</p>}</div>)}
         </div>
         <h3 className="eyebrow mb-2 mt-4">{t("What you owe")}</h3>
-        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,100%),1fr))] gap-3 xl:grid-cols-4">
           {([["Outstanding principal", formatINR(sum(loans.map((l) => l.outstanding))), "/member/loans", "outstandingLoan"], ["Interest due", formatINR(sum(loans.map((l) => l.interestDue))), "/member/loans", "interestDue"],
             ["Latest monthly deduction", demand ? formatINR(demandTotal(demand)) : t(UNAVAILABLE), "/member/deductions", "deductions"], ["Surety obligations", String(sureties), "/member/sureties", "surety"]] as const).map(([k, v, href, term]) =>
             <div key={k} className="card art-card @container relative !p-3 sm:!p-4"><p className="text-sm text-muted">{t(k)} <Term id={term} lang={lang} /></p><Link href={href} aria-label={`${t(k)}: ${v}`} className="block font-bold text-navy after:absolute after:inset-0 after:rounded-xl">{v === t(UNAVAILABLE) ? <span className="text-base">{v}</span> : <span className="amount">{v}</span>}</Link></div>)}
@@ -108,8 +108,8 @@ export default async function Dashboard() {
       </section>
 
       <section><SectionHead title={t("Quick services")} />
-        <ServiceTiles items={quick.slice(0, 6)} t={t} className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4" />
-        <More label="All services"><ServiceTiles items={quick.slice(6)} t={t} className="mt-3 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4" /></More>
+        <ServiceTiles items={quick.slice(0, 6)} t={t} className="grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,100%),1fr))] gap-3 xl:grid-cols-4" />
+        <More label="All services"><ServiceTiles items={quick.slice(6)} t={t} className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,100%),1fr))] gap-3 xl:grid-cols-4" /></More>
       </section>
 
       <section className="space-y-3"><SectionHead title={t("Nominees and sureties")} href="/member/nominees" link={t("My Nominees")} />

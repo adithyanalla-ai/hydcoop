@@ -1018,7 +1018,7 @@ test("a scanned recovery sheet becomes a proposed voucher that a second officer 
 });
 
 test("homepage photographs are private until an officer chooses them, then play with a pause control", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000); // Eight screen sizes; slower when the whole suite runs.
   const editor = await as(browser, "content");
   await editor.goto("/admin/home-media");
   const shot = async (colour: string) => { const p = await editor.context().newPage(); await p.setViewportSize({ width: 900, height: 600 }); await p.setContent(`<body style="background:${colour}">`); const b = await p.screenshot(); await p.close(); return b; };

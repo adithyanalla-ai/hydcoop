@@ -12,7 +12,5 @@ export const SOCIETY_PHOTOS = [
   { id: "society-9", fileId: "", src: "/images/society/society-9.webp", alt: "A Society gathering", width: 1280, height: 853, x: 50, y: 58 },
 ];
 
-/** Publishing the same nine photographs in the Photo Gallery and on the About page needs the owner's separate
-    confirmation. Set this to true only once that has been given. */
-export const GALLERY_APPROVED = false;
-export const ALBUM_CATEGORIES = ["Society Meetings", "Welfare Activities", "Official Visits", "Member Services", "Other Events"];
+/** The owner approved publishing the same nine photographs in the Photo Gallery and on the About page (29 Dec 2026). */
+export const GALLERY_APPROVED = true;

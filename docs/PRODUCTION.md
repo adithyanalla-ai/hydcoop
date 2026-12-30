@@ -91,7 +91,7 @@ recoveries and sureties; the meaning of each column; sign-on to who executes imp
 The current templates are assumptions until checked against those samples.
 
 ## Remaining before real use
-See LAUNCH_CHECKLISTS.md. In brief: official rules and data, email, hosted verification, malware scanning, shared
+See LAUNCH_CHECKLISTS.md, LAUNCH_AND_ROLLBACK.md, PRODUCTION_CHECKLIST.md and EXTERNAL_REQUIREMENTS.md. In brief: official rules and data, email, hosted verification, malware scanning, shared
 rate limiting, monitoring, native-speaker review (several officer screens are English only), independent review.
 
 ## Note on the logo

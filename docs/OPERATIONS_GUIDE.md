@@ -26,5 +26,12 @@ is ever shown again after it is issued, and nobody can view an existing password
 | 19. Refused upload | Manager | Documents → Refused uploads. Ask the sender for a clean copy; do not open the refused file |
 | 20. Send queued email | System administrator | Website settings → Email → send test, then **Send queued** |
 | 21. Books and year end | Accounts, manager | Accounting → journals and mappings; Books and registers → export; **Close year** only after sign-off |
+| 22. Member correction request | Staff, then a different officer | Corrections → check the proof → **Verify** → approve or refuse each item. Money figures cannot be changed here |
+| 23. Announcements | Content editor, then publisher | Announcements → save → publish |
+
+## Daily and monthly routine
+- Daily: clear Approvals, Corrections, Grievances and Refused uploads; check that no queued email is stuck.
+- Monthly: record demands, post salary recoveries, reconcile each bank account, export the trial balance, lock the month.
+- Monthly: review officer roles and remove anyone who has left.
 
 Publishing photographs and notices: Homepage Media and Website Management. Publish nothing showing private data.
